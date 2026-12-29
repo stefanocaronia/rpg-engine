@@ -15,7 +15,7 @@ As `05-vena-bianca/start.md` says, from this folder's `world/`, with `--name "La
 
 ## The fight
 
-Corvino (Mage, 2300 XP) and three of his hired thugs (Thug, 100 each): 2600 XP, × 2 for four, 5200, hard for four at 7th level (4400; deadly 6800). The Mage casts Fireball and Ice Storm, has Counterspell and Shield, Misty Step and Greater Invisibility; Corvino carries a wand of web with 4 charges. His tactics and when he flees are on the place, in its secret. The master may size the fight to the party, moderate to high at difficulty normal.
+Corvino (Mage, 2300 XP) and three of his hired thugs (Thug, 100 each): 2,600 XP, under low for four at 7th level by the budget of rules Combat Encounters (SRD 5.2.1; 3,000 low, 5,200 moderate, 6,800 high), though meant to be hard. The Mage casts Fireball and Ice Storm, has Counterspell and Shield, Misty Step and Greater Invisibility; Corvino carries a wand of web with 4 charges. His tactics and when he flees are on the place, in its secret. The master may size the fight to the party, moderate to high at difficulty normal.
 
 ## The session
 

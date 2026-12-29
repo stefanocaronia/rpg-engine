@@ -112,24 +112,25 @@ export function makeSave(root: string, context: Context, label: string | undefin
  * cannot be read, holds a file outside the game's or no campaign.yaml is refused before anything is written; a load that stops halfway leaves its mark, and save
  * load finishes it. Returns the saves removed and the copy made, none when it finishes a load.
  */
-export function loadSave(root: string, context: Context, save: Save): { removed: Save[]; copy?: string; }
+export function loadSave(root: string, context: Context, save: Save, settle: (saved: Record<string, Uint8Array>) => void = () => undefined): { removed: Save[]; copy?: string; }
 {
     const settings = resolve(root, campaignFileName);
-    const targets = Object.entries(readSave(root, save)).map(([path, bytes]) => ({ path: resolve(root, ...path.split("/")), bytes }))
-        .map((target) => (target.path === settings ? { ...target, bytes: files().bytes(settings) ?? target.bytes } : target));
+    const saved = readSave(root, save);
+    const targets = Object.entries(saved).map(([path, bytes]) => ({ path: resolve(root, ...path.split("/")), bytes }))
+        .filter((target) => target.path !== settings || !files().exists(settings));
     const stranger = targets.find((target) => !isGameFile(root, target.path));
 
     if (stranger !== undefined) {
         throw new Error(`${save.file} holds ${relative(root, stranger.path)}, which is not one of the game's files: it was not made by rpg. Nothing changed; load another save.`);
     }
 
-    if (!targets.some((target) => target.path === settings)) {
+    if (saved[campaignFileName] === undefined) {
         throw new Error(`${save.file} holds no ${campaignFileName}: it is not a whole save made by rpg. Nothing changed; load another save.`);
     }
 
     const folder = join(root, savesFolderName);
     const later = campaignSaves(root).filter((other) => other.number > save.number);
-    const kept = new Set(targets.map((target) => target.path));
+    const kept = new Set([settings, ...targets.map((target) => target.path)]);
 
     const step = (path: string, work: () => void): void => {
         try {
@@ -148,6 +149,9 @@ export function loadSave(root: string, context: Context, save: Save): { removed:
         step(join(folder, copy), () => files().writeBytes(join(folder, copy), packFiles(gameFileBytes(root))));
         step(join(folder, loadingMarkName), () => files().writeBytes(join(folder, loadingMarkName), new TextEncoder().encode(String(save.number))));
     }
+
+    // While the log is still that of the game left behind, which a load that stopped finds again.
+    step(settings, () => settle(saved));
 
     for (const path of gameFiles(root).filter((candidate) => !kept.has(resolve(candidate)))) {
         step(path, () => files().remove(path));

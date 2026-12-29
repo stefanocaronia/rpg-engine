@@ -4,6 +4,7 @@ import { chmodSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
+import { move } from "../src/commands/move/move.ts";
 import { write } from "../src/commands/write/write.ts";
 import type { Context } from "../src/core/context.ts";
 import { inPlay, makeTempFolder, readLogFile, testContext } from "./support.ts";
@@ -32,6 +33,27 @@ describe("inputs the commands must not trip on", () => {
         expect(readFileSync(join(context.folder, "world", "characters", "Gaspare.md"), "utf8")).toContain("role: npc\nstatus: alive\n");
         expect(write.input.parse({ page: "Gaspare", set: "role=npc\r\n\r\nstatus=alive" }).set).toEqual(["role=npc", "status=alive"]);
         expect(write.input.parse({ page: "Gaspare", set: "motto=Row hard\nand pray" }).set).toEqual(["motto=Row hard\nand pray"]);
+    });
+
+    it("reads a whole list sent as one text, as its own refusals write it", async () => {
+        const pages = (page: unknown): unknown => move.input.parse({ page, to: "Molo" }).page;
+        expect(pages("[Ettore, Lena]")).toEqual(["Ettore", "Lena"]);
+        expect(pages('["Ettore", "Rossi, the elder"]')).toEqual(["Ettore", "Rossi, the elder"]);
+        expect(pages("[[[Ettore]], [[Lena|the smith]]]")).toEqual(["[[Ettore]]", "[[Lena|the smith]]"]);
+        expect(pages("[[Ettore]], [[Lena]]")).toEqual(["[[Ettore]]", "[[Lena]]"]);
+        // JSON with its own quotes and letters by number, and an empty list.
+        expect(pages(JSON.stringify(['Lena "la Rossa, detta"', "Ettore"]))).toEqual(['Lena "la Rossa, detta"', "Ettore"]);
+        expect(pages('["Nicol\\u00f2"]')).toEqual(["Nicolò"]);
+        expect(pages("[]")).toEqual([]);
+        // Words in brackets are no list.
+        expect(pages("[Attacca] oppure [Fuggi, se serve]")).toBe("[Attacca] oppure [Fuggi, se serve]");
+        // One name stays one, a link too.
+        expect(pages("[[Ettore]]")).toBe("[[Ettore]]");
+        expect(pages("Ettore, Lena")).toBe("Ettore, Lena");
+        await rpg("write", "Lena", "--type", "character");
+        await rpg("write", "Molo", "--type", "place");
+        const moved = await move.run(move.input.parse({ page: "[Ettore, Lena]", to: "Molo" }), context);
+        expect(move.format(moved)).toContain("Ettore, Lena");
     });
 
     it("says what is wrong with dice out of their bounds in brackets, not to put the brackets there", async () => {

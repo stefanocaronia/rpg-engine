@@ -200,6 +200,50 @@ describe("the page's words (D-394)", () => {
         setSystemWords(undefined);
     });
 
+    it("writes a value in the system's words part by part, its length where the language wants it", async () => {
+        await setLanguage("it", (code) => Promise.resolve(phrasesOf(code)));
+        setSystemWords({
+            groups: {},
+            fields: { stealth: "Furtività" },
+            words: {
+                gp: "mo",
+                common: "comune",
+                telepathy: "telepatia",
+                Thrown: "da lancio",
+                range: "gittata",
+                hover: "fluttuare",
+                "Self ({length} cone)": "Incantatore (cono di {length})",
+                versatile: "versatile",
+                mile: "miglio",
+                miles: "miglia",
+                "Self ({length} radius)": "Incantatore (raggio di {length})",
+                "{length}, climb {length} in bear form": "{length}, scalare {length} in forma di orso",
+            },
+        });
+        expect([itemLabel("Stealth +4"), itemLabel("Stealth -1"), itemLabel("telepathy 36 m"), itemLabel("thrown (range 6/18 m)")]).toEqual(["Furtività +4", "Furtività −1", "telepatia 36 m", "da lancio (gittata 6/18 m)"]);
+        expect([shownText("50 gp (common)"), shownText("12 m (hover)"), shownText("Self (4.5 m cone)"), shownText("Self (15-foot cone)")]).toEqual([
+            "50 mo (comune)",
+            "12 m (fluttuare)",
+            "Incantatore (cono di 4,5 m)",
+            "Incantatore (cono di 15 ft)",
+        ]);
+        // More lengths each in its place, a mile by its word, and a word its language writes the same, as versatile.
+        expect([shownText("9 m (12 m, climb 9 m in bear form)"), shownText("Self (5-mile radius)"), shownText("Self (1/2-mile radius)"), itemLabel("versatile (1d10)")]).toEqual([
+            "9 m (12 m, scalare 9 m in forma di orso)",
+            "Incantatore (raggio di 5 miglia)",
+            "Incantatore (raggio di 1/2 miglio)",
+            "versatile (1d10)",
+        ]);
+        // A part without its word leaves the whole as written.
+        expect([shownText("50 gp (a rough guess)"), itemLabel("telepathy 36 m with rats")]).toEqual(["50 gp (a rough guess)", "Telepathy 36 m with rats"]);
+        // From right to left, each number keeps its own order, its sign before it, and the whole the language's.
+        await setLanguage("ar", (code) => Promise.resolve(phrasesOf(code)));
+        setSystemWords({ groups: {}, fields: { stealth: "التسلل" }, words: { gp: "ذه" } });
+        expect([itemLabel("Stealth +7"), itemLabel("Stealth -1"), shownText("50 gp")]).toEqual(["\u2068التسلل \u2068+7\u2069\u2069", "\u2068التسلل \u2068−1\u2069\u2069", "\u2068\u206850\u2069 ذه\u2069"]);
+        await setLanguage("en", (code) => Promise.resolve(phrasesOf(code)));
+        setSystemWords(undefined);
+    });
+
     it("writes a name with its number and the fields a roll adds in the system's words (playtest 19)", () => {
         setSystemWords({ groups: {}, fields: { stealth: "Furtività", "con-save": "TS Costituzione" }, words: { Cleric: "Chierico" } });
         expect([itemLabel("Cleric 3"), itemLabel("Bard 2"), itemLabel("Dice set")]).toEqual(["Chierico 3", "Bard 2", "Dice set"]);

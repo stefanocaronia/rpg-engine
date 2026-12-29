@@ -7,7 +7,14 @@ import { describe, expect, it } from "vitest";
 const { InlineText, Markdown, plainLine } = await import(new URL("../src/dashboard/parts/markdown.tsx", import.meta.url).href) as {
     InlineText: (props: { text: string; link?: (name: string) => string | undefined; }) => ComponentChildren;
     Markdown: (
-        props: { text: string; link?: (name: string) => string | undefined; secretKnowers?: (title: string) => string[] | undefined; lines?: boolean; own?: (words: string) => (string | { drawn: ComponentChildren; })[]; },
+        props: {
+            text: string;
+            link?: (name: string) => string | undefined;
+            secretKnowers?: (title: string) => string[] | undefined;
+            lines?: boolean;
+            own?: (words: string) => (string | { drawn: ComponentChildren; })[];
+            pieces?: { link?(target: string, words: string): ComponentChildren; map?(): ComponentChildren; secret?(title: string, body: ComponentChildren): ComponentChildren; };
+        },
     ) => ComponentChildren;
     plainLine: (text: string) => string | undefined;
 };
@@ -88,10 +95,49 @@ describe("a page's text on the dashboard (D-275)", () => {
 
     it("joins the lines of a page's paragraph, and keeps them where asked, as the master's words in the chat, in a quote too", () => {
         const said = "L'oste alza gli occhi.\n«Si chiude al tramonto» dice.\n\n1. Entri.\n2. Resti fuori.\n\n> Una voce,\n> poi niente.";
-        expect(shown(said)).toBe("<p>L'oste alza gli occhi. «Si chiude al tramonto» dice.</p><p>1. Entri. 2. Resti fuori.</p><blockquote><p>Una voce, poi niente.</p></blockquote>");
+        expect(shown(said)).toBe("<p>L'oste alza gli occhi. «Si chiude al tramonto» dice.</p><ol><li>Entri.</li><li>Resti fuori.</li></ol><blockquote><p>Una voce, poi niente.</p></blockquote>");
         expect(html(Markdown({ text: said, lines: true })).replace(/^<div>|<\/div>$/g, "")).toBe(
             "<p>L'oste alza gli occhi.\n«Si chiude al tramonto» dice.</p><p>1. Entri.\n2. Resti fuori.</p><blockquote><p>Una voce,\npoi niente.</p></blockquote>",
         );
+    });
+
+    it("reads numbered lists, tasks and tables, a link's own bar never a cell's side, and starts a paragraph at each action written on its line in bold", () => {
+        expect(shown("3. Entri.\n4. Resti.\n- Altro")).toBe("<ol><li>Entri.</li><li>Resti.</li></ol><ul><li>Altro</li></ul>");
+        expect(shown("- [ ] Trovare [[Bertoldo]]\n- [x] Fuggire")).toBe('<ul><li><span></span>Trovare <a href="#/world/lore/Bertoldo">Bertoldo</a></li><li><span></span>Fuggire</li></ul>');
+        expect(shown("| d4 | Chi |\n|---|:-:|\n| 1 | [[Bertoldo|bertoldo]] |")).toBe(
+            '<div><table><thead><tr><th>d4</th><th>Chi</th></tr></thead><tbody><tr><td>1</td><td><a href="#/world/lore/Bertoldo">bertoldo</a></td></tr></tbody></table></div>',
+        );
+        expect(shown("**Morso.** Fa male.\n**Fuga.** Corre\nvia.")).toBe("<p><strong>Morso.</strong> Fa male.</p><p><strong>Fuga.</strong> Corre via.</p>");
+    });
+
+    it("takes for a table only rows under a header and its dashes, a row of dashes and a bar written \\| its cells' own", () => {
+        expect(shown("|a destra| del pozzo |o a sinistra|")).toBe("<p>|a destra| del pozzo |o a sinistra|</p>");
+        expect(shown("| A | B |\n|---|---|\n| - | - |\n| x \\| y | z |")).toBe("<div><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>-</td><td>-</td></tr><tr><td>x | y</td><td>z</td></tr></tbody></table></div>");
+    });
+
+    it("keeps in its paragraph a number that a line of prose happens to start with", () => {
+        expect(shown("Il conte morì nel\n30. Poi il silenzio, e\n1) una guerra.")).toBe("<p>Il conte morì nel 30. Poi il silenzio, e</p><ol><li>una guerra.</li></ol>");
+    });
+
+    it("keeps a chat's lines in their paragraph, one in bold too", () => {
+        expect(html(Markdown({ text: "Hai due vie.\n**Il ponte.** Crolla.", lines: true })).replace(/^<div>|<\/div>$/g, "")).toBe("<p>Hai due vie.\n<strong>Il ponte.</strong> Crolla.</p>");
+    });
+
+    it("reads each secret of a quote as the engine does, one after another or under a quote's own words", () => {
+        const pieces = { secret: (title: string, body: ComponentChildren): ComponentChildren[] => [`(${title}) `, body] };
+        const text = "> Una scritta.\n> [!secret] Chi\n> Ugo.\n> [!secret] Dove\n> Nel pozzo.";
+        expect(html(Markdown({ text, pieces })).replace(/^<div>|<\/div>$/g, "")).toBe("<blockquote><p>Una scritta.</p></blockquote>(Chi) <p>Ugo.</p>(Dove) <p>Nel pozzo.</p>");
+    });
+
+    it("lets a print draw a link, the page's map and a secret its own way", () => {
+        const pieces = {
+            link: (target: string, words: string): string => `${words} <${target}>`,
+            map: (): string => "la mappa",
+            secret: (title: string, body: ComponentChildren): ComponentChildren[] => [`(${title}) `, body],
+        };
+        const text = "Vedi [[Bertoldo#Fato|lui]].\n\n```map\n#.#\n```\n\n> [!secret] Chi è\n> Il [[Conte Ugo]].";
+        expect(html(Markdown({ text, pieces })).replace(/^<div>|<\/div>$/g, "")).toBe("<p>Vedi lui <Bertoldo#Fato>.</p>la mappa(Chi è) <p>Il Conte Ugo <Conte Ugo>.</p>");
+        expect(shown("```map\n#.#\n```")).toBe("");
     });
 
     it("lets a place draw parts of a line its own way, in bold and italics too, which around one such part alone are left out", () => {

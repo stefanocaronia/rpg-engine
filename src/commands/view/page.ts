@@ -1,16 +1,15 @@
 // A page as the viewer knows it: found by a name they know, its text, its sheet as the dashboard draws it, a place's look
 import { readSettings } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
-import { lengthsInUnits } from "../../core/length.ts";
 import { comparableText, valueNamed } from "../../core/text.ts";
 import { type Coin, readAmount } from "../../money/index.ts";
-import { declaredKind, entryPage, isPlayerCharacter, kindIn, locate, type Page, pagesWithName, pagesWithNameOrAlias, parsePageReference, systemPageNamed, systemPagesTitled, textsIn, type World } from "../../pages/index.ts";
+import { declaredKind, entryPage, isPlayerCharacter, locate, type Page, pagesWithName, pagesWithNameOrAlias, parsePageReference, systemPageNamed, systemPagesTitled, textsIn, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { shownImage } from "../shared/campaign/images.ts";
 import { campaignCoins } from "../shared/campaign/money.ts";
 import { campaignSystem, systemWordsOf } from "../shared/campaign/world.ts";
 import { type Knowledge, knownSecretsApart, knownText, knowsPage, pageKnownBy, playerStory } from "../shared/characters/knowledge.ts";
-import { type Measures, measuresOf } from "../shared/places/index.ts";
+import { measuresOf } from "../shared/places/index.ts";
 import { lineExperience } from "../shared/sheet/counters.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
 import { counterOf, experienceNeed, experienceProgress, sheetData, type SheetGroupData, sheetHeadlineParts, type SheetValue, statBlock, thingBlock, valueIcon } from "../shared/sheet/shown/index.ts";
@@ -19,6 +18,7 @@ import { thresholdValue } from "../shared/sheet/thresholds.ts";
 import { isLayered } from "./layers.ts";
 import { combatWords, healthInWords } from "./place/index.ts";
 import type { ViewResult } from "./result.ts";
+import { sheetInUnits } from "./units.ts";
 
 /**
  * A page as the one whose view it is knows it (VIEW-3): its text, and the whole sheet when it is theirs or of their party; `block` gives the numbers of one of
@@ -37,7 +37,7 @@ export function shownPage(
     const system = campaignSystem(root, context);
     // A companion who keeps no sheet shows the stat block of the creature it derives from (D-275); a thing, what its page says of it as data (D-573).
     const groups = !party ? thingBlock(world, system, page) : hasSheet(world, page) ? sheetData(world, system, page) : block(world, system, page);
-    const priced = withItemImages(root, context, world, system, withCoins(speedInUnits(groups, system, measuresOf(root, system)), campaignCoins(root, context).coins, system));
+    const priced = withItemImages(root, context, world, system, withCoins(sheetInUnits(world, groups, system, measuresOf(root, system)), campaignCoins(root, context).coins, system));
     // On the sheet of one of the party who keeps it, the counter a fight follows has its thresholds and its state, as on their line: what draws a group draws its notches.
     const marked = party && hasSheet(world, page) ? priced.map((group) => ({ ...group, values: group.values.map((value) => fightMarks(world, system, page, value)) })) : priced;
     const sheet = withValueIcons(marked, system);
@@ -155,40 +155,6 @@ function withValueIcons(groups: SheetGroupData[], system: GameSystem | undefined
     };
 
     return groups.map((group) => ({ ...group, values: group.values.map(withIcon) }));
-}
-
-/** A sheet with the speed told in the units of the story (D-328), as the maps tell their measures: 30 ft is 9 m in metric. */
-function speedInUnits(groups: SheetGroupData[], system: GameSystem | undefined, measures: Measures): SheetGroupData[]
-{
-    const field = system?.grid?.speed;
-    // The load in kilograms for a player who counts in metric, with the system's pound (LOAD-2).
-    const pound = system?.pound;
-    const kilograms = (text: string): string => text.replace(/[\d.]+/g, (number) => String(Math.round(Number(number) * (pound ?? 1) * 10) / 10)).replace(/\s*\p{L}[\p{L}.]*\s*$/u, " kg");
-    // The speeds the system works out are lengths too (SPD-1).
-    const declared = (name: string, wanted: string): boolean => kindIn(system?.fields, name) === wanted;
-    const inUnits = (text: string): string => lengthsInUnits(text, measures.units, measures.imperial);
-
-    // What is beside a length is told in the same units, as the speed written beside the one worked out, and left out when it says the same.
-    const lengthTold = ({ beside, ...value }: SheetValue): SheetValue => {
-        const text = inUnits(value.text);
-        const shownBeside = beside === undefined ? undefined : inUnits(beside);
-        return { ...value, text, ...(shownBeside === undefined || shownBeside === text ? {} : { beside: shownBeside }) };
-    };
-
-    const told = (value: SheetValue): SheetValue =>
-        (field !== undefined && comparableText(value.field) === comparableText(field)) || declared(value.field, "length")
-            ? lengthTold(value)
-            : (value.field === "load" || declared(value.field, "weight")) && measures.units === "metric" && pound !== undefined
-            ? { ...value, text: kilograms(value.text), ...(value.load === undefined ? {} : { load: inKilograms(value.load, pound) }) }
-            : value;
-    return groups.map((group) => ({ ...group, values: group.values.map(told), ...(group.items === undefined ? {} : { items: group.items.map((item) => ({ ...item, values: item.values.map(told) })) }) }));
-}
-
-/** A load's numbers in kilograms, at the system's pound (LOAD-2). */
-function inKilograms(load: NonNullable<SheetValue["load"]>, pound: number): NonNullable<SheetValue["load"]>
-{
-    const kilograms = (weight: number): number => Math.round(weight * pound * 10) / 10;
-    return { ...load, value: kilograms(load.value), ...(load.limit === undefined ? {} : { limit: kilograms(load.limit) }) };
 }
 
 /** The groups of a sheet with the icon of every thing carried, its page's or the kind's it derives from (D-431); the page's name is the engine's, not the page's to show. */

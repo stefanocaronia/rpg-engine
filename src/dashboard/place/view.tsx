@@ -3,7 +3,7 @@
 // square or by piece, doors and where squares lead, the squares' names; who stands where as coins, the one acting raised off the paper, a foe the master marked glowing (D-415); then the key, and who
 // is where in words, the map's twin; what packages mark on it, rings and areas (place/marks.tsx), named in its key.
 import type { ComponentChildren } from "preact";
-import { useContext, useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useContext, useEffect, useId, useMemo, useRef, useState } from "preact/hooks";
 import { someoneStart, usePlayerActs } from "../acts/names.tsx";
 import { useSideShades } from "../chat/shades.ts";
 import type { ShownGrid } from "../data.ts";
@@ -51,6 +51,7 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
     head?: ComponentChildren;
 })
 {
+    const id = useId();
     const svg = useRef<SVGSVGElement>(null);
     const where = useRef<HTMLUListElement>(null);
     const acts = usePlayerActs();
@@ -99,18 +100,18 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
                 role="img"
                 aria-label={t("Map of {place}", { place })}
             >
-                <PaperDefs map={map} laid={laid} />
+                <PaperDefs map={map} laid={laid} id={id} />
                 <rect class="lm-paper" width={width} height={height} />
                 <Walls map={map} laid={laid} />
                 {laid.fades
                     ? (
-                        <g mask="url(#lm-fade)">
-                            <Floor map={map} laid={laid} />
+                        <g mask={`url(#lm-fade-${id})`}>
+                            <Floor map={map} laid={laid} id={id} />
                         </g>
                     )
-                    : <Floor map={map} laid={laid} />}
-                {areas.length > 0 && <MarkAreas areas={areas} map={map} X={X} Y={Y} />}
-                {laid.reach.length > 0 && <Reach map={map} laid={laid} />}
+                    : <Floor map={map} laid={laid} id={id} />}
+                {areas.length > 0 && <MarkAreas areas={areas} map={map} X={X} Y={Y} id={id} />}
+                {laid.reach.length > 0 && <Reach map={map} laid={laid} id={id} />}
                 <path class="lm-outline" d={laid.outline} filter="url(#lm-ink)" />
                 {squares.filter((square) => ["door", "open-door", "secret-door"].includes(kindAt(map, square))).map((square) => (
                     <Door key={squareName(square)} kind={kindAt(map, square)} name={featureName(laid.featureAt(square) ?? { name: "door", kind: "door" })} square={square} map={map} x={X(square.column)} y={Y(square.row)} />
@@ -138,7 +139,7 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
                             <Token
                                 key={index}
                                 one={standingOf(one, one.role === "other" ? undefined : personState(widgets, one.name))}
-                                index={index}
+                                clip={`${id}-${index}`}
                                 acting={one.name === acting}
                                 hostile={one.hostile === true}
                                 x={middle(one)[0]}

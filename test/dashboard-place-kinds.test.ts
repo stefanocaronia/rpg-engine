@@ -4,7 +4,7 @@
 import { type ComponentChildren, Fragment, h, type VNode } from "preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ShownGrid, ShownModule } from "../src/dashboard/data.ts";
-import { groundUnder, kindAt, piecesOf, standsAs } from "../src/dashboard/place/map.ts";
+import { groundBeside, groundUnder, kindAt, piecesOf, standsAs } from "../src/dashboard/place/map.ts";
 import { drawMaterials } from "../src/map/index.ts";
 
 type Feature = ShownGrid["legend"][number];
@@ -19,6 +19,8 @@ const { Drawn, FallsBack, pathReads } = await import(new URL("../src/dashboard/p
     pathReads: (d: string) => boolean;
 };
 const { MapKey } = await import(new URL("../src/dashboard/place/key.tsx", import.meta.url).href) as { MapKey: (props: { map: ShownGrid; reach: boolean; }) => VNode; };
+const { Floor } = await import(new URL("../src/dashboard/place/floor.tsx", import.meta.url).href) as { Floor: (props: { map: ShownGrid; id: string; laid: object; }) => VNode; };
+const { layPlace } = await import(new URL("../src/dashboard/place/laying.ts", import.meta.url).href) as { layPlace: (map: ShownGrid, self: undefined) => object; };
 const { mapMaterials, materialClass } = await import(new URL("../src/dashboard/place/drawn.tsx", import.meta.url).href) as {
     mapMaterials: string[];
     materialClass: (name: string, tone: number) => string;
@@ -204,6 +206,77 @@ describe("the key draws a game's thing small with its own drawing (GRD-7)", () =
         expect(pathClasses(cart)).toEqual(["lm-draw wood", "lm-draw line"]);
         expect(cart.find((one) => one.type === "g")?.props.transform).toMatch(/rotate\(90\)/);
         expect(coils.filter((one) => one.type === "circle").map((one) => one.props.class)).toEqual(["lm-wood", "lm-detail"]);
+    });
+});
+
+describe("a floor and a ground the legend names are drawn as what they are, whatever the place's ground is, and named in the key (GRD-2)", () => {
+    const [floor, wall]: Feature[] = [{ symbol: ".", name: "floor", kind: "floor" }, { symbol: "#", name: "wall", kind: "wall", blocks: true }];
+    const asphalt: Feature = { symbol: ".", name: "asphalt", kind: "asphalt" };
+    const roof: Feature = { symbol: "R", name: "Tetto del magazzino", kind: "floor" };
+    const grass: Feature = { symbol: ",", name: "erba", kind: "ground" };
+    const vent: Feature = { symbol: "v", name: "sfiato", kind: "crate" };
+
+    const mapOf = (lines: string[], legend: Feature[], ground: string, openGround?: string): ShownGrid => ({
+        columns: lines[0].length,
+        rows: lines.length,
+        lines,
+        legend,
+        ground,
+        ...(openGround === undefined ? {} : { openGround }),
+        exits: [],
+        at: [],
+    });
+
+    /** The grounds a map draws over the place's own, each by its class, with how many squares. */
+    const groundsOf = (map: ShownGrid): Record<string, number> => {
+        const counts: Record<string, number> = {};
+
+        for (const one of all(drawn(Floor({ map, id: "m", laid: layPlace(map, undefined) }))).filter((each) => each.type === "g" && /^lm-ground-/.test(String(each.props.class)))) {
+            counts[String(one.props.class)] = (counts[String(one.props.class)] ?? 0) + 1;
+        }
+
+        return counts;
+    };
+
+    const keyNames = (map: ShownGrid): unknown[] => all(drawn(MapKey({ map, reach: false }))).filter((one) => one.props.class === "lm-key-name").map((one) => one.children[0]?.props.value);
+
+    it.each(["plain", "forest", "paving", "cave", "urban"])("draws a roof as a floor on a place of %s, under what stands on it too, with its edge", (ground) => {
+        const map = mapOf([".....", ".RRR.", ".RvR.", "....."], [asphalt, roof, vent], ground);
+        expect(groundsOf(map)).toEqual({ "lm-ground-asphalt": 14, "lm-ground-laid-floor": 6 });
+        const edge = all(drawn(Floor({ map, id: "m", laid: layPlace(map, undefined) }))).find((one) => one.props.class === "lm-floor-edge");
+        expect(String(edge?.props.d).match(/M/g)).toHaveLength(10);
+        expect(keyNames(map)).toEqual(["asphalt", "Tetto del magazzino", "sfiato"]);
+        // Its square in the key too.
+        expect(all(drawn(MapKey({ map, reach: false }))).filter((one) => one.props.class === "lm-ground-laid-floor")).toHaveLength(1);
+    });
+
+    it("tells it from the ground every map has: a deck on the grass, with a gate half on each", () => {
+        const map = mapOf(["...", "fff", "RRR"], [floor, roof, { symbol: "f", name: "ringhiera", kind: "fence" }], "forest");
+        expect(groundBeside(map, groundUnder(map), { column: 1, row: 1 })).toEqual({ across: true, after: "laid-floor" });
+        expect(groundsOf(map)).toEqual({ "lm-ground-laid-floor": 6 });
+        expect(keyNames(map)).toEqual(["Tetto del magazzino", "ringhiera"]);
+    });
+
+    it("draws a ground named round a building as the place's open ground, not as its floor", () => {
+        const map = mapOf([",,,,,", ",###,", ",#.#,", ",#+#,", ",,,,,"], [floor, wall, { symbol: "+", name: "door", kind: "door" }, grass], "floor", "forest");
+        const drawing = all(drawn(Floor({ map, id: "m", laid: layPlace(map, undefined) })));
+        // Sixteen squares, and the half of the door toward it.
+        const open = drawing.filter((one) => one.props.class === "lm-open-ground lm-look-forest");
+        expect(open.map((one) => String(one.children[0].props.d).match(/M/g)?.length)).toEqual([17]);
+        expect(keyNames(map)).toEqual(["wall", "door", "erba"]);
+    });
+
+    it("leaves as they are a floor on a floor and a ground on open ground", () => {
+        expect(groundsOf(mapOf(["#####", "#.RR#", "#####"], [floor, wall, roof], "floor"))).toEqual({});
+        const meadow = mapOf([",,."], [grass, asphalt], "plain");
+        expect(groundsOf(meadow)).toEqual({ "lm-ground-ground": 2, "lm-ground-asphalt": 1 });
+        expect(all(drawn(Floor({ map: meadow, id: "m", laid: layPlace(meadow, undefined) }))).some((one) => String(one.props.class).startsWith("lm-open-ground"))).toBe(false);
+    });
+
+    it("names in the key neither the floor every map has nor one called just that, and names the one the master called his own way", () => {
+        expect(keyNames(mapOf(["..#"], [floor, wall], "floor"))).toEqual(["wall"]);
+        expect(keyNames(mapOf(["..#"], [{ ...floor, name: "Floor" }, wall], "floor"))).toEqual(["wall"]);
+        expect(keyNames(mapOf([",,."], [{ ...floor, name: "assi sconnesse" }, { ...grass, name: "ground" }], "floor", "plain"))).toEqual(["assi sconnesse"]);
     });
 });
 

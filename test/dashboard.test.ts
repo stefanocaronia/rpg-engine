@@ -265,6 +265,19 @@ describe("view as data (VIEW-1, D-272)", () => {
         expect(await fields()).toEqual([{ field: "grit", system: "9/9", campaign: "12/12" }, { field: "reach", campaign: "a 10-foot-radius ring, 2 miles off" }]);
     });
 
+    it("tells every measure a sheet's texts write in the story's units, not the speed alone (D-328, LOAD-2)", async () => {
+        await ok("write", "Bog Hound", "--layer", "--set", "drift=30 ft, 20/60 ft in water");
+        await ok("write", "Bog Hound", "--layer", "--set", "kit=[thrown (range 20/60 ft), Rope of 50 feet]");
+        await ok("write", "Rope of 50 feet", "--type", "item");
+        const shown = async (field: string) => (JSON.parse(await ok("view", "Lupa", "--json")) as Extract<View, { kind: "page"; }>).sheet.flatMap((group) => group.values).find((value) => value.field === field);
+        expect((await shown("drift"))?.text).toBe("9.1 m, 6.1/18.3 m in water");
+        // An item that names a page keeps its name.
+        expect((await shown("kit"))?.items).toEqual(["thrown (range 6.1/18.3 m)", "Rope of 50 feet"]);
+        await ok("config", "units", "imperial");
+        expect((await shown("drift"))?.text).toBe("30 ft, 20/60 ft in water");
+        expect((await shown("kit"))?.items).toEqual(["thrown (range 20/60 ft)", "Rope of 50 feet"]);
+    });
+
     it("marks what shows a page of the system the campaign changed: the page, a thing carried, one that derives from it; never through a creature the character does not know (SYS-11)", async () => {
         await ok("write", "Hardtack", "--layer", "--set", "heft=0.4 kg");
         await ok("write", "Herb Pouch", "--layer", "--set", "uses=8/8");

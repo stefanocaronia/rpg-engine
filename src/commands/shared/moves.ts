@@ -3,7 +3,7 @@ import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { applyMove, concernsPlayer, isInParty, locate, type MovePlan, type Page, planLeave, planMove, type World } from "../../pages/index.ts";
 import { withSquares } from "./places/index.ts";
-import { unequippedNotes } from "./sheet/stacks.ts";
+import { notEquippedNotes, unequippedNotes } from "./sheet/stacks.ts";
 import { fireEvents, heldNote, linkedStoryNotes, nowDueNote } from "./time/events.ts";
 import { newDatedLogEntry, readPresent } from "./time/time.ts";
 
@@ -56,8 +56,8 @@ export function afterMoves(root: string, context: Context, world: World, after: 
     const fired = fireEvents(root, context, world, after, present);
     const now = (page: Page): Page => fired.world.pages.find((other) => other.path === page.path) ?? page;
     const linked = linkedStoryNotes(fired.world, moving.filter((page) => !isInParty(page)).map(now), fired.due.map((event) => event.name), present);
-    const unequipped = parts.flatMap((part) => unequippedNotes(part.plan.edits));
-    return { moved: moving.map(now), world: fired.world, due: fired.due.map((event) => event.name), notes: [...unequipped, nowDueNote(fired.due), heldNote(fired.held), ...linked].filter((note) => note !== "") };
+    const equipment = parts.flatMap((part) => [...unequippedNotes(part.plan.edits), ...notEquippedNotes(fired.world, part.plan.moving.map(now), part.destination === undefined ? undefined : now(part.destination))]);
+    return { moved: moving.map(now), world: fired.world, due: fired.due.map((event) => event.name), notes: [...equipment, nowDueNote(fired.due), heldNote(fired.held), ...linked].filter((note) => note !== "") };
 }
 
 /**

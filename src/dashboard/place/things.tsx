@@ -1,19 +1,26 @@
 // The things of the place's legend, drawn by kind in their box: furniture, fire, stairs, trees, rocks, roofs, the street's and the rest.
 import { type ComponentChildren, Fragment } from "preact";
+import { fillsBox, type OutlineBox, squareBoxes, squaresOutline } from "./outline.ts";
 import { size } from "./paper.tsx";
 
 /**
  * A thing of the legend, by its kind (D-325), in its box; the kinds drawn one a square draw each of their squares; `tone` tells one of a row from the next, as
- * a car's paint. Any other is a box with its symbol.
+ * a car's paint. Any other is a box with its symbol. A thing that does not fill its box, as a counter in an L, is drawn on its own squares alone.
  */
 export function Thing({ kind, symbol, x, y, w, h, cells, tone = 0 }: { kind: string; symbol: string; x: number; y: number; w: number; h: number; cells: number[][]; tone?: number; })
 {
-    if (!Object.hasOwn(drawings, kind)) {
-        return <Neutral symbol={symbol} x={x} y={y} w={w} h={h} />;
+    if (!cellKinds.includes(kind) && !fillsBox(cells, w, h)) {
+        return <Uneven kind={kind} symbol={symbol} cells={cells} tone={tone} />;
     }
 
+    return Object.hasOwn(drawings, kind) ? drawings[kind](thingBox({ x, y, w, h }, cells, tone)) : <Neutral symbol={symbol} x={x} y={y} w={w} h={h} />;
+}
+
+/** A thing's box, with what its drawing reads of it. */
+function thingBox({ x, y, w, h }: OutlineBox, cells: number[][], tone: number): ThingBox
+{
     const inset = (share: number) => ({ x: x + size * share, y: y + size * share, width: w - size * share * 2, height: h - size * share * 2 });
-    return drawings[kind]({ x, y, w, h, cells, tone, inset, cx: x + w / 2, cy: y + h / 2, small: Math.min(w, h), along: w >= h });
+    return { x, y, w, h, cells, tone, inset, cx: x + w / 2, cy: y + h / 2, small: Math.min(w, h), along: w >= h };
 }
 
 /** The box a thing is drawn in: its middle, its shorter side, whether it lies wider than tall, and the same box set in by a share of a square. */
@@ -167,20 +174,14 @@ const drawings: Record<string, (box: ThingBox) => ComponentChildren> = {
         )),
     "low-wall": ({ x, y, w, h, cells, cx, cy, along }) => (
         <>
-            <path class="lm-low-wall" d={along ? `M${x + 2} ${cy}H${x + w - 2}` : `M${cx} ${y + 2}V${y + h - 2}`} />
+            <path class="lm-low-wall" d={!fillsBox(cells, w, h) ? railsOf(cells) : along ? `M${x + 2} ${cy}H${x + w - 2}` : `M${cx} ${y + 2}V${y + h - 2}`} />
             {cells.map(([cellX, cellY]) => <rect key={`${cellX} ${cellY}`} x={cellX + size / 2 - 3} y={cellY + size / 2 - 3} width={6} height={6} class="lm-ink-fill" />)}
         </>
     ),
-    bridge: ({ x, y, w, h, along, inset }) => (
+    bridge: (box) => (
         <>
-            <rect {...inset(0.1)} class="lm-wood" />
-            <path
-                class="lm-detail"
-                d={Array.from(
-                    { length: Math.round((along ? w : h) / 8) },
-                    (_, plank) => (along ? `M${x + size * 0.1 + plank * 8} ${y + size * 0.1}v${h - size * 0.2}` : `M${x + size * 0.1} ${y + size * 0.1 + plank * 8}h${w - size * 0.2}`),
-                ).join("")}
-            />
+            <rect {...box.inset(0.1)} class="lm-wood" />
+            <path class="lm-detail" d={planks(box)} />
         </>
     ),
     machine: ({ cx, cy, small, inset }) => (
@@ -257,6 +258,65 @@ const drawings: Record<string, (box: ThingBox) => ComponentChildren> = {
     ),
 };
 
+/** The kinds drawn by their squares, whatever shape those make. */
+const cellKinds = ["barrel", "crate", "pillar", "tree", "rocks", "low-wall", "building", "hazard", "lamp", "post", "grate", "fence"];
+
+/** How a kind goes on its squares where they are not its whole box: its body round them all, a layer after another; then what stands on it. */
+interface UnevenLook
+{
+    layers: { share: number; rounding: number; look: string; }[];
+    /** What is drawn in each of the boxes the squares divide into. */
+    each?: (box: ThingBox) => ComponentChildren;
+    /** What is drawn once, in the largest of them. */
+    once?: (box: ThingBox) => ComponentChildren;
+}
+
+const unevenLooks: Record<string, UnevenLook> = {
+    table: { layers: [{ share: 0.14, rounding: 5, look: "lm-wood" }] },
+    counter: { layers: [{ share: 0.12, rounding: 2, look: "lm-wood dark" }, { share: 0.26, rounding: 0, look: "lm-detail" }] },
+    seat: { layers: [{ share: 0.3, rounding: 3, look: "lm-wood" }] },
+    shelf: { layers: [{ share: 0.1, rounding: 0, look: "lm-wood dark" }, { share: 0.24, rounding: 0, look: "lm-detail" }] },
+    hearth: { layers: [{ share: 0.06, rounding: 3, look: "lm-stone" }], once: ({ cx, cy, small }) => <path class="lm-flame" d={flame(cx, cy + small * 0.24, small * 0.42)} /> },
+    trapdoor: { layers: [{ share: 0.12, rounding: 0, look: "lm-wood" }, { share: 0.26, rounding: 0, look: "lm-detail" }] },
+    pit: { layers: [{ share: 0.06, rounding: 0, look: "lm-pit" }, { share: 0.21, rounding: 0, look: "lm-pit deep" }] },
+    statue: { layers: [{ share: 0.14, rounding: 0, look: "lm-stone" }], once: ({ cx, cy, small }) => <circle cx={cx} cy={cy} r={small * 0.2} class="lm-ink-fill" /> },
+    altar: { layers: [{ share: 0.16, rounding: 1, look: "lm-stone" }, { share: 0.28, rounding: 0, look: "lm-detail" }] },
+    bridge: { layers: [{ share: 0.1, rounding: 0, look: "lm-wood" }], each: (box) => <path class="lm-detail" d={planks(box)} /> },
+    machine: { layers: [{ share: 0.12, rounding: 3, look: "lm-metal" }], once: ({ cx, cy, small }) => <circle cx={cx} cy={cy} r={small * 0.16} class="lm-detail" /> },
+    hedge: { layers: [{ share: 0.325, rounding: 7, look: "lm-canopy" }] },
+};
+
+// The kinds one drawing holds, whatever its squares: a fire in an L is one fire, in the largest of its boxes. The others stand once in each box, as two beds.
+const singleKinds = ["fire", "well", "fountain", "mark", "vehicle", "car"];
+
+/** A thing on squares that are not a whole box: nothing of it on a square that is not its own. */
+function Uneven({ kind, symbol, cells, tone }: { kind: string; symbol: string; cells: number[][]; tone: number; })
+{
+    const boxes = squareBoxes(cells).map((box) => thingBox(box, cells, tone));
+
+    if (Object.hasOwn(unevenLooks, kind)) {
+        const { layers, each, once } = unevenLooks[kind];
+        return (
+            <>
+                {layers.map(({ share, rounding, look }) => <path key={share} class={look} d={squaresOutline(cells, size * share, rounding)} />)}
+                {each !== undefined && boxes.map((box, index) => <Fragment key={index}>{each(box)}</Fragment>)}
+                {once?.(boxes[0])}
+            </>
+        );
+    }
+
+    if (Object.hasOwn(drawings, kind)) {
+        return <>{(singleKinds.includes(kind) ? boxes.slice(0, 1) : boxes).map((box, index) => <Fragment key={index}>{drawings[kind](box)}</Fragment>)}</>;
+    }
+
+    return (
+        <>
+            <path class="lm-thing-any" d={squaresOutline(cells, size * 0.2, 6)} />
+            <ThingSymbol symbol={symbol} {...boxes[0]} />
+        </>
+    );
+}
+
 /** A drawing in each of a thing's squares, given its corner. */
 function eachSquare(cells: number[][], draw: (cellX: number, cellY: number) => ComponentChildren): ComponentChildren
 {
@@ -269,9 +329,14 @@ export function Neutral({ symbol, x, y, w, h }: { symbol: string; x: number; y: 
     return (
         <>
             <rect x={x + size * 0.2} y={y + size * 0.2} width={w - size * 0.4} height={h - size * 0.4} rx={6} class="lm-thing-any" />
-            <text class="lm-thing-symbol" x={x + w / 2} y={y + h / 2 + 1} text-anchor="middle" dominant-baseline="middle">{symbol}</text>
+            <ThingSymbol symbol={symbol} x={x} y={y} w={w} h={h} />
         </>
     );
+}
+
+function ThingSymbol({ symbol, x, y, w, h }: { symbol: string; } & OutlineBox)
+{
+    return <text class="lm-thing-symbol" x={x + w / 2} y={y + h / 2 + 1} text-anchor="middle" dominant-baseline="middle">{symbol}</text>;
 }
 
 /** The pool of light round a lamp, on the ground under every thing, so that a car parked by it is lit and not veiled. */
@@ -325,8 +390,28 @@ function Cart({ width, length }: { width: number; length: number; })
     );
 }
 
+/** A bridge's planks, across the way it goes. */
+function planks({ x, y, w, h, along }: ThingBox): string
+{
+    return Array.from(
+        { length: Math.round((along ? w : h) / 8) },
+        (_, plank) => (along ? `M${x + size * 0.1 + plank * 8} ${y + size * 0.1}v${h - size * 0.2}` : `M${x + size * 0.1} ${y + size * 0.1 + plank * 8}h${w - size * 0.2}`),
+    ).join("");
+}
+
 /** A fence: rails from post to post along the squares that touch, any turn; at its ends to the square's side, so that it meets its gate; alone, a rail across. */
 function Fence({ cells }: { cells: number[][]; })
+{
+    return (
+        <>
+            <path class="lm-fence" d={railsOf(cells)} />
+            {cells.map(([cellX, cellY]) => <rect key={`${cellX} ${cellY}`} x={cellX + size / 2 - 3} y={cellY + size / 2 - 3} width={6} height={6} class="lm-wood dark" />)}
+        </>
+    );
+}
+
+/** Lines from the middle of each square to those it touches, and to the outer side at each end; alone, across its square. */
+function railsOf(cells: number[][]): string
 {
     const inPiece = (cellX: number, cellY: number): boolean => cells.some(([px, py]) => px === cellX && py === cellY);
     const rails = cells.flatMap(([cellX, cellY]) => [[size, 0], [0, size]].filter(([dx, dy]) => inPiece(cellX + dx, cellY + dy)).map(([dx, dy]) => `M${cellX + size / 2} ${cellY + size / 2}l${dx} ${dy}`));
@@ -335,12 +420,7 @@ function Fence({ cells }: { cells: number[][]; })
             .map(([dx, dy]) => `M${cellX + size / 2} ${cellY + size / 2}l${dx / 2} ${dy / 2}`)
     );
     const alone = cells.length === 1 ? [`M${cells[0][0]} ${cells[0][1] + size / 2}h${size}`] : [];
-    return (
-        <>
-            <path class="lm-fence" d={[...rails, ...ends, ...alone].join("")} />
-            {cells.map(([cellX, cellY]) => <rect key={`${cellX} ${cellY}`} x={cellX + size / 2 - 3} y={cellY + size / 2 - 3} width={6} height={6} class="lm-wood dark" />)}
-        </>
-    );
+    return [...rails, ...ends, ...alone].join("");
 }
 
 /** Roofs: the piece's squares in tiles, its outline, the ridge along its longer side. */

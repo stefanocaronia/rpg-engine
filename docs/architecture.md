@@ -117,9 +117,10 @@ The MCP server serves it on `127.0.0.1` as the chat starts ([server/dashboard/in
 - **API:** `/api/view`, the player's few actions, `/events` when files change (no data: the page reads `view` again), `/api/widgets`, pictures by name only.
 - **The doorbell:** what the player's character does reaches the master at the head of its next call ([server/player-acts.ts](../src/server/player-acts.ts), [server/bell/](../src/server/bell/)), rung by `rpg --listen`, a host's Stop hook or [plugins/opencode.js](../plugins/opencode.js).
 - **The engine's update:** `/api/engine` gives versions and how the engine was installed; a POST, with the player's yes, installs npm's latest ([server/dashboard/engine.ts](../src/server/dashboard/engine.ts)).
-- **Words:** `t()` from [dashboard/i18n/](../src/dashboard/i18n/). A refusal travels as `code` and `values` beside the engine's words ([core/refusal.ts](../src/core/refusal.ts)), from the table and the launcher too. Help's guide is [dashboard/guide/](../src/dashboard/guide/).
-- **The world map:** one map that zooms; a town opens into its quarters and ways, its blocks drawn by the page, never data
+- **Words:** `t()` from [dashboard/i18n/](../src/dashboard/i18n/). A refusal travels as `code` and `values` beside the engine's words ([core/refusal.ts](../src/core/refusal.ts)), the table's too. Help's guide is [dashboard/guide/](../src/dashboard/guide/).
+- **The world map:** one map that zooms; a town opens into quarters and ways, its blocks drawn by the page
   ([dashboard/world/town/](../src/dashboard/world/town/)).
+- **Print:** `/print` lays an adventure being written, from `view print`, as a book ([dashboard/print/](../src/dashboard/print/)).
 - **No game:** a game's cards and panels are its packages' widgets and page modules, mounted where the page keeps a place ([dashboard/packages/page-code.tsx](../src/dashboard/packages/page-code.tsx)).
 - **Preferences** are the player's on every device, in `page-prefs.json` in their data folder, never in a campaign ([server/dashboard/prefs.ts](../src/server/dashboard/prefs.ts)).
 - **The phone:** a second door on the home network ([server/dashboard/phone/](../src/server/dashboard/phone/)), opened only from the computer's page; a device pairs once by QR code and gets a key in a cookie. Plain HTTP, home network alone; a device never keeps the table alive.
@@ -140,7 +141,7 @@ The MCP server serves it on `127.0.0.1` as the chat starts ([server/dashboard/in
   Code and Codex summarize the chat by themselves (`compactAt`). `{ renew: true }` gives the master a last turn the page never shows, to write what is open
   into the campaign (`chat.renewing`), then opens a new chat in the same host and model.
   After Claude Code summarizes, its `SessionStart` hook `rpg --scenes` ([server/scenes.ts](../src/server/scenes.ts)) gives the master back
-  the last scenes word for word: from the table's chat file, or from the transcript of a chat opened by hand.
+  the last scenes word for word, from the table's chat file or host's transcript.
 - **Log:** `tables/<key>.log` ([server/table/log.ts](../src/server/table/log.ts)), never a word of the chat.
 
 ### The launcher

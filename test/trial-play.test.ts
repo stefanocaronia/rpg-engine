@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { askToStop, type MasterTurn, mostTurns, newTrial, playTrial, readTrial, transcriptFile, type Trial, type TrialPlayer, type TrialTable } from "../src/trial/index.ts";
+import { askToStop, type Choose, type MasterTurn, mostTurns, newTrial, playTrial, readTrial, transcriptFile, type Trial, type TrialPlayer, type TrialTable } from "../src/trial/index.ts";
 import { makeTempFolder } from "./support.ts";
 
 let root: string;
@@ -30,7 +30,7 @@ beforeEach(() => {
 });
 
 /** A table whose master answers each message with its number, and closes the part after `closedAfter` of the player's messages. */
-function table(answer: (text: string, choose: (question: string, labels: string[]) => Promise<number>) => Promise<MasterTurn> = plainAnswer): TrialTable
+function table(answer: (text: string, choose: Choose) => Promise<MasterTurn> = plainAnswer): TrialTable
 {
     return {
         turn: (text, quiet, choose) => {
@@ -118,11 +118,14 @@ describe("a trial's turns", () => {
     it("have the player choose among the master's buttons by number, the first where the answer names none, and say the choice in the dialogue", async () => {
         closedAfter = 1;
         const asking = table(async (_text, choose) => {
-            const chosen = await choose("Which door?", ["The red one", "The blue one", "Neither"]);
+            const sofar = { said: "Two doors, a draught under the blue one.", lines: ["Roll: 14"], asked: [{ question: "Knock?", chose: "Yes" }] };
+            const chosen = await choose("Which door?", ["The red one", "The blue one", "Neither"], sofar);
             return { said: "The door opens.", lines: ["Roll: 14"], tools: [], asked: [{ question: "Which door?", chose: ["The red one", "The blue one", "Neither"][chosen] ?? "" }] };
         });
         const ended = await play(asking, player((brief) => (brief.includes("## The master asks") ? (briefs.length === 1 ? "I pick 1" : "none") : 'Ilaria: "Go."')));
         expect(ended.end).toBe("closed");
+        // What the turn has shown so far comes before the question: the player never chooses blind.
+        expect(briefs[0]).toContain("The master asked: Knock?\nYou chose: Yes\n\nTable: Roll: 14\n\nMaster: Two doors, a draught under the blue one.\n\n## The master asks");
         expect(briefs[0]).toContain("## The master asks\n\nWhich door?\n\n0: The red one\n1: The blue one\n2: Neither\n\nAnswer with the number of your choice alone.");
         const transcript = readFileSync(transcriptFile(trial.folder), "utf8");
         expect(transcript).toContain("> Asked: Which door? · chosen: The blue one");

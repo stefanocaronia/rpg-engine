@@ -14,9 +14,10 @@ import { size } from "./paper.tsx";
  * their state at the lower right, and its words in the token's title (D-419).
  */
 export function Token(
-    { one, index, acting, hostile, x, y, scale, choice }: {
+    { one, clip, acting, hostile, x, y, scale, choice }: {
         one: Standing;
-        index: number;
+        /** Which of the drawing's clips cuts its picture round. */
+        clip: string;
         acting: boolean;
         hostile: boolean;
         x: number;
@@ -63,7 +64,7 @@ export function Token(
                 {/* The coin's dark edge, under the picture: seen only where there is none. */}
                 <circle class="lm-ring" cx={x} cy={y} r={r - 0.5} />
                 {one.image
-                    ? <image href={`/images/${encodeURIComponent(one.image.file)}?v=${one.image.version}`} x={x - r} y={y - r} width={r * 2} height={r * 2} clip-path={`url(#lm-token-${index})`} />
+                    ? <image href={`/images/${encodeURIComponent(one.image.file)}?v=${one.image.version}`} x={x - r} y={y - r} width={r * 2} height={r * 2} clip-path={`url(#lm-token-${clip})`} />
                     : (
                         // The mark grows with the token, a large creature's too.
                         <g transform={`translate(${x} ${y}) scale(${side})`}>

@@ -19,10 +19,15 @@ export function wordCount(text: string): number
 /** How many words of story a text tells at least, beside its brackets, for the table to take it as told: a mark alone, or a word or two, tells nothing. */
 export const leastStoryWords = 6;
 
-/** The words of a text that are story: those with a letter, outside any pair of square brackets, as a mark. */
+// The letters of Chinese and Japanese, which part no words by spaces.
+const unspacedLetter = /[\u3040-\u30ff\u3400-\u9fff]/gu;
+
+/** The words of a text that are story: those with a letter, outside any pair of square brackets, as a mark; in Chinese and Japanese about two letters a word. */
 export function storyWords(text: string): number
 {
-    return text.replace(/\\?\[[^[\]\n]*\\?\]/g, " ").split(/\s+/).filter((word) => /\p{L}/u.test(word)).length;
+    const story = text.replace(/\\?\[[^[\]\n]*\\?\]/g, " ");
+    const letters = story.match(unspacedLetter)?.length ?? 0;
+    return Math.ceil(letters / 2) + story.replace(unspacedLetter, " ").split(/\s+/).filter((word) => /\p{L}/u.test(word)).length;
 }
 
 /** How long a text is, in words: a Chinese, Japanese or Korean letter counts as one, as a model reads it; else about six letters a word. */

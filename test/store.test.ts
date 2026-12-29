@@ -2,7 +2,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { files, FileStore, isInside, withFiles } from "../src/core/store.ts";
+import { files, FileStore, isInside, withFiles, withOwnFiles } from "../src/core/store.ts";
 import { makeTempFolder, removeFolder } from "./support.ts";
 
 let folder: string;
@@ -142,12 +142,14 @@ describe("the store of a call", () => {
         expect(isInside(join(folder, "world"), folder)).toBe(false);
     });
 
-    it("is the store of the running command, kept by a command run inside it, and a new one outside", () => {
+    it("is the store of the running command, kept by a command run inside it but for work on files of its own, and a new one outside", () => {
         writeFileSync(join(folder, "a.md"), "uno");
         const store = new FileStore();
         withFiles(store, () => {
             expect(files()).toBe(store);
             withFiles(new FileStore(), () => expect(files()).toBe(store));
+            const own = new FileStore();
+            withOwnFiles(own, () => expect(files()).toBe(own));
         });
         expect(files()).not.toBe(store);
         expect(files()).not.toBe(files());

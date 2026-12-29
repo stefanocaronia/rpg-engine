@@ -33,9 +33,10 @@ export const ask = defineCommand({
         + "Before the question, tell in told only story the player has not read yet, what just happened and how things stand, never the stakes: the question carries them, once, "
         + "and the story goes on after the click. "
         + 'Example: question "Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono", options ["{{check}}", "{{otherCheck}}"], who Bruna, target ">= 10".',
-    writingDescription: "Ask the author with buttons: a question in one line and two to four answers, such as the proposals you just made, for a choice that is clear-cut; "
+    writingDescription: "Ask the author with buttons: a question in one line and two to four answers, such as your proposals, for a choice that is clear-cut; "
         + "ask in words what needs the author's own words. Never a roll: nothing is played while an adventure is written. "
-        + "The call returns when the author clicks, with the answer chosen. Give only question and options. "
+        + "The call returns when the author clicks, with the answer chosen. Give question, options and told: what the author reads before choosing, each proposal in full, "
+        + "as what you write before a call never reaches them. "
         + 'Example: question "Who opens the adventure at the ford?", options ["Bruna, the ferry keeper", "A stranger soaked to the bone"].',
     group: "game",
     needsPlayer: true,

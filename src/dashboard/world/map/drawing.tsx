@@ -26,7 +26,7 @@ import { riverWidth, WayDrawing, wayLook, wayRank, WaysJoined } from "./ways.tsx
  * and the scale.
  */
 export function Drawing(
-    { map, layout, ways, trails, lifted, ghost, passages, lead, view, size, narrow, chosen, real }: {
+    { map, layout, ways, trails, lifted, ghost, passages, lead, view, size, narrow, printed = false, chosen, real }: {
         map: WorldMap;
         layout: MapLayout;
         ways: WayShape[];
@@ -38,6 +38,8 @@ export function Drawing(
         view: MapView;
         size: { width: number; height: number; };
         narrow: boolean;
+        /** On paper, with no tools over it. */
+        printed?: boolean;
         chosen?: string;
         /** The real cities' streets come so far, by the city's name (CIT-12). */
         real?: Map<string, RealCity>;
@@ -71,7 +73,7 @@ export function Drawing(
 
     const marks = marksAt(map, layout, openTowns, chosen, screen);
     const cities = towns.flatMap(({ city }, index) => city === undefined ? [] : [{ city, index }]);
-    const names = namesAt({ map, layout, marks, hexes, openTowns, ways: drawn, cities: cities.map(({ city }) => city), narrow }, screen);
+    const names = namesAt({ map, layout, marks, hexes, openTowns, ways: drawn, cities: cities.map(({ city }) => city), narrow, printed }, screen);
     return (
         <svg class="map-svg" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
             <defs>

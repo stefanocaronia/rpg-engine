@@ -248,6 +248,8 @@
     /* A page of the document, its own card, flat: where it stands, its name, what it is, its parts; its sheet a card a shade off it inside. */
     .adventure-entry {
         display: grid;
+        /* As wide as its column whatever it holds: a map or a table scrolls within it. */
+        grid-template-columns: minmax(0, 1fr);
         gap: 8px;
         min-width: 0;
         padding: 14px 16px 16px;

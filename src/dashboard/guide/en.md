@@ -226,6 +226,8 @@ The **Adventure** page is the document for whoever will run it: its chapters, it
 
 When nothing is missing, ask the co-author to export it, or press **Export…** in **Packages**: you get a `.zip` to keep or give to others. To play it, create a new campaign and add the `.zip` in **Packages**, under **Add**.
 
+To have it on paper, press **Print…** beside **Export…**: it opens as a book, with its contents, its maps, the numbers of the game system it uses, and at the end the sheets to give the players, a map or a letter each, with no secrets. Choose the paper and the sheets, then print it or save it as a PDF. An adventure still to finish prints too, with what it has.
+
 ---
 
 ## 7. Your data <!-- icon: lock -->

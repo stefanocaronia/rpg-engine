@@ -334,6 +334,12 @@ export function withFiles<T>(store: FileStore, work: () => T): T
     return running.getStore() === undefined ? running.run({ store, wrote: false }, work) : work();
 }
 
+/** Runs `work` with `store` even inside another call: for work on files that a program of its own also writes, whose state the call's store would not know. */
+export function withOwnFiles<T>(store: FileStore, work: () => T): T
+{
+    return running.run({ store, wrote: false }, work);
+}
+
 /** Whether the running call has written a file yet; false outside a call. */
 export function wroteInCall(): boolean
 {

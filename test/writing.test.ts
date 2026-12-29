@@ -2,7 +2,7 @@
 // and what it keeps for whoever runs the adventure.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -269,7 +269,20 @@ describe("the commands that play (AUT-2)", () => {
 
         // Asked before the co-author wrote anything since the author's words: the author would see buttons for proposals never shown.
         const unwritten = ask.run(ask.input.parse({ question: "Who opens it?", options: ["Bruna", "A stranger"] }), { ...asking, page: { ...author, storyTold: () => false } });
-        await expect(unwritten).rejects.toThrow("Not asked: the author has seen neither this question nor its answers, as only what you write reaches them.");
+        await expect(unwritten).rejects.toThrow("Not asked: the author has read nothing of what they are to choose, as what you write before a call never reaches them. Give it in told");
+
+        // The proposals in told, shown right before the buttons (ASK-17).
+        const seen: string[] = [];
+        const page: Player = { choose: async (question) => (seen.push(question), 0), storyTold: (told) => told !== undefined, askTold: (told) => void seen.push(told) };
+        const telling = { ...context, page, chat: { calls: 0, atTable: true } };
+        const told = await ask.run(ask.input.parse({ question: "Who opens it?", options: ["Bruna", "A stranger"], told: "Bruna, who fears the well. Or a stranger, soaked." }), telling);
+        expect(ask.format(told)).toBe("The author chose: Bruna.");
+        expect(seen).toEqual(["Bruna, who fears the well. Or a stranger, soaked.", "Who opens it?"]);
+
+        // Where told is not shown, the author would choose among proposals they never read.
+        const unshown = ask.run(ask.input.parse({ question: "Who opens it?", options: ["Bruna", "A stranger"], told: "Bruna, who fears the well." }), { ...telling, chat: { calls: 0 } });
+        await expect(unshown).rejects.toThrow("told is not shown to the author here");
+        expect(seen).toHaveLength(2);
 
         context = asking;
         const client = await chat();
@@ -309,6 +322,18 @@ describe("the commands that play (AUT-2)", () => {
         } finally {
             await client.close();
         }
+    });
+});
+
+describe("the status of an adventure in writing (AUT-4)", () => {
+    it("says what the author and the co-author settled, for a chat that begins without it, and nothing of it while nothing is", async () => {
+        await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "fake");
+        expect(await ok("status")).not.toMatch(/Agreed with the author|Rulings for this adventure/);
+        await ok("config", "table", "--add", "Every page is read before it goes in");
+        await ok("config", "precedents", "--add", "Fights: counted as the author's club does");
+        const status = await ok("status");
+        expect(status).toContain("Agreed with the author: Every page is read before it goes in");
+        expect(status).toContain("Rulings for this adventure: Fights: counted as the author's club does");
     });
 });
 
@@ -365,6 +390,26 @@ describe("the co-author's instructions (AUT-3)", () => {
 });
 
 describe("status and the data for whoever runs it (AUT-4)", () => {
+    /** Brings in the author's notes as an adventure, with the credit they ask for and these files. */
+    const bring = async (attribution: string, files: Record<string, string>): Promise<void> => {
+        const document = join(makeTempFolder(), "Notes");
+        const brought = { "adventure.yaml": `title: Notes\nabout: The author's notes.\nlanguage: en\nversion: 1.0.0\nattribution: ${attribution}\n`, ...files };
+
+        for (const [path, text] of Object.entries(brought)) {
+            mkdirSync(dirname(join(document, path)), { recursive: true });
+            writeFileSync(join(document, path), text);
+        }
+
+        context = { ...context, confirm: { ask: () => Promise.resolve("yes") } };
+        await ok("package", "install", document);
+    };
+
+    /** The credit the adventure gives, exported now. */
+    const credit = async (): Promise<string | undefined> => {
+        await ok("package", "export");
+        return readAdventureZip(readFileSync(join(folder, "exports", "Il pozzo.adventure.zip")), "Il pozzo.adventure.zip").manifest.attribution;
+    };
+
     it("says what the short setup lacks, then the premise, the data and the pages", async () => {
         await ok("init", "--name", "Il pozzo", "--kind", "writing", "--language", "it");
         const first = await ok("status");
@@ -485,20 +530,40 @@ describe("status and the data for whoever runs it (AUT-4)", () => {
         await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "fake", "--language", "en");
         await ok("write", "Guado", "--type", "place");
         await opening();
-        const document = join(makeTempFolder(), "Notes");
-        const brought = { "adventure.yaml": "title: Notes\nabout: The author's notes.\nlanguage: en\nversion: 1.0.0\n", "world/places/Pozzo.md": "A well that whispers.\n" };
-
-        for (const [path, text] of Object.entries(brought)) {
-            mkdirSync(dirname(join(document, path)), { recursive: true });
-            writeFileSync(join(document, path), text);
-        }
-
-        context = { ...context, confirm: { ask: () => Promise.resolve("yes") } };
-        await ok("package", "install", document);
+        await bring("From the well notes, CC BY 4.0.", { "world/places/Pozzo.md": "A well that whispers.\n" });
         const exported = await ok("package", "export");
         const read = readAdventureZip(readFileSync(join(folder, "exports", "Il pozzo.adventure.zip")), "Il pozzo.adventure.zip");
         expect(Object.keys(read.files)).toEqual(expect.arrayContaining(["world/places/Guado.md", "world/places/Notes/Pozzo.md"]));
         expect(exported).not.toContain("Notes");
+        // With the credit its own material asks for (ADV-7), under the new name the author gives its page too.
+        expect(read.manifest.attribution).toBe("From the well notes, CC BY 4.0.");
+        await ok("rename", "Pozzo", "Fonte");
+        expect(await credit()).toBe("From the well notes, CC BY 4.0.");
+    });
+
+    it("give each credit once, the game system's that what came in gives already too, and that of layers alone (ADV-7)", async () => {
+        await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "fake", "--language", "en");
+        await ok("write", "Guado", "--type", "place", "--text", "Home of a [[Bog Hound]].");
+        await opening();
+        const system = await credit() ?? "";
+        expect(system).not.toBe("");
+        const layer = { "layers/fake/world/creatures/Bog Hound.md": "---\ngrit: 12/12\n---\nA bigger hound.\n" };
+        await bring(`"${system}\\n\\nFrom the hounds' notes, CC BY 4.0."\nneeds: {system: fake}`, layer);
+        const both = await credit() ?? "";
+        expect(both.split(system)).toHaveLength(2);
+        expect(both).toContain("Changes were made");
+        expect(both).toContain("\n\nFrom the hounds' notes, CC BY 4.0.");
+    });
+
+    it("give the credit of a drawing that goes out, its page or not (ADV-7, GRD-7)", async () => {
+        await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "fake", "--language", "en");
+        await ok("write", "Guado", "--type", "place");
+        await opening();
+        await bring("Drawn by Ada, CC BY 4.0.\nsquare-kinds: {gallows: {like: pillar}}", { "world/places/Yard.md": "A yard.\n" });
+        rmSync(join(folder, "world", "places", "Notes", "Yard.md"));
+        expect(await credit()).toBe("Drawn by Ada, CC BY 4.0.");
+        await ok("config", "square-kinds", "--remove", "gallows");
+        expect(await credit()).toBeUndefined();
     });
 });
 

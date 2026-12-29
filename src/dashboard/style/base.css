@@ -46,7 +46,7 @@
     /* The parts that scroll with no shade of their own (the chat's and the map's are drawn by their script), down or aside: what is inside their border
        fades, their border and shadow stay whole (the first layer inside, then all but the inside). */
     :is(.launcher-list, .launcher-side, .turns-card.on-table .turn-order, .book-index, .language-list, .roll-scroll, .browse-reader, .choices-reader, .map-sheet-body, .act-body),
-    :is(.page-tabs, .party, .items-frame, .widget-table, .guide-table, .guide pre, .md-pre) {
+    :is(.page-tabs, .party, .items-frame, .widget-table, .guide-table, .md-table, .guide pre, .md-pre) {
         --fade-way: to bottom;
         mask-image:
             linear-gradient(var(--fade-way), transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent),
@@ -58,12 +58,12 @@
         animation-timeline: scroll(self);
     }
 
-    :is(.page-tabs, .party, .items-frame, .widget-table, .guide-table, .guide pre, .md-pre) {
+    :is(.page-tabs, .party, .items-frame, .widget-table, .guide-table, .md-table, .guide pre, .md-pre) {
         --fade-way: to right;
         animation-timeline: scroll(self inline);
     }
 
-    :is(.page-tabs, .party, .items-frame, .widget-table, .guide-table, .guide pre, .md-pre):dir(rtl) {
+    :is(.page-tabs, .party, .items-frame, .widget-table, .guide-table, .md-table, .guide pre, .md-pre):dir(rtl) {
         --fade-way: to left;
     }
 

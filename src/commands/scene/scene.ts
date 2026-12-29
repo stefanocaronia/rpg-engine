@@ -357,7 +357,7 @@ function markedText(result: { action: "hostile" | "calm"; marked: string[]; host
 {
     const restart = result.unmarked === undefined
         ? restartText
-        : ` ${result.unmarked.join(", ")} had turns and ${result.unmarked.length === 1 ? "was" : "were"} never marked hostile: `
+        : ` ${result.unmarked.join(", ")} had turns and ${result.unmarked.length === 1 ? "is" : "are"} not marked hostile: `
             + "if they still fight, mark them with scene hostile and set the turns again with scene order.";
     const now = result.fightOver === true ? `${fightOverText}${restart}` : result.hostile.length === 0 ? "No one is hostile now." : `Hostile now: ${result.hostile.join(", ")}.`;
     const map = result.map === undefined ? "" : ` ${result.map}`;

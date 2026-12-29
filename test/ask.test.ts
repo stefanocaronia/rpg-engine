@@ -13,6 +13,15 @@ let folder: string;
 let context: Context;
 let shown: { question: string; title: string; labels: string[]; }[];
 
+describe("the words of story", () => {
+    it("count about two letters a word where no spaces part them (Chinese, Japanese), so that a short question is no story", () => {
+        expect(storyWords("老井低语，全村都不敢靠近。")).toBeGreaterThanOrEqual(6);
+        expect(storyWords("井戸がささやき、誰も近づかない。")).toBeGreaterThanOrEqual(6);
+        expect(["どうしますか？", "你现在要怎么做？", "어떻게 하시겠습니까?"].map(storyWords)).toEqual([3, 4, 2]);
+        expect(storyWords("Il muro è viscido [roll 3cbdb056] — 12")).toBe(4);
+    });
+});
+
 beforeEach(async () => {
     folder = makeTempFolder();
     context = testContext(folder);

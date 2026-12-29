@@ -21,6 +21,7 @@ import { documentLabel } from "../world/lore.tsx";
 import { wayLabel } from "../world/map/key.tsx";
 import { type AskCoauthor, chapterLacks, handStart, type Lack, lackLine, lackNote, lackPrompt, typeLabel } from "./gaps.ts";
 import { CheckLine, HandEditor, useHandContext } from "./hand.tsx";
+import { EntryMap } from "./place-map.tsx";
 import { placeTree } from "./tree.ts";
 
 /** Where a name of the document leads: a quest to its card, a document to its paper, any other page to its page in the World; a name with no page stays words. */
@@ -363,7 +364,7 @@ function Places({ entries, links, ask }: { entries: (PlaceEntry | RoadEntry)[]; 
                             lacks={place.gaps.map((gap) => [gap])}
                             ask={ask}
                         >
-                            {place.text.trim() !== "" && <Markdown text={place.text} link={links} />}
+                            {place.text.trim() !== "" && <Markdown text={place.text} link={links} pieces={place.mapped === true ? { map: () => <EntryMap place={place} /> } : undefined} />}
                         </Entry>
                     ))}
                 </div>

@@ -3,6 +3,7 @@
 import type { AdventureData } from "../../adventures/index.ts";
 import { readSettings } from "../../campaign/index.ts";
 import { comparableText } from "../../core/text.ts";
+import { mapBlock } from "../../grid/index.ts";
 import { type Page, pagesWithName, secretBlocks, textsIn } from "../../pages/index.ts";
 import { minutesBetween, readGameDate } from "../../time/index.ts";
 import { adventureChapters, adventureData, adventureGaps, chapterOf, type Gap, mattering, type Opening, openingOf } from "../shared/campaign/gaps.ts";
@@ -39,8 +40,8 @@ export type OpeningEntry = PageEntry & { start?: string; readFirst: string[]; };
 /** A quest as the journal gives it, with what it lacks. */
 export type QuestEntry = ShownQuest & { gaps: Gap[]; };
 
-/** A place as the world's list gives it, its page whole as the author reads it (AUT-6), whether the adventure starts there, and what it lacks. */
-export type PlaceEntry = KnownEntry & { text: string; start?: true; gaps: Gap[]; };
+/** A place as the world's list gives it, its page whole as the author reads it (AUT-6), whether it has a map, which look gives, whether the adventure starts there, and what it lacks. */
+export type PlaceEntry = KnownEntry & { text: string; mapped?: true; start?: true; gaps: Gap[]; };
 
 /** A road as the map gives it, with its stops and the km between them. */
 export type RoadEntry = MapRoad & { road: true; gaps: Gap[]; };
@@ -222,7 +223,7 @@ function placeEntries(sight: PlaceSight, opening: Opening | undefined, gapsOf: (
     return [
         ...places.toSorted((one, other) => compare(path(one), path(other))).map((place) => ({
             ...place,
-            text: placeText(sight, place.name),
+            ...placeText(sight, place.name),
             ...(place === start ? { start: true as const } : {}),
             gaps: gapsOf(place.name),
         })),
@@ -230,12 +231,12 @@ function placeEntries(sight: PlaceSight, opening: Opening | undefined, gapsOf: (
     ];
 }
 
-/** A place's page whole as the author reads it, secrets and comments included, as a page entry has it. */
-function placeText(sight: PlaceSight, name: string): string
+/** A place's page whole as the author reads it, secrets and comments included, as a page entry has it, and whether it has a map. */
+function placeText(sight: PlaceSight, name: string): { text: string; mapped?: true; }
 {
     const { root, context, world, knowledge } = sight;
     const page = pagesWithName(world, name).find((one) => one.system === undefined);
-    return page === undefined ? "" : shownPage(root, context, world, knowledge, page, false, authorBlock).text;
+    return page === undefined ? { text: "" } : { text: shownPage(root, context, world, knowledge, page, false, authorBlock).text, ...(mapBlock(page.body) === undefined ? {} : { mapped: true as const }) };
 }
 
 function byName(one: Page, other: Page): number

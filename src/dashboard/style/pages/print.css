@@ -1,0 +1,988 @@
+/* The page that prints an adventure: its bar, its sheets on the desk, and the book laid on them. The book's measures are in millimetres and points, as what is
+   laid here is what is printed; its colours are its own, dark ink on white paper whatever the theme, and told apart in black and white too. Between the blocks
+   of a column the room is padding, never a margin: where a page ends at a margin the browser leaves the last page with one column full and the other empty. */
+@layer pages {
+    .print-app {
+        --print-ink: #1d1a16;
+        --print-quiet: #5a554d;
+        --print-line: #b9b2a6;
+        --print-tint: #f1eee8;
+        --print-accent: #1d355c;
+        --print-white: #fff;
+        --print-desk: #dcd8d0;
+        --print-text: 9.6pt;
+        --print-small: 7.8pt;
+        --print-tiny: 6.8pt;
+        --print-chapter: 24pt;
+        --print-title: 40pt;
+        --print-name: 14pt;
+        --print-lead: 13.5pt;
+        --print-head: 11pt;
+        --print-gap: 8mm;
+        color-scheme: light;
+        color: var(--print-ink);
+    }
+
+    /* The bar, over the sheets: what prints, on which paper, with which sheets for the players. */
+    .print-bar {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 5;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 18px;
+        padding: 10px 20px;
+        border-bottom: 1px solid var(--rule);
+        background: var(--panel);
+        color: var(--ink);
+    }
+
+    .print-bar p {
+        margin: 0;
+        color: var(--muted);
+        font-size: var(--text-secondary);
+    }
+
+    .print-choice {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .print-bar .print-note {
+        flex-basis: 100%;
+    }
+
+    .print-sheets {
+        position: relative;
+    }
+
+    .print-sheets summary {
+        list-style: none;
+        cursor: pointer;
+    }
+
+    .print-sheets ul {
+        position: absolute;
+        z-index: 1;
+        inset-inline-start: 0;
+        box-sizing: border-box;
+        width: max-content;
+        max-width: min(420px, 90vw);
+        max-height: 60vh;
+        margin: 6px 0 0;
+        padding: 8px 14px;
+        overflow-y: auto;
+        border: 1px solid var(--rule);
+        border-radius: var(--radius-m);
+        background: var(--panel);
+        box-shadow: var(--doc-shadow);
+        list-style: none;
+    }
+
+    .print-sheets label {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 6px 0;
+        cursor: pointer;
+    }
+
+    .print-sheets input {
+        accent-color: var(--gold);
+    }
+
+    @media (pointer: coarse) {
+        .print-sheets label {
+            align-items: center;
+            min-height: var(--target);
+        }
+    }
+
+    .print-problem {
+        max-width: 60ch;
+        margin: 20vh auto;
+        padding: 0 20px;
+        text-align: center;
+    }
+
+    /* The sheets of paper on the desk, one under the other, each with what the printed page has in its margins. */
+    .print-desk {
+        box-sizing: border-box;
+        min-height: 100vh;
+        padding: 24px 12px 60px;
+        overflow: hidden;
+        background: var(--print-desk);
+    }
+
+    .print-roll {
+        position: relative;
+        box-sizing: border-box;
+        width: var(--print-paper-width);
+        height: calc((var(--print-paper-height) + var(--print-between)) * var(--print-pages));
+        margin: 0 auto calc((var(--print-paper-height) + var(--print-between)) * var(--print-pages) * (var(--print-scale) - 1));
+        margin-inline-start: max(0px, calc((100% - var(--print-paper-width) * var(--print-scale)) / 2));
+        padding: var(--print-top) var(--print-side) 0;
+        transform: scale(var(--print-scale));
+        transform-origin: 0 0;
+    }
+
+    .print-roll:dir(rtl) {
+        transform-origin: 100% 0;
+    }
+
+    .print-paper {
+        --print-step: calc((var(--print-paper-height) + var(--print-between)) * var(--print-at));
+        position: absolute;
+        inset-block-start: var(--print-step);
+        inset-inline-start: 0;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        box-sizing: border-box;
+        width: var(--print-paper-width);
+        height: var(--print-paper-height);
+        padding: calc(var(--print-top) - 9mm) var(--print-side) 0;
+        background: var(--print-white);
+        box-shadow: var(--doc-shadow);
+        color: var(--print-quiet);
+        font: italic var(--print-small) / 1.2 var(--serif);
+    }
+
+    .print-paper > :last-child {
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: 9mm;
+        color: var(--print-ink);
+        font-style: normal;
+        text-align: center;
+    }
+
+    /* The book: columns as large as a page's text, wrapped one row under the other; side by side where the browser does not wrap them. */
+    .print-book {
+        position: relative;
+        width: var(--print-width);
+        column-width: var(--print-width);
+        column-height: var(--print-height);
+        column-wrap: wrap;
+        column-fill: auto;
+        gap: calc(var(--print-top) + var(--print-bottom) + var(--print-between)) calc(var(--print-side) * 2 + var(--print-between));
+        font: var(--print-text) / 1.38 var(--serif);
+        font-variant-numeric: lining-nums;
+        hyphens: auto;
+        print-color-adjust: exact;
+    }
+
+    .print-roll.aside {
+        width: calc((var(--print-paper-width) + var(--print-between)) * var(--print-pages));
+        height: var(--print-paper-height);
+        margin-block-end: 0;
+    }
+
+    .print-desk:has(> .aside) {
+        overflow-x: auto;
+    }
+
+    .print-roll.aside .print-paper {
+        inset-block-start: 0;
+        inset-inline-start: calc((var(--print-paper-width) + var(--print-between)) * var(--print-at));
+    }
+
+    .print-roll.aside .print-book {
+        height: var(--print-height);
+    }
+
+    .print-book :is(h1, h2, h3, h4, h5, p, ul, ol, dl, dd, figure) {
+        margin: 0;
+        padding: 0;
+    }
+
+    .print-book :is(h1, h2, h3) {
+        font-family: var(--serif);
+        font-weight: 600;
+        line-height: 1.12;
+        text-wrap: balance;
+        hyphens: manual;
+    }
+
+    .print-book :is(.num, .print-page) {
+        font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .print-book a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .print-part {
+        break-before: column;
+    }
+
+    /* Its first page. */
+    .print-front {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-sizing: border-box;
+        height: calc(var(--print-height) - 1mm);
+        padding: 22mm 14mm 6mm;
+        overflow: hidden;
+        text-align: center;
+    }
+
+    .print-front-title {
+        position: relative;
+        padding: 15mm 0 13mm;
+        border-block: 0.6pt solid var(--print-ink);
+    }
+
+    .print-front-title::before,
+    .print-front-title::after {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        border-top: 2pt solid var(--print-ink);
+    }
+
+    .print-front-title::before {
+        inset-block-start: 1.2mm;
+    }
+
+    .print-front-title::after {
+        inset-block-end: 1.2mm;
+    }
+
+    .print-front h1 {
+        font-size: var(--print-title);
+        letter-spacing: -0.01em;
+        overflow-wrap: anywhere;
+    }
+
+    .print-front .print-author {
+        padding-top: 7mm;
+        font-size: var(--print-lead);
+        font-style: italic;
+    }
+
+    .print-premise {
+        font-size: var(--print-lead);
+        line-height: 1.5;
+        text-wrap: pretty;
+    }
+
+    .print-front .print-data {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 1.6mm 5mm;
+        padding-top: 6mm;
+        border-top: 0.6pt solid var(--print-line);
+        font-size: var(--print-head);
+        text-align: start;
+    }
+
+    .print-data > div {
+        display: contents;
+    }
+
+    .print-book dt {
+        font-weight: 700;
+    }
+
+    .print-data dd {
+        text-align: left;
+    }
+
+    .print-data:dir(rtl) dd {
+        text-align: right;
+    }
+
+    /* The contents, how to read the book, what it owes to others. */
+    .print-contents > h2 {
+        padding-bottom: 3mm;
+        border-bottom: 0.6pt solid var(--print-ink);
+        font-size: var(--print-chapter);
+    }
+
+    .print-lists {
+        columns: 2;
+        column-gap: var(--print-gap);
+        padding: 5mm 0 4mm;
+    }
+
+    .print-listed {
+        padding-bottom: 3mm;
+    }
+
+    .print-line {
+        display: flex;
+        align-items: baseline;
+        gap: 1.2mm;
+        break-inside: avoid;
+    }
+
+    .print-line > span {
+        min-width: 0;
+        hyphens: manual;
+    }
+
+    .print-line::before {
+        content: "";
+        order: 1;
+        flex: 1 1 4mm;
+        translate: 0 -0.6mm;
+        border-bottom: 0.7pt dotted var(--print-quiet);
+    }
+
+    .print-line > .print-page {
+        order: 2;
+    }
+
+    .print-line.first {
+        break-after: avoid;
+        font-size: var(--print-head);
+        font-weight: 700;
+    }
+
+    .print-how {
+        display: grid;
+        gap: 1mm;
+        break-inside: avoid;
+        padding: 4mm 5mm;
+        border-inline-start: 1.4pt solid var(--print-accent);
+        background: var(--print-tint);
+    }
+
+    .print-how h2 {
+        font-size: var(--print-head);
+        font-weight: 700;
+    }
+
+    .print-colophon {
+        padding-top: 5mm;
+        color: var(--print-quiet);
+        font: var(--print-tiny) / 1.35 var(--font);
+        hyphens: manual;
+        overflow-wrap: anywhere;
+    }
+
+    /* The chapters, one after the other, each in two columns: one starts where there is room for its title and the first of its pages. */
+    .print-flow {
+        columns: 2;
+        column-gap: var(--print-gap);
+        orphans: 2;
+        widows: 2;
+    }
+
+    .print-chapter-head {
+        break-inside: avoid;
+        break-after: avoid;
+        margin-bottom: -28mm;
+        padding-bottom: 28mm;
+    }
+
+    .print-chapter + .print-chapter .print-chapter-head {
+        padding-top: 5mm;
+    }
+
+    .print-book .print-chapter-head h2 {
+        margin-bottom: 5mm;
+        padding-bottom: 2.4mm;
+        border-bottom: 0.6pt solid var(--print-ink);
+        font-size: var(--print-chapter);
+    }
+
+    .print-chapter-number {
+        margin-inline-end: 1mm;
+        color: var(--print-quiet);
+        font-weight: 400;
+    }
+
+    .print-entry {
+        padding-bottom: 6mm;
+    }
+
+    /* A few lines, by the page's code: whole in a column. */
+    .print-entry[data-short] {
+        break-inside: avoid;
+    }
+
+    .print-entry-head {
+        break-inside: avoid;
+        break-after: avoid;
+        padding-bottom: 1.2mm;
+    }
+
+    .print-book :is(.print-entry-head, .print-block) h3 {
+        color: var(--print-accent);
+        font-size: var(--print-name);
+        font-weight: 700;
+    }
+
+    .print-kind {
+        color: var(--print-quiet);
+        font-style: italic;
+    }
+
+    .print-picture {
+        float: inline-end;
+        width: 26mm;
+        max-height: 34mm;
+        margin: 0 0 2mm 3mm;
+        object-fit: cover;
+    }
+
+    /* A picture that is a sign, white on nothing, as a token has it: on a disc of ink. */
+    .print-picture.sign {
+        box-sizing: border-box;
+        width: 12mm;
+        height: 12mm;
+        padding: 1.6mm;
+        border-radius: 50%;
+        background: var(--print-accent);
+        object-fit: contain;
+    }
+
+    .print-picture:dir(rtl) {
+        margin: 0 3mm 2mm 0;
+    }
+
+    .print-fact {
+        break-inside: avoid;
+    }
+
+    .print-entry > :is(.print-fact, .print-entry-head) {
+        break-after: avoid;
+    }
+
+    :is(.print-fact, .print-fighters) + .markdown {
+        padding-top: 1.4mm;
+    }
+
+    /* Who may come to blows, at hand in their place. */
+    .print-fighters {
+        break-inside: avoid;
+    }
+
+    .print-book .print-fighter {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 2.6mm;
+        padding-inline-start: 2.4mm;
+        font: var(--print-small) / 1.4 var(--font);
+        hyphens: manual;
+    }
+
+    .print-fighter > bdi {
+        font-weight: 700;
+    }
+
+    .print-voice span {
+        font-style: italic;
+    }
+
+    .print-clock {
+        display: flex;
+        align-items: center;
+        gap: 1.6mm;
+    }
+
+    .print-marks {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 1.2mm;
+    }
+
+    .print-marks i {
+        width: 3mm;
+        height: 3mm;
+        border: 0.8pt solid var(--print-ink);
+        border-radius: 50%;
+    }
+
+    .print-marks .full {
+        background: var(--print-ink);
+    }
+
+    /* A page's text, as a book sets it: a paragraph after another starts a little in. */
+    .print-book .markdown p {
+        line-height: inherit;
+        text-wrap: pretty;
+    }
+
+    .print-book .markdown p + p {
+        text-indent: 1.1em;
+    }
+
+    .print-book .markdown h4 {
+        break-after: avoid;
+        padding: 3mm 0 0.8mm;
+        border: 0;
+        color: inherit;
+        font: 700 var(--print-head) / 1.2 var(--serif);
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    .print-book .markdown h5 {
+        break-after: avoid;
+        padding: 1.8mm 0 0.2mm;
+        font: italic 700 var(--print-text) / 1.25 var(--serif);
+    }
+
+    .print-book .markdown :is(ul, ol) {
+        padding-block: 0.8mm;
+        padding-inline-start: 4.6mm;
+        line-height: inherit;
+    }
+
+    .print-book .markdown li {
+        padding-bottom: 0.6mm;
+    }
+
+    .print-book .markdown li::marker {
+        color: var(--print-quiet);
+        font-size: 0.9em;
+    }
+
+    .print-book .markdown blockquote {
+        padding-block: 1mm;
+        margin: 0;
+        border-color: var(--print-line);
+        color: inherit;
+        font-style: italic;
+    }
+
+    .print-book .md-box {
+        width: 2.4mm;
+        height: 2.4mm;
+        border-color: var(--print-ink);
+        border-radius: 0;
+    }
+
+    .print-book .md-box.done {
+        background: var(--print-ink);
+        box-shadow: none;
+    }
+
+    .print-book .markdown p:has(+ :is(.md-table, .lm-plan)) {
+        break-after: avoid;
+    }
+
+    .print-book .md-table {
+        break-inside: avoid;
+        margin: 0;
+        padding: 1.4mm 0;
+        overflow: visible;
+        animation: none;
+        mask: none;
+    }
+
+    .print-book .md-table table {
+        width: 100%;
+        font: var(--print-small) / 1.3 var(--font);
+        hyphens: manual;
+    }
+
+    .print-book .md-table :is(th, td) {
+        padding: 0.7mm 1.4mm 0.7mm 0;
+        border-bottom: 0.5pt solid var(--print-line);
+    }
+
+    .print-page {
+        color: var(--print-quiet);
+        font-size: 0.86em;
+        font-style: normal;
+        font-weight: 400;
+        white-space: nowrap;
+    }
+
+    .print-page.bare {
+        color: inherit;
+        font-size: inherit;
+        font-weight: inherit;
+    }
+
+    /* What the characters see, to read aloud: how an entry opens, down to its first heading, box or map; a dotted bar, told from a box's in black and white. */
+    .print-book .print-told,
+    .print-entry.told > .markdown > :not(:is(h3, h4, h5, .print-secret-place, .lm-plan), :is(h3, h4, h5, .print-secret-place, .lm-plan) ~ *) {
+        padding-inline-start: 2.4mm;
+        border-inline-start: 1.2pt dotted var(--print-ink);
+    }
+
+    .print-entry.told > .markdown > :is(ul, ol):not(:is(h3, h4, h5, .print-secret-place, .lm-plan) ~ *) {
+        padding-inline-start: 7mm;
+    }
+
+    /* For the game master alone: a bar, a tint and a lock. */
+    .print-secret-place {
+        padding: 2.2mm 0;
+    }
+
+    .print-secret-place + .print-secret-place {
+        padding-top: 0;
+    }
+
+    .print-secret {
+        padding: 1.8mm 2.6mm 2mm 3mm;
+        border-inline-start: 1.6pt solid var(--print-accent);
+        background: var(--print-tint);
+        box-decoration-break: clone;
+    }
+
+    .print-book .print-secret .print-secret-head {
+        display: flex;
+        align-items: baseline;
+        gap: 1.4mm;
+        break-after: avoid;
+        padding-bottom: 0.6mm;
+        line-height: 1.25;
+        hyphens: manual;
+    }
+
+    .print-book .print-secret .print-secret-head + p {
+        text-indent: 0;
+    }
+
+    .print-lock {
+        flex: none;
+        width: 2.7mm;
+        height: 2.7mm;
+        translate: 0 0.35mm;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.6;
+    }
+
+    .print-document {
+        padding: 3mm 4mm;
+        border: 0.6pt solid var(--print-line);
+        box-decoration-break: clone;
+    }
+
+    /* The maps, as lines on white paper: what a filter blurs or makes tremble a printer gets as a picture, large and coarse. */
+    .print-book svg * {
+        filter: none !important;
+    }
+
+    .print-book .lm-plan {
+        break-inside: avoid;
+        padding: 2mm 0 3mm;
+    }
+
+    .print-book .lm-plan > section {
+        width: min(100%, calc(var(--plan-squares) * 5.6mm));
+    }
+
+    .print-book .lm {
+        margin: 0;
+        border: 0.6pt solid var(--print-line);
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    .print-book .lm-plan-key {
+        overflow: visible;
+        border: 0;
+    }
+
+    .print-book .lm-frame {
+        overflow: visible;
+        border: 0;
+        background: none;
+    }
+
+    .print-book .lm-svg {
+        min-width: 0;
+        max-width: none;
+    }
+
+    .print-book .lm-svg .lm-paper {
+        fill: var(--print-white);
+    }
+
+    .print-book .lm-coordinates text {
+        font-size: calc(var(--print-coordinate, 21) * 1px);
+        opacity: 1;
+    }
+
+    .print-book .markdown .lm-plan .lm-key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6mm 3.4mm;
+        margin: 0;
+        padding: 1.4mm 0 0;
+        border: 0;
+        background: none;
+        font: var(--print-small) / 1.3 var(--font);
+        list-style: none;
+    }
+
+    .print-book .lm-key li {
+        display: inline-flex;
+        align-items: center;
+        gap: 1.2mm;
+    }
+
+    .print-book .lm-swatch {
+        width: 4.6mm;
+        height: 4.6mm;
+    }
+
+    .print-book .lm-key-note {
+        color: var(--print-quiet);
+        font-size: inherit;
+    }
+
+    .print-book .markdown .lm-plan p {
+        text-indent: 0;
+        padding-top: 0.8mm;
+        font: var(--print-small) / 1.4 var(--font);
+        hyphens: manual;
+    }
+
+    .print-book .print-world {
+        break-inside: avoid;
+        padding-bottom: 5mm;
+    }
+
+    .print-world figcaption {
+        padding-top: 1mm;
+        color: var(--print-quiet);
+        font-style: italic;
+        text-align: center;
+    }
+
+    .print-book .map {
+        position: relative;
+        width: 100%;
+        height: auto;
+        overflow: hidden;
+        border: 0.6pt solid var(--print-line);
+        border-radius: 0;
+        background: var(--print-white);
+        box-shadow: none;
+    }
+
+    .print-book .map svg {
+        position: static;
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+
+    .print-book :is(.map-grain, .map-age, rect[fill="url(#map-age)"]) {
+        display: none;
+    }
+
+    .print-book :is(.map-fog, .hex.fogged) {
+        fill: var(--print-white);
+        stroke: none;
+    }
+
+    .print-book .scale-back,
+    .print-book .scale-b {
+        fill: var(--print-white);
+    }
+
+    .print-book .scale-b {
+        stroke: var(--print-ink);
+    }
+
+    .print-book :is(.scale-text, .scale-a) {
+        fill: var(--print-ink);
+    }
+
+    .print-book .print-credit {
+        padding-top: 0.8mm;
+        color: var(--print-quiet);
+        font: var(--print-tiny) / 1.3 var(--font);
+        hyphens: manual;
+    }
+
+    /* Someone's numbers, between two bars; those of an entry's own, between two lines. */
+    .print-block-place {
+        padding-bottom: 5mm;
+    }
+
+    .print-block {
+        padding: 2mm 0 2.4mm;
+        border-block: 1.4pt solid var(--print-accent);
+    }
+
+    .print-block.own {
+        padding: 1mm 0;
+        margin-block: 1mm;
+        border-block: 0.5pt solid var(--print-line);
+    }
+
+    .print-block-head {
+        break-inside: avoid;
+        break-after: avoid;
+    }
+
+    .print-book .print-values {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 4.5mm;
+        margin-top: 1.4mm;
+        padding: 1.2mm 0;
+        border-top: 0.5pt solid var(--print-line);
+    }
+
+    .print-values > div {
+        display: flex;
+        align-items: baseline;
+        gap: 1.4mm;
+        break-inside: avoid;
+    }
+
+    .print-values dd {
+        min-width: 0;
+    }
+
+    .print-book .own .print-values {
+        margin-top: 0;
+        padding: 0.4mm 0;
+        border-top: 0;
+    }
+
+    .print-book .print-scores {
+        display: grid;
+        grid-template-columns: repeat(var(--print-scores), 1fr);
+        break-inside: avoid;
+        margin: 1.4mm 0;
+        padding: 1mm 0;
+        border-block: 0.5pt solid var(--print-line);
+        font: var(--print-small) / 1.35 var(--font);
+        text-align: center;
+    }
+
+    .print-scores dd {
+        direction: ltr;
+        unicode-bidi: isolate;
+        white-space: nowrap;
+    }
+
+    .print-scores dd span {
+        color: var(--print-quiet);
+    }
+
+    /* A blank page: a box with nothing in it, as a browser prints no page without one. */
+    .print-blank {
+        height: calc(var(--print-height) - 1mm);
+    }
+
+    /* The players' sheets: a page each. A wide map turns on its sheet: a page of another shape makes the browser shrink the whole book. */
+    .print-sheet {
+        --print-coordinate: 15;
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: calc(var(--print-height) - 1mm);
+        overflow: hidden;
+    }
+
+    .print-sheet .lm-thing-symbol {
+        display: none;
+    }
+
+    .print-sheet-map {
+        width: min(var(--print-width), (var(--print-height) - 12mm) * var(--print-ratio));
+    }
+
+    .print-sheet.across .print-sheet-map {
+        flex: none;
+        width: min(var(--print-height) - 12mm, (var(--print-width) - 4mm) * var(--print-ratio));
+        margin-inline: -60mm;
+        rotate: 90deg;
+    }
+
+    .print-sheet-city {
+        width: 100%;
+    }
+
+    .print-book .print-sheet-name {
+        position: absolute;
+        inset-block-end: 0;
+        inset-inline-end: 0;
+        color: var(--print-quiet);
+        font: var(--print-small) / 1.2 var(--font);
+    }
+
+    .print-book .paper {
+        --doc-paper: var(--print-white);
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 150mm;
+        max-height: calc(var(--print-height) - 12mm);
+        margin: 0;
+        border: 0.6pt solid var(--print-line);
+        background-image: none;
+        box-shadow: none;
+        font-size: var(--print-lead);
+    }
+
+    .print-book .paper .markdown p {
+        padding-bottom: 0.6em;
+        text-indent: 0;
+    }
+
+    /* A Japanese line never starts with a small kana, as books set it. */
+    .print-book:lang(ja) {
+        line-break: strict;
+    }
+
+    /* A script with no italics is never slanted: said of the desk, to win over the headings of a text, which name their face whole. */
+    .print-app:is(:lang(ar), :lang(he), :lang(ja), :lang(zh), :lang(ko), :lang(hi)) .print-desk * {
+        font-style: normal;
+    }
+
+    @media (max-width: 700px) {
+        .print-bar {
+            position: static;
+            padding: 10px 12px;
+        }
+    }
+
+    /* On paper: the book alone, broken by the pages rather than by the columns. The rules of the page, its size and its margins, come from print/paper.ts. */
+    @media print {
+        body:has(.print-app) {
+            min-height: 0;
+            background: none;
+        }
+
+        .print-bar,
+        .print-paper {
+            display: none;
+        }
+
+        .print-desk,
+        .print-roll,
+        .print-roll.aside {
+            display: block;
+            width: auto;
+            height: auto;
+            min-height: 0;
+            margin: 0;
+            padding: 0;
+            overflow: visible;
+            background: none;
+            transform: none;
+        }
+
+        .print-book,
+        .print-roll.aside .print-book {
+            height: auto;
+            columns: auto;
+            column-height: auto;
+            column-wrap: nowrap;
+        }
+
+        .print-part {
+            break-before: page;
+        }
+    }
+}

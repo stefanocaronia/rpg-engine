@@ -23,7 +23,8 @@
     }
 
     .markdown p,
-    .markdown ul {
+    .markdown ul,
+    .markdown ol {
         margin: 0 0 8px;
         line-height: 1.5;
     }
@@ -47,6 +48,52 @@
         border-inline-start: 3px solid var(--accent);
         border-radius: var(--radius-s);
         background: var(--tinted);
+    }
+
+    /* An item written as a task: its box in place of the mark, filled once done. */
+    .md-task {
+        position: relative;
+        list-style: none;
+    }
+
+    .md-box {
+        position: absolute;
+        inset-inline-start: -1.35em;
+        top: 0.3em;
+        width: 0.85em;
+        height: 0.85em;
+        border: 1px solid var(--muted);
+        border-radius: var(--radius-xs);
+    }
+
+    .md-box.done {
+        border-color: var(--accent);
+        background: var(--accent);
+        box-shadow: inset 0 0 0 2px var(--panel);
+    }
+
+    /* A table of a page: as wide as its words, scrolling aside where the page is narrower. */
+    .md-table {
+        margin: 0 0 8px;
+        overflow-x: auto;
+    }
+
+    .md-table table {
+        border-collapse: collapse;
+        font-size: var(--text-secondary);
+        line-height: 1.45;
+    }
+
+    .md-table :is(th, td) {
+        padding: 5px 14px 5px 0;
+        border-bottom: 1px solid var(--rule);
+        text-align: start;
+        vertical-align: top;
+    }
+
+    .md-table th {
+        color: var(--muted);
+        font-weight: 650;
     }
 
     .md-pre {

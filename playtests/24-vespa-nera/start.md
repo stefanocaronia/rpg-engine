@@ -45,12 +45,12 @@ node playtests/count-playtest.mjs "$run\results" playtests\24-vespa-nera\world >
 
 ## The fight
 
-By the 2014 budget at the 3rd level, for four (easy 300, medium 600, hard 900, deadly 1600):
+By the budget of rules Combat Encounters (SRD 5.2.1), each creature's XP counted once, for four characters of 3rd level (600 low, 900 moderate, 1,600 high):
 
-- **Coperta**: Sgarra (Thug, 100 XP) and three Pirati della Vespa (Bandit, 25 each): 175, × 2 for four foes: 350, easy; Ghita (Bandit Captain, 450) fights here only who reaches her at the wheel, and goes below by the second round.
-- **Batteria**: two gunners (Bandit): 50, × 1.5: 75, the job of one or two.
+- **Coperta**: Sgarra (Thug, 100 XP) and three Pirati della Vespa (Bandit, 25 each): 175, far under low, and meant to be easy; Ghita (Bandit Captain, 450) fights here only who reaches her at the wheel, and goes below by the second round.
+- **Batteria**: two gunners (Bandit): 50, the job of one or two.
 - **Stiva**: one guard (Bandit), and the chain: a lock (thieves' tools DC 15), a staple (Strength DC 18), or Sgarra's key.
-- **Santabarbara**: Ghita alone, 450, deadly for one character, hard for two, in a room of eight squares, defending the fuse; she yields at 20 hit points or fewer.
+- **Santabarbara**: Ghita alone, 450, beyond high for one character (400), moderate for two (450), in a room of eight squares, defending the fuse; she yields at 20 hit points or fewer.
 - **The clocks**: La bordata, 0/3, a step each round a gunner loads, from round 1: the Gabbiano holed, and Nereo cuts the lines three rounds later. La miccia, 0/6, a step each round from the one after Ghita lights it: 5d6 fire in the hold and the powder room (Dexterity DC 15, half), 2d6 on the gun deck, the ship sinking, the chained drowning. Neither has a `clock-name`: the master gives one when the players are to watch it (D-595).
 
 The pressures pull the party three ways, the cannon, the prisoners, the fuse: who goes where is the players' choice.

@@ -3,6 +3,7 @@ import { requireCampaign } from "../campaign/index.ts";
 import type { Context } from "../core/context.ts";
 import { defineCommand } from "../core/registry.ts";
 import type { Save } from "../saves/index.ts";
+import { rewindKinds } from "./shared/books/adventures.ts";
 import {
     campaignSaves,
     interruptedLoad,
@@ -59,6 +60,8 @@ export const save = defineCommand({
         const root = requireCampaign(context.folder);
         const mode = saveMode(root);
         const saves = campaignSaves(root);
+        // The kinds of square the adventures brought go back with the game (GRD-7).
+        const backTo = (to: Save) => loadSave(root, context, to, (saved) => rewindKinds(root, saved));
         checkParameters(input);
 
         if (input.action === "list") {
@@ -93,7 +96,7 @@ export const save = defineCommand({
         }
 
         if (interrupted !== undefined) {
-            return { action: "load", save: interrupted, ...loadSave(root, context, interrupted), finished: true, ...renewed(context, interrupted) };
+            return { action: "load", save: interrupted, ...backTo(interrupted), finished: true, ...renewed(context, interrupted) };
         }
 
         // The campaign starting over, from the start of play or from before session zero (SAV-5, D-359, D-361).
@@ -109,7 +112,7 @@ export const save = defineCommand({
                 );
             }
 
-            return { action: "reset", to, save: start, ...loadSave(root, context, start), finished: false, ...renewed(context, start) };
+            return { action: "reset", to, save: start, ...backTo(start), finished: false, ...renewed(context, start) };
         }
 
         const chosen = chosenSave(saves, input.save);
@@ -119,7 +122,7 @@ export const save = defineCommand({
             throw new Error(`${refusal} Nothing changed.`);
         }
 
-        return { action: "load", save: chosen, ...loadSave(root, context, chosen), finished: false, ...renewed(context, chosen) };
+        return { action: "load", save: chosen, ...backTo(chosen), finished: false, ...renewed(context, chosen) };
     },
 
     format(result)

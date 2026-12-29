@@ -2,9 +2,9 @@
 import type { ShownGrid } from "../data.ts";
 import { pageDirection, t } from "../text.ts";
 import { Drawn } from "./drawn.tsx";
-import { groundKinds, standsAs } from "./map.ts";
+import { groundOf, standsAs } from "./map.ts";
 import { MarksKey, type PlaceArea, type PlaceMark } from "./marks.tsx";
-import { Corner, Ground } from "./paper.tsx";
+import { Corner, Ground, OpenGround } from "./paper.tsx";
 import { LampLight } from "./things.tsx";
 
 export type Feature = ShownGrid["legend"][number];
@@ -29,12 +29,13 @@ export function MapKey({ map, reach, self, marks = [], areas = [] }: { map: Show
                     <span class="lm-key-name">{self === undefined ? t("out of your move this turn") : t("out of {name}'s move this turn", { name: self })}</span>
                 </li>
             )}
-            {map.legend.filter((feature) => !["floor", "ground"].includes(feature.kind)).map((feature) => (
+            {map.legend.filter(isInKey).map((feature) => (
                 <li key={feature.symbol}>
-                    <Swatch feature={feature} ground={map.ground} />
+                    <Swatch feature={feature} map={map} />
                     <span class="lm-key-name">{featureName(feature)}</span>
                     {feature.blocks && !["wall", "rock"].includes(feature.kind) && <span class="lm-key-note">{t("blocks")}</span>}
                     {feature.difficult && <span class="lm-key-note">{t("difficult")}</span>}
+                    {feature.hidden && <span class="lm-key-note">{t("hidden")}</span>}
                 </li>
             ))}
             {map.exits.map((exit) => (
@@ -47,6 +48,12 @@ export function MapKey({ map, reach, self, marks = [], areas = [] }: { map: Show
     );
 }
 
+/** Whether the key gives a symbol: not a floor or a ground called just that, which every map has; one with a name of its own, as a roof, yes (GRD-2). */
+export function isInKey(feature: { name: string; kind: string; }): boolean
+{
+    return !["floor", "ground"].includes(feature.kind) || ![feature.kind, featureName({ name: feature.kind, kind: feature.kind })].some((plain) => plain.toLowerCase() === feature.name.toLowerCase());
+}
+
 /** A symbol of the map by its name: those every map has (GRD-1), a wall, the floor, a door, in the page's language; the others as the master named them. */
 export function featureName(feature: { name: string; kind: string; }): string
 {
@@ -55,17 +62,19 @@ export function featureName(feature: { name: string; kind: string; }): string
 }
 
 /** A thing of the legend drawn small, as on the map and with its drawing, for the key: one with a footprint lying across it, as a car, at least 18 of its 40 tall. */
-function Swatch({ feature, ground }: { feature: Feature; ground: string; })
+function Swatch({ feature, map }: { feature: Feature; map: ShownGrid; })
 {
+    const ground = groundOf(map, feature);
     const across = feature.footprint === undefined ? 40 : Math.max(18, (40 * Math.min(...feature.footprint)) / Math.max(...feature.footprint));
     return (
-        <svg class={`lm-swatch lm-look-${ground}`} viewBox="0 0 40 40" aria-hidden="true">
+        <svg class={`lm-swatch lm-look-${map.ground}`} viewBox="0 0 40 40" aria-hidden="true">
             <rect class="lm-paper" width={40} height={40} />
             {["wall", "rock", "window"].includes(feature.kind)
                 ? <rect class={`lm-wall ${feature.kind}`} width={40} height={40} />
                 : (
                     <>
                         <rect class="lm-floor-fill" width={40} height={40} />
+                        {ground === "ground" && map.openGround !== undefined && <OpenGround look={map.openGround} d="M0 0h40v40h-40z" />}
                         {["door", "open-door", "secret-door", "opening"].includes(feature.kind)
                             ? (
                                 <>
@@ -73,8 +82,8 @@ function Swatch({ feature, ground }: { feature: Feature; ground: string; })
                                     {feature.kind !== "opening" && <rect class={feature.kind === "secret-door" ? "lm-door-leaf secret" : "lm-door-leaf"} x={14} y={2} width={12} height={36} />}
                                 </>
                             )
-                            : groundKinds.includes(feature.kind)
-                            ? <Ground kind={feature.kind} x={0} y={0} side={40} seed={{ column: 0, row: 0 }} />
+                            : ground !== undefined
+                            ? ground !== "floor" && <Ground kind={ground} x={0} y={0} side={40} seed={{ column: 0, row: 0 }} />
                             : (
                                 <>
                                     {standsAs(feature) === "lamp" && <LampLight x={0} y={0} />}

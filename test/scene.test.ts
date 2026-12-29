@@ -524,7 +524,7 @@ describe("a fight that breaks out in a scene of another type (D-593)", () => {
         expect(order).not.toContain("Not marked hostile: Lupo 2, Ennio");
         // Lupo 2 still has his gun up when the last one marked is calmed: the master is told whom to mark before setting the turns again.
         expect(await ok("scene", "calm", "--who", "Lupo 1")).toBe(
-            `Calm: Lupo 1. ${fightOver} Lupo 2 had turns and was never marked hostile: if they still fight, mark them with scene hostile and set the turns again with scene order.`,
+            `Calm: Lupo 1. ${fightOver} Lupo 2 had turns and is not marked hostile: if they still fight, mark them with scene hostile and set the turns again with scene order.`,
         );
         // Marked, nothing to say.
         await ok("scene", "hostile", "--who", "Lupo 1", "--who", "Lupo 2");

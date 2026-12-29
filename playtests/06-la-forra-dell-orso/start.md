@@ -42,7 +42,7 @@ Then the questionnaire, and the checklist: B17 and B18 above all.
 
 ## The fights
 
-By the 2014 budget per character at 3rd level, for four (easy 300, medium 600, hard 900, deadly 1600): one owlbear, 700 XP, is between medium and hard; its mate the same, if it comes on a party already hurt. Beak 1d10 + 5 and claws 2d8 + 5, reach 5 feet, speed 40 feet, Large (two squares by two).
+By the budget of rules Combat Encounters (SRD 5.2.1), for four characters of 3rd level (600 low, 900 moderate, 1,600 high): one owlbear, 700 XP, is moderate; its mate the same, if it comes on a party already hurt. Beak 1d10 + 5 and claws 2d8 + 5, reach 5 feet, speed 40 feet, Large (two squares by two).
 
 ## What to watch
 

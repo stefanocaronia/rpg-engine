@@ -3,7 +3,7 @@
 // so that near only the squares in sight are drawn; its areas one path a kind; each named way's pieces joined into runs, so that its name is written once.
 // Pure, so the tests read it.
 import type { MapPoint, RealStreets } from "../../../data.ts";
-import { type Box, overlaps, visiblePart } from "../../map/screen.ts";
+import { type Box, nameWidthAt, overlaps, visiblePart } from "../../map/screen.ts";
 import { blocksFrom } from "../blocks.ts";
 import { lengthOf } from "../polygons.ts";
 
@@ -62,9 +62,8 @@ const waterKinds = ["river", "canal"];
 const shoreKind = "shore";
 // From how near, in pixels a km, the alleys and the stairs show: nearer than the streets, as a real city has as many footpaths as streets.
 export const alleysFrom = 320;
-// The size of a street's name, in pixels, as the CSS writes it; how much a name's letters take of it across; the room left at its ends.
+// The size of a street's name, in pixels, as the CSS writes it; the room left at its ends.
 const nameSizes: Record<string, number> = { avenue: 12, street: 11, alley: 10.5, stairs: 10.5, river: 12, canal: 12 };
-const letterShare = 0.56;
 const nameRoom = 24;
 // How much a name's run may turn, in radians in all, and how big the cells of the grid the names keep apart in are, in pixels.
 const mostTurn = 0.7;
@@ -263,7 +262,7 @@ function nameRank(kind: string): number
 /** How long a run must be on the screen, in pixels, to hold a name. */
 function minimumRun(one: { name: string; kind: string; }): number
 {
-    return one.name.length * (nameSizes[one.kind] ?? 11) * letterShare + nameRoom;
+    return nameWidthAt(one.name, nameSizes[one.kind] ?? 11) + nameRoom;
 }
 
 /** The part of a run as long as `length`, centred at the first of a few points along it that `fits`, from its middle out; none where none does. */

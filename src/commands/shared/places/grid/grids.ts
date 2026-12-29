@@ -30,9 +30,10 @@ export function placeGrid(page: Page): { grid: Grid; problems: string[]; } | und
 
 /**
  * The grid as the place draws it (D-325): the walls of a cave or a mine as rock, unless the legend says otherwise; and how its ground looks: the legend's own
- * floor or ground, else a cave's rock, a building's floor where it has walls, a town's paving, the biome the place has or inherits, or plain ground.
+ * floor or ground, else a cave's rock, a building's floor where it has walls, a town's paving, the biome the place has or inherits, or plain ground. Where it
+ * is a floor and the legend names a ground, as the grass round a hut, how the place's open ground looks too (GRD-2).
  */
-export function placeLook(world: World, place: Page, grid: Grid): { grid: Grid; ground: string; }
+export function placeLook(world: World, place: Page, grid: Grid): { grid: Grid; ground: string; openGround?: string; }
 {
     const kindOf = (page: Page): string | undefined => (typeof page.fields.kind === "string" ? page.fields.kind.trim().toLowerCase() : undefined);
     const underground = ["cave", "mine"].includes(kindOf(place) ?? "");
@@ -42,13 +43,14 @@ export function placeLook(world: World, place: Page, grid: Grid): { grid: Grid; 
     const walled = grid.lines.some((line) => line.includes("#")) && features.find((feature) => feature.symbol === "#")?.kind === "wall";
     const town = [place, ...locate(world, place).chain].some((page) => ["city", "town", "village"].includes(kindOf(page) ?? ""));
     const biome = environmentAt(world, place).find(({ entry }) => comparableText(entry.name) === "biome")?.entry.value;
-    const ground = named(".") && floor === "floor" ? "floor" : underground ? "cave" : !named(".") && walled ? "floor" : town ? "paving" : (biome ?? "plain");
-    return { grid: { ...grid, features }, ground };
+    const openGround = underground ? "cave" : town ? "paving" : (biome ?? "plain");
+    const floored = floor === "floor" && (named(".") || (walled && !underground));
+    return { grid: { ...grid, features }, ground: floored ? "floor" : openGround, ...(floored && features.some((feature) => feature.kind === "ground") ? { openGround } : {}) };
 }
 
 /**
  * A word on a place just written (GRD-2): what of its map does not read, at every write while it does not, as a fix written outside the block changes nothing
- * of it; and, when the map changed, the kinds neither the engine nor the game draws, which the dashboard draws neutral, the characters drawn as squares, and,
+ * of it; and, when the map changed, what the legend gives no kind, or one neither the engine nor the game draws, which the dashboard draws neutral, the characters drawn as squares, and,
  * at the open scene's place or one inside it, who of the scene acts there on no square.
  */
 export function gridNotes(before: Page | undefined, after: Page, world: World, scene: Scene | undefined, system: GameSystem | undefined): string[]
@@ -68,8 +70,9 @@ export function gridNotes(before: Page | undefined, after: Page, world: World, s
     // Who is drawn as part of the place goes, kind and all: only what stays is told its kind.
     const people = drawnPeople(world, scene, map.grid);
     const known = knownKinds(system);
-    const unknown = map.grid.features.filter((feature) => feature.kind !== "" && !known.includes(feature.kind) && !people.includes(feature)).map((feature) => `${feature.symbol} ${feature.kind}`);
-    const drawn = unknown.length === 0 ? [] : [`The map draws ${unknown.join(", ")} neutral: write each with one of its kinds instead, in English: ${known.join(", ")}.`];
+    // By its kind, or by its name where the legend gives none.
+    const unknown = map.grid.features.filter((feature) => !known.includes(feature.kind) && !people.includes(feature)).map((feature) => `${feature.symbol} ${feature.kind === "" ? feature.name : feature.kind}`);
+    const drawn = unknown.length === 0 ? [] : [`The map draws ${unknown.join(", ")} neutral: write each with one of its kinds after its name and a colon, in English: ${known.join(", ")}.`];
     const named = people.map((feature) => `${feature.symbol} ${feature.name}`);
     const peopleNote = people.length === 0 ? [] : [`The map draws ${named.join(", ")} as part of the place: take them out of its rows and legend, and put each on their square with move --at.`];
     const here = world.pages.find((page) => page.path === after.path);
@@ -83,6 +86,22 @@ function knownKinds(system: GameSystem | undefined): string[]
 {
     const own = Object.keys(gameKinds(system)).filter((kind) => !(squareKinds as readonly string[]).includes(kind));
     return [...own, ...squareKinds];
+}
+
+/** The kinds that are none of the engine's and the legends of these pages' maps name, each with the places that draw it (GRD-7). */
+export function drawnKinds(pages: Page[]): Map<string, string[]>
+{
+    const drawn = new Map<string, string[]>();
+
+    for (const page of pages) {
+        for (const kind of new Set((placeGrid(page)?.grid.features ?? []).map((feature) => feature.kind))) {
+            if (kind !== "" && !(squareKinds as readonly string[]).includes(kind)) {
+                drawn.set(kind, [...(drawn.get(kind) ?? []), page.name]);
+            }
+        }
+    }
+
+    return drawn;
 }
 
 /** The kinds of square the game adds or redraws (GRD-7), its system's with its extensions' and the campaign's over them, without one the map refuses. */

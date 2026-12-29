@@ -1,9 +1,10 @@
 // The shapes of input several commands take, as a command line and an MCP client send them.
 import { z } from "zod";
 import { isObject } from "../../core/objects.ts";
+import { linkListItems } from "../../pages/index.ts";
 
-/** A list, or one text, as an MCP client may send it. */
-export const textList = z.union([z.string(), z.array(z.string())]);
+/** A list, or one text, as an MCP client may send it; a whole list in one text, as "[Ettore, Lena]", is read as the list. */
+export const textList = z.union([z.string().transform((text) => listInText(text) ?? text), z.array(z.string())]);
 
 /** A whole number, as text from a command line or as a number through MCP. */
 export const wholeNumber = z.preprocess((value) => (typeof value === "string" && /^[+-]?\d+$/.test(value.trim()) ? Number(value) : value), z.number().int());
@@ -18,6 +19,35 @@ export const fieldValues = z.union([z.array(z.string()), z.record(z.string(), z.
 export function textsOf(value: string | string[] | undefined): string[]
 {
     return (value === undefined ? [] : typeof value === "string" ? [value] : value).filter((text) => text.trim() !== "");
+}
+
+/** The entries of a list written in one text, as JSON, as [Ettore, [[Lena]]] or as links between commas; undefined for any other text, a lone link included. */
+function listInText(text: string): string[] | undefined
+{
+    return jsonTexts(text) ?? bracketEntries(text) ?? linkListItems(text);
+}
+
+/** The texts of a JSON list, none for an empty one; undefined for any other text. */
+function jsonTexts(text: string): string[] | undefined
+{
+    try {
+        return z.array(z.string()).safeParse(JSON.parse(text)).data;
+    } catch {
+        return undefined;
+    }
+}
+
+/** The entries between one pair of brackets, parted at the commas outside links and quotes; undefined where other brackets say it is no list, as [Attack] or [Flee]. */
+function bracketEntries(text: string): string[] | undefined
+{
+    const inside = /^\[(.+)\]$/s.exec(text.trim())?.[1];
+
+    if (inside === undefined || /[[\]]/.test(inside.replace(/\[\[[^[\]]*\]\]/g, ""))) {
+        return undefined;
+    }
+
+    const entries = [...inside.matchAll(/(?:\[\[.*?\]\]|"[^"]*"|[^,])+/gs)].map(([entry]) => entry.trim().replace(/^"(.*)"$/s, "$1").trim());
+    return entries.filter((entry) => entry !== "");
 }
 
 /**

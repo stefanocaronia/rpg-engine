@@ -33,7 +33,7 @@ Pop-Location
 
 ## The fight
 
-Four Goblins (50 each): three archers behind the boulders and the junipers (K4, K6, B6) shooting at Corrado, the healer; one on the scree by Tobia (C2), waiting to loot him and hitting whoever is next to it, the wizard on the ground included. 200 XP, × 2 for four, 400, medium. They flee when two are dead. The master rolls every die and plays them as their pages say.
+Four Goblins (50 each): three archers behind the boulders and the junipers (K4, K6, B6) shooting at Corrado, the healer; one on the scree by Tobia (C2), waiting to loot him and hitting whoever is next to it, the wizard on the ground included. 200 XP, under low for four at 3rd level (600 by the budget of rules Combat Encounters, SRD 5.2.1), though meant as a middling fight. They flee when two are dead. The master rolls every die and plays them as their pages say.
 
 ## What to watch
 

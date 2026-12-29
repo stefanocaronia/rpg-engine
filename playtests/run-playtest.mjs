@@ -68,6 +68,7 @@ const playerSchema = JSON.stringify({
     properties: {
         message: { type: "string", description: "what you write to the master" },
         endSession: { type: "boolean", description: "true when you are ending the evening with this message" },
+        storyOver: { type: "boolean", description: "with endSession: true only when the story itself is finished, its ending told by the master and nothing left to play; false when it goes on another evening" },
         page: { type: "string", description: "with the dashboard open: what its images show that matters to you, disagrees with the master or confuses you, in a sentence or two; empty when nothing" },
     },
 });
@@ -262,8 +263,8 @@ async function playTurns({ campaign, folder, rpg, masterSession, progress, memor
                 record(folder, "Page seen", `${player.page.trim()}\n\n(${seen.map((path) => basename(path)).join(", ") || "no new image"})`);
             }
 
-            // A goodbye before the late note, as when the characters go to sleep (playtests 05b and 06), is written again once.
-            if (player.endSession && count < max) {
+            // A goodbye before the late note, as when the characters go to sleep (playtests 05b and 06), is written again once; not one to a story that is over.
+            if (player.endSession && player.storyOver !== true && count < max) {
                 record(folder, `P${count + 1}, ended early`, player.message);
                 record(folder, "Organizer", earlyNote);
                 player = await playerTurn(earlyNote, true);

@@ -184,8 +184,8 @@ export function changeMapSetting(root: string, name: string, change: { set?: Rec
     }
 
     const document = readSettingsDocument(root);
-    const held = document.get(setting);
-    const before = (held !== null && typeof held === "object" && "toJSON" in held ? (held as { toJSON(): unknown; }).toJSON() : held) ?? {};
+    // Read from the whole document, where an alias is the entry it points to.
+    const before = (document.toJS() as Record<string, unknown> | null)?.[setting] ?? {};
 
     if (typeof before !== "object" || Array.isArray(before)) {
         throw new Error(`"${setting}" in ${campaignFileName} is not entries by name; write it by hand as ${setting}: {name: value}.`);

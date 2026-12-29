@@ -40,6 +40,7 @@ import { mapText, shownMap } from "./map.ts";
 import { characterNamed, memoryOf, memoryText } from "./memory.ts";
 import { fightMarks, knownNamedPage, knownPage, lineValues, placeLook, shownName, shownPage, valueCoins } from "./page.ts";
 import { isDown, partyPlaces, type PlaceSight, sceneLine, seenEffect, seenInScene, shownPlace, type ShownScene, shownScene, standOf, strangerImage } from "./place/index.ts";
+import { printText } from "./print.ts";
 import type { PartyMember, ShownRoll, ViewResult } from "./result.ts";
 import { shownSaves } from "./saves.ts";
 import { diaryCount, diaryLine, diaryLines, isCopyName, rollCount, rollsShown, seenByRoll, shownRoll, storyFact } from "./story.ts";
@@ -67,13 +68,16 @@ export const view = defineCommand({
         rolls: z.string().optional().describe(`for the dashboard: how many of the last public rolls; ${rollsShown} if left out`),
         map: z.boolean().optional().describe("the world map as the player character knows it: the places it knows, nearest first, with kind, distance and direction, and the regions"),
         streets: z.string().optional().describe("for the dashboard's map: a real city's streets the player character sees, by the city's name, as the map's version of them changes"),
-        look: z.string().optional().describe("for the dashboard: a level the player character knows of the structure it stands in, by name, shown as its place is, with the party alone on it"),
+        look: z.string().optional().describe(
+            "for the dashboard: a level the player character knows of the structure it stands in, by name, shown as its place is, with the party alone on it; while an adventure is written, any place with a map",
+        ),
         settings: z.boolean().optional().describe("for the dashboard: the player's settings and what each value means"),
         saves: z.boolean().optional().describe("for the dashboard: the saves, and what the player may do with each"),
         setup: z.boolean().optional().describe("for the dashboard: the campaign's mode and name, what the next mode needs, and the setup's questions"),
         journal: z.boolean().optional().describe("for the dashboard: the quests the character knows, with goals, counters, clock and deadline, and the story by scenes"),
         world: z.boolean().optional().describe("for the dashboard: the pages the character knows, each with the opening of its text, the documents it has or read, and the calendar with the deadlines it knows"),
         adventure: z.boolean().optional().describe("while an adventure is written: its chapters in order, their pages and what each still lacks"),
+        print: z.boolean().optional().describe("for the dashboard, while an adventure is written: all it prints"),
         as: z.string().optional().describe("for a character agent: the character whose view this is, other than the player's; alone or with page"),
         focus: z.string().optional().describe(
             "for the dashboard: one of the party whose place, map and squares it gives; a player character also comes to the foreground; if left out, the place of whose turn it is, else of a player character in the open scene",
@@ -124,8 +128,8 @@ export const view = defineCommand({
             return authorView(root, context, input);
         }
 
-        if (input.adventure !== undefined) {
-            throw new Error("adventure is the document of a campaign for writing, made with init kind writing: a game's view has none. Leave it out.");
+        if (input.adventure !== undefined || input.print !== undefined) {
+            throw new Error(`${input.adventure === undefined ? "print" : "adventure"} is the document of a campaign for writing, made with init kind writing: a game's view has none. Leave it out.`);
         }
 
         if (input.as !== undefined && input.focus !== undefined) {
@@ -275,6 +279,8 @@ export const view = defineCommand({
                 ].join("\n");
             case "adventure":
                 return adventureText(result);
+            case "print":
+                return printText(result);
             case "saves":
                 return [
                     ...result.saves.map((save) => `${save.number} - ${save.label}${save.place === undefined ? "" : `, in ${save.place}`}${save.point === undefined ? "" : ` (${save.point})`}${save.load ? "" : " (not to go back to)"}`),

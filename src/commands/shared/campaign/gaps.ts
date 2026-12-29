@@ -150,6 +150,12 @@ export function mattering(world: World, opening: Opening | undefined): Set<Page>
     return new Set(own.filter((page) => page.type === "character" && (main(page) || linked.has(page) || givers.has(comparableText(page.name)))));
 }
 
+/** Whether a character tagged fights may come to blows, and so needs numbers as a creature does (D-634 (3)). */
+export function fights(page: Page): boolean
+{
+    return textsIn(page.fields.tags).some((tag) => comparableText(tag) === "fights");
+}
+
 /** The data for whoever runs the adventure, as campaign.yaml keeps them; none where they do not read. */
 export function adventureData(root: string): AdventureData
 {
@@ -245,12 +251,6 @@ const numberKinds: readonly string[] = ["counter", "number", "at-least", "modifi
 function declaresNumbers(system: GameSystem | undefined): system is GameSystem
 {
     return Object.values(system?.fields ?? {}).some((kind) => numberKinds.includes(kind));
-}
-
-/** Whether a character tagged fights may come to blows, and so needs numbers as a creature does (D-634 (3)). */
-function fights(page: Page): boolean
-{
-    return textsIn(page.fields.tags).some((tag) => comparableText(tag) === "fights");
 }
 
 /**

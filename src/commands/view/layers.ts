@@ -1,10 +1,10 @@
 // The pages of the game system the campaign changed with a layer (SYS-11), as the player may see them: what changed, and what the system gave
-import { lengthsInUnits } from "../../core/length.ts";
 import { comparableText, sameName, valueNamed, valueText } from "../../core/text.ts";
-import { baseChain, type Page, partContent, poundsInKilograms, systemOriginal, type World } from "../../pages/index.ts";
+import { baseChain, type Page, partContent, systemOriginal, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { inKnownWords, type Knowledge, knowsPage } from "../shared/characters/knowledge.ts";
 import type { Measures } from "../shared/places/index.ts";
+import { writtenInUnits } from "./units.ts";
 
 /** A page of the game system the campaign changed with a layer (SYS-11), as the dashboard lists it. */
 export interface ShownLayer
@@ -30,16 +30,10 @@ export interface ShownLayer
  */
 export function shownLayers(world: World, knowledge: Knowledge, system: GameSystem | undefined, measures: Measures): ShownLayer[]
 {
-    const pound = measures.units === "metric" ? system?.pound : undefined;
-    const weightField = system?.load?.field;
+    const inUnits = writtenInUnits(system, measures);
 
     // Measures in the story's units, as the sheet tells them (D-328, LOAD-2); a layer never holds aliases (INH-8), so no name is told in other units.
-    const text = (field: string, value: unknown): string => {
-        const known = inKnownWords(world, knowledge, valueText(value));
-        return pound !== undefined && weightField !== undefined && comparableText(field) === comparableText(weightField)
-            ? poundsInKilograms(known, pound)
-            : lengthsInUnits(known, measures.units, measures.imperial);
-    };
+    const text = (field: string, value: unknown): string => inUnits(field, inKnownWords(world, knowledge, valueText(value)));
 
     return layeredPages(world).map((page) => {
         const named = { name: page.name, ...(page.title === undefined ? {} : { title: page.title }) };

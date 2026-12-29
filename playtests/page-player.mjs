@@ -85,7 +85,8 @@ export function pagePlayer({ folder, askPlayer, moments })
     const markChat = () =>
         state.page.evaluate((mark) => {
             document.querySelectorAll(`.chat-log .chat-message[${mark}]`).forEach((item) => item.removeAttribute(mark));
-            [...document.querySelectorAll(".chat-log .chat-message")].at(-1)?.setAttribute(mark, "");
+            // The line of a trial that runs stays last whatever is said after it: no mark on it.
+            [...document.querySelectorAll(".chat-log .chat-message:not(.chat-trial)")].at(-1)?.setAttribute(mark, "");
         }, chatMark);
 
     const poll = async () => {

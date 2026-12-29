@@ -61,8 +61,8 @@ export function RenewLine({ share, sending, onRenew }: { share: number; sending:
             <MemoryFigure share={share} />
             <span class="chat-turn-words">
                 {writing()
-                    ? t("The chat is nearly at its limit: the work goes on in a new chat, and the co-author starts again from the adventure.")
-                    : t("The chat is nearly at its limit: the story goes on in a new chat, and the master starts again from the campaign.")}
+                    ? t("This chat is almost full: a new one can take the work on, with nothing lost. You can also stay here.")
+                    : t("This chat is almost full: a new one can take the story on, with nothing lost. You can also stay here.")}
             </span>
             <span class="chat-held-buttons">
                 <button type="button" class="button gold chat-renew-button" aria-disabled={sending} onClick={() => !sending && onRenew()}>{t("New chat")}</button>

@@ -11,6 +11,7 @@ import { campaignCoins } from "../campaign/money.ts";
 import { campaignWorld } from "../campaign/world.ts";
 import { checkNotCopied, readOpenScene } from "../scene/scene.ts";
 import { followersOfWrite, logCounterChanges } from "../sheet/followers.ts";
+import { isSourced } from "./adventure-credits.ts";
 
 /** A page of the game system a layer changed, or changes no more, as the master hears it. */
 export interface LayeredPage
@@ -107,7 +108,7 @@ export function layersToExport(root: string, world: World, system: string, broug
             exported.carried[`${layersFolderName}/${system}/${systemOriginal(page).path}`] = bytes;
             exported.pages.push(...changedPages([page]));
             // From the player's documents when the layer says so, or the page under it does.
-            exported.sourced.push(...(layer.fields.source !== undefined || systemOriginal(page).fields.source !== undefined ? [name] : []));
+            exported.sourced.push(...(isSourced(layer.fields, page) ? [name] : []));
         }
     }
 

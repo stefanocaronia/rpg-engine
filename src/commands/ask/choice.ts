@@ -3,6 +3,7 @@ import { chooseAnswer, isSaid, logAnswer, said } from "../shared/asking/buttons.
 import { readOptions } from "../shared/asking/options.ts";
 import type { AskResult, Option } from "../shared/asking/types.ts";
 import { askedText, buttonWords } from "../shared/asking/words.ts";
+import { tellingFirst } from "./story.ts";
 
 /** What ask is given, as the author's choice reads it. */
 export interface AskInput
@@ -13,6 +14,7 @@ export interface AskInput
     recipe?: string;
     toss?: number;
     target?: string;
+    told?: string;
 }
 
 /** The buttons of a forced choice: the answers as given (ASK-5). */
@@ -42,7 +44,7 @@ export async function answer(root: string, context: Context, question: string, o
 
 /**
  * The author's choice while an adventure is written (AUT-2, D-632): a question and two to four answers, as the game's choice; any form of a roll refused with
- * one sentence, as nothing is played there.
+ * one sentence, as nothing is played there. What the author reads before choosing, the proposals in full, is `told`, shown right before the buttons.
  */
 export async function authorChoice(root: string, context: Context, question: string, input: AskInput, words: typeof buttonWords.en): Promise<AskResult>
 {
@@ -64,14 +66,24 @@ export async function authorChoice(root: string, context: Context, question: str
         throw new Error("This turn is not shown to the author: write the adventure's pages, do not ask.");
     }
 
-    if (context.page?.storyTold?.() === false) {
+    const told = input.told?.trim() === "" ? undefined : input.told;
+
+    // Only the dashboard's chat shows it: elsewhere the author would choose among proposals they never read.
+    if (told !== undefined && context.chat?.atTable !== true) {
+        throw new Error("Not asked: told is not shown to the author here. Write the proposals in full in your message, then call ask again without told.");
+    }
+
+    if (context.page?.storyTold?.(told) === false) {
         throw new Error(
-            "Not asked: the author has seen neither this question nor its answers, as only what you write reaches them. Write the question and each answer in your "
-                + "message, then call ask again; never point to them as above.",
+            "Not asked: the author has read nothing of what they are to choose, as what you write before a call never reaches them. Give it in told, each proposal in "
+                + "full, and call ask again.",
         );
     }
 
-    return { kind: "authored", text: authorWords(await answer(root, context, question, options, words)) };
+    const telling = tellingFirst(context, told);
+    const result = authorWords(await answer(root, telling.context, question, options, words));
+    telling.tell();
+    return { kind: "authored", text: result };
 }
 
 /** An author's answer as the co-author hears it (D-632): what they chose, what they said in their own words, or to ask in words where no button showed. */

@@ -22,11 +22,11 @@ export function besideLine(value: SheetValue, fields: ReadonlySet<string>): stri
     return value.besideField === undefined || beside === undefined || beside === "" ? undefined : `${phraseLabel(fieldLabel(value.besideField, fields))} ${shownText(beside)}`;
 }
 
-/** What a row shows beside its value, when it says something more: a written speed equal to the one that counts now says nothing. */
+/** What a row shows beside its value, when it says something more: a written speed equal to the one that counts now says nothing, nor does a counter's own most, as 7 beside 3/7. */
 export function shownBeside(value: SheetValue): string | undefined
 {
     const beside = besideLabel(value);
-    return beside === value.text ? undefined : beside;
+    return beside === value.text || (value.counter?.max !== undefined && beside === String(value.counter.max)) ? undefined : beside;
 }
 
 /** A number of a card: its value, label, tooltip, its stop of the Tab key, what throws it, and the check the master asks that it answers. */

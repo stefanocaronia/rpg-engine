@@ -3,7 +3,7 @@
 import { join } from "node:path";
 import { readSettings } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
-import { files, FileStore, withFiles } from "../../core/store.ts";
+import { files, FileStore, withOwnFiles } from "../../core/store.ts";
 import { clearCopy } from "../../trial/index.ts";
 import { config } from "../config/config.ts";
 import { init } from "../init.ts";
@@ -35,11 +35,14 @@ const trialSettings: [string, string][] = [
 export function exportForTrial(root: string, context: Context, copy: string): string
 {
     const zip = `${copy}.adventure.zip`;
-    withFiles(new FileStore(context.systemFolders), () => exportAdventureTo(root, context, {}, zip));
+    withOwnFiles(new FileStore(context.systemFolders), () => exportAdventureTo(root, context, {}, zip));
     return zip;
 }
 
-/** Makes the copy anew in `copy`, of this computer's folder of trials: the campaign, its settings, and the adventure of `zip` installed; the zip goes after. */
+/**
+ * Makes the copy anew in `copy`, of this computer's folder of trials: the campaign, its settings, and the adventure of `zip` installed; the zip goes after.
+ * Through a store of its own, as the trial before was played there by another process: the session's store still knows the copy as it made it.
+ */
 export async function makeCopy(root: string, context: Context, trials: string, copy: string, zip: string): Promise<void>
 {
     const settings = readSettings(root);
@@ -48,7 +51,7 @@ export async function makeCopy(root: string, context: Context, trials: string, c
 
     try {
         clearCopy(trials, copy);
-        await withFiles(new FileStore(context.systemFolders), async () => {
+        await withOwnFiles(new FileStore(context.systemFolders), async () => {
             init.run(init.input.parse({ folder: copy, name: settings.name, language: settings.language, system: settings.system, kind: "game" }), own);
             const units = settings.units === undefined ? [] : [["units", settings.units] as [string, string]];
 
@@ -66,7 +69,7 @@ export async function makeCopy(root: string, context: Context, trials: string, c
 /** Takes away the adventure exported for a trial. */
 export function dropExport(zip: string): void
 {
-    withFiles(new FileStore(), () => files().remove(zip));
+    withOwnFiles(new FileStore(), () => files().remove(zip));
 }
 
 /** The log of the copy, which a trial keeps once it ended. */

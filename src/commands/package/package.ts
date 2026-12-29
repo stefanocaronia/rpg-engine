@@ -10,7 +10,7 @@ import { comparableText } from "../../core/text.ts";
 import { isNewerVersion } from "../../core/version.ts";
 import { installedExtensions, readExtension, shortName } from "../../extensions/index.ts";
 import { isVerified, packageOrigin } from "../../packages/index.ts";
-import type { KindsInstalled } from "../shared/books/adventure-kinds.ts";
+import type { KindsInstalled, KindsRemoved } from "../shared/books/adventure-kinds.ts";
 import type { LayeredPage, LayerLeftOut, LayersInstalled } from "../shared/books/adventure-layers.ts";
 import { type AdventureExported, type AdventureInstalled, type AdventureRemoved, exportAdventure, installedAdventures, removeAdventure, storyTouching } from "../shared/books/adventures.ts";
 import { readChosen } from "../shared/campaign/chosen.ts";
@@ -20,7 +20,7 @@ import { installDataPackage, isDataSpec, readDataSpec } from "./data.ts";
 import { type InstalledSystem, issuesOf, languagesHere, npmOrigin, systemsHere, usable } from "./here.ts";
 import { installed, systemThemeText } from "./install.ts";
 import { madeText, newKinds, packageMade } from "./new.ts";
-import type { Available, Installed, ListedAvatar, ListedTheme, PackageResult } from "./result.ts";
+import type { Available, Installed, ListedAvatar, ListedTheme, NeutralKind, PackageResult } from "./result.ts";
 import { isThemeFolder, themeLinked, themesListed } from "./theme.ts";
 import { removed, uninstalled } from "./uninstall.ts";
 
@@ -185,12 +185,12 @@ export const packageCommand = defineCommand({
         }
 
         if (result.kind === "removed") {
-            return `The campaign no longer uses ${result.name}: its commands and its parts of your instructions are gone; what it kept in the campaign stays, and comes back if it is installed again.`;
+            return `The campaign no longer uses ${result.name}: its commands and its parts of your instructions are gone; what it kept in the campaign stays, and comes back if it is installed again.${neutralText(result.neutral)}`;
         }
 
         if (result.kind === "uninstalled") {
             return result.extension
-                ? `${result.name} is off this computer${result.wasUsed ? ", and the campaign no longer uses it" : ""}: another campaign that lists it asks to install it again.`
+                ? `${result.name} is off this computer${result.wasUsed ? ", and the campaign no longer uses it" : ""}: another campaign that lists it asks to install it again.${neutralText(result.neutral)}`
                 : `${result.name} is off this computer.`;
         }
 
@@ -294,6 +294,26 @@ function kindsText(kinds: KindsInstalled): string[]
     ];
 }
 
+/** The kinds of square that came with a package just taken out and maps of the campaign still draw (GRD-7), with what to do; empty with none. */
+function neutralText(neutral: NeutralKind[] = []): string
+{
+    const drawn = neutral.map((one) => `${one.kind} (${one.places.join(", ")})`).join("; ");
+    return neutral.length === 0
+        ? ""
+        : ` Maps still draw kinds of square that came with it, neutral from now on: ${drawn}. Give each another kind in the map's legend, or declare it with config square-kinds.`;
+}
+
+/** What the master hears of the kinds of square an adventure brought, once it is taken out (GRD-7). */
+function kindsRemovedText(kinds: KindsRemoved): string[]
+{
+    return [
+        kinds.gone.length === 0 ? "" : `Its kinds of square are out of campaign.yaml: ${kinds.gone.join(", ")}.`,
+        kinds.shared.length === 0 ? "" : `Another adventure of the campaign brought these too, and keeps them: ${kinds.shared.join(", ")}.`,
+        kinds.drawn.length === 0 ? "" : `Maps of the campaign draw ${kinds.drawn.join(", ")}, which it brought: they stay the campaign's.`,
+        kinds.changed.length === 0 ? "" : `${kinds.changed.join(", ")}, which it brought, changed since: they stay the campaign's, and config square-kinds --remove <name> takes one off.`,
+    ];
+}
+
 /** What the master hears of an adventure taken out (ADV-6, ADV-8): its files gone, the pages of the game system its layers change no more, and the layers that stay. */
 function removedText(result: AdventureRemoved): string
 {
@@ -301,6 +321,7 @@ function removedText(result: AdventureRemoved): string
         `${result.title} is out of the campaign, with the files it wrote.`,
         result.layers.length === 0 ? "" : `Its layers are off ${typedPages(result.layers)}: each reads as the game system writes it again.`,
         result.layersKept.length === 0 ? "" : `What it layered over ${result.layersKept.join(", ")} was changed since it came, and stays the campaign's: write the page with layer and reset takes it off.`,
+        ...kindsRemovedText(result.squareKinds),
     ].filter((line) => line !== "").join(" ");
 }
 
@@ -462,6 +483,9 @@ function exportText(result: AdventureExported): string
         layersOut("no-page", "the layers over no page of the game system, which validate names"),
         layersOut("forbidden", "the layers that write what a layer cannot change, which validate names with the fields to take out"),
         layersOut("unread", "the layers that do not read, which validate names with what to fix"),
+        result.leftOut.aliases.length === 0
+            ? ""
+            : `the aliases that another of its pages answers to (${result.leftOut.aliases.map((one) => `${one.alias} of ${one.page}`).join(", ")})`,
         result.leftOut.squareKinds.length === 0 ? "" : `the kinds of square of campaign.yaml, which do not read and validate says why (${result.leftOut.squareKinds.join(", ")})`,
     ].filter((part) => part !== "");
     const kinds = result.layers.length === 0 ? "pages" : "pages or layers";

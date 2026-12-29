@@ -380,6 +380,21 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         expect(JSON.parse(await ok("view", "--json")).place.map.ground).toBe("paving");
     });
 
+    it("says how the open ground of a place looks where its floor is a building's and the legend names some, and only there (GRD-2)", async () => {
+        const hut = "```map\n,,,,,\n,###,\n,#.#,\n,#+#,\n,,,,,\n\n, erba alta: ground\n```";
+        await ok("write", "Capanno", "--type", "place", "--text", hut);
+        await ok("write", "Bosco", "--type", "place", "--add", "environment=biome: forest", "--add", "contains=[[Capanno]]");
+        await ok("move", "Kira", "--to", "Capanno");
+        expect(JSON.parse(await ok("view", "--json")).place.map).toMatchObject({ ground: "floor", openGround: "forest" });
+        // On open ground already, or with none named, there is nothing to tell apart.
+        await ok("write", "Capanno", "--text", hut.replace("erba alta: ground", "erba alta: brush"));
+        expect(JSON.parse(await ok("view", "--json")).place.map).not.toHaveProperty("openGround");
+        await ok("write", "Capanno", "--text", hut.replaceAll("#", ","));
+        const open = JSON.parse(await ok("view", "--json")).place.map;
+        expect(open.ground).toBe("forest");
+        expect(open).not.toHaveProperty("openGround");
+    });
+
     it("keeps from the player what is not found yet: a secret door looks like the wall, a trap like the floor, and neither is named nor where it leads (GRD-6)", async () => {
         const text = ["Una locanda.", "", "```map", "####", "#.^S", "####", "", "^ trappola a spuntoni: hazard, hidden", "S porta segreta: secret-door, hidden", "D2 → [[Cantina]]", "```"];
         await ok("write", "Locanda", "--text", text.join("\n"));
@@ -392,9 +407,18 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         expect(await ok("move", "Kira", "--at", "C2")).toContain("C2 is trappola a spuntoni, hidden: the player does not know it is there.");
     });
 
+    it("lays under a trap not found yet the ground it stands on, a roof, a road or brush, so that nothing shows where it is (GRD-6)", async () => {
+        const text = ["Un tetto.", "", "```map", ".RRR.", ".R^R.", ".RRR.", "=^=,,", ".....", "", "R tetto: floor", "= strada: road", ", rovi: brush, difficult", "^ lucernario marcio: pit, hidden", "```"];
+        await ok("write", "Tetto", "--type", "place", "--text", text.join("\n"));
+        await ok("move", "Kira", "--to", "Tetto", "--at", "A1");
+        const map = JSON.parse(await ok("view", "--json")).place.map;
+        expect(map.lines).toEqual([".RRR.", ".RRR.", ".RRR.", "===,,", "....."]);
+        expect(JSON.stringify(map)).not.toContain("lucernario");
+    });
+
     it("tells the master which kinds of a map just written the dashboard draws neutral, and what of it does not read (GRD-2)", async () => {
         const output = await ok("write", "Torre", "--type", "place", "--text", "```map\n#c.\n\nc catapulta: siege-engine, blocks\n```");
-        expect(output).toContain("The map draws c siege-engine neutral: write each with one of its kinds instead, in English: wall, rock, floor");
+        expect(output).toContain("The map draws c siege-engine neutral: write each with one of its kinds after its name and a colon, in English: wall, rock, floor");
     });
 
     it("tells what of a place's map does not read at every write of the place while it does not, as a legend written outside the block (GRD-2)", async () => {

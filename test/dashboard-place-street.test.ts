@@ -2,7 +2,7 @@
 // thing; the sidewalk's kerb; which way a ground runs; a gate and a double door along the line they are in.
 import { describe, expect, it } from "vitest";
 import type { ShownGrid } from "../src/dashboard/data.ts";
-import { doorAcross, footprintTiles, groundBeside, groundRun, groundUnder, kerbEdge, type Piece, piecesOf, type Square } from "../src/dashboard/place/map.ts";
+import { doorAcross, footprintTiles, groundBeside, groundEdge, groundRun, groundUnder, type Piece, piecesOf, type Square } from "../src/dashboard/place/map.ts";
 
 type Legend = ShownGrid["legend"];
 
@@ -95,7 +95,7 @@ describe("the ground under things and the sidewalk's kerb (D-660)", () => {
 
     it("draws the kerb where the sidewalk meets another ground or a thing on one, never along the building on it", () => {
         const under = groundUnder(banchina);
-        const kerb = kerbEdge(banchina, under, (column) => column, (row) => row);
+        const kerb = groundEdge(banchina, "sidewalk", under, (column) => column, (row) => row);
         // Row 2's bottom side along all six columns, the lamp's square too, and row 6's top side; nothing at row 1, the buildings.
         expect(kerb.split("M").filter((side) => side !== "").sort()).toEqual(
             [...Array.from({ length: 6 }, (_, column) => `${column} 2L${column + 1} 2`), ...Array.from({ length: 6 }, (_, column) => `${column} 5L${column + 1} 5`)].sort(),

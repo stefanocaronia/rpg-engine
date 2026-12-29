@@ -80,6 +80,7 @@ export {
     clearCopies,
     defaultSquare,
     doorInto,
+    drawnKinds,
     gameKinds,
     gridNotes,
     gridProblems,

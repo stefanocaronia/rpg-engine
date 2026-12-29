@@ -47,6 +47,36 @@ export interface PlacedLabel
     hidden: boolean;
 }
 
+// How much of its size a Latin letter takes of a name across, as an average.
+const letterShare = 0.56;
+// Letters of one width, about, in every script: the accents written apart and the marks of Arabic, Hebrew or Hindi take none.
+const plainLetters = /^[\u0020-\u02ff\u0370-\u0482\u048a-\u058f\u1e00-\u1fff\u2010-\u2027]*$/;
+const noWidth = /[\p{M}\p{Cf}]/u;
+// How wide the other scripts' letters are, for a Latin letter, as Chrome draws them: an ideograph as wide as it is tall, Arabic's joined and narrow.
+const scriptWidths: [RegExp, number][] = [
+    [/\p{Script=Arabic}/u, 0.8],
+    [/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Bopomofo}\p{Extended_Pictographic}\u3000-\u30ff\uff01-\uff60]/u, 1.8],
+    [/[\p{Script=Bengali}\p{Script=Telugu}\p{Script=Tamil}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Sinhala}\p{Script=Myanmar}]/u, 2],
+    [/[\p{Script=Devanagari}\p{Script=Gujarati}\p{Script=Gurmukhi}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Ethiopic}]/u, 1.4],
+];
+
+/** About how wide a name is on the screen, in any script, in pixels: `letter`, a Latin letter's width there, and `spacing`, what the style adds after each. */
+export function nameWidth(text: string, letter: number, spacing = 0): number
+{
+    if (plainLetters.test(text)) {
+        return text.length * (letter + spacing);
+    }
+
+    const letters = [...text].filter((character) => !noWidth.test(character));
+    return letters.reduce((width, character) => width + (scriptWidths.find(([script]) => script.test(character))?.[1] ?? 1) * letter + spacing, 0);
+}
+
+/** About how wide a name of this size, in pixels, is. */
+export function nameWidthAt(text: string, size: number): number
+{
+    return nameWidth(text, size * letterShare);
+}
+
 /** The drawing of a map of this size at this view. */
 export function screenAt(view: MapView, { width, height }: { width: number; height: number; }): MapScreen
 {
@@ -75,7 +105,7 @@ const labelRoom = 14000;
 /**
  * The labels where they fit, heaviest first: right of the mark, left, above, below, then at its corners; a label that finds no room on the screen, or that
  * would cover another label, a mark or a reserved box, is hidden. Where it can, a label keeps off the `lines` too, the ways in a town, which a name across
- * would hide. Widths are estimated from the text.
+ * would hide. Widths are estimated from the text (nameWidth).
  */
 export function placeLabels(wishes: LabelWish[], marks: Box[], reserved: Box[], width: number, height: number, lines: MapPoint[][] = []): PlacedLabel[]
 {
@@ -83,7 +113,7 @@ export function placeLabels(wishes: LabelWish[], marks: Box[], reserved: Box[], 
     const placed = new Map<LabelWish, PlacedLabel>();
 
     for (const wish of [...wishes].sort((first, second) => second.weight - first.weight)) {
-        const textWidth = wish.text.length * wish.size * 0.56;
+        const textWidth = nameWidthAt(wish.text, wish.size);
         const [up, down] = [wish.y - wish.r * 0.7 - 2, wish.y + wish.r * 0.7 + wish.size];
         const tries: [number, number, PlacedLabel["anchor"]][] = [
             [wish.x + wish.r + 4, wish.y + wish.size * 0.35, "start"],
@@ -188,7 +218,7 @@ export function visiblePart(points: MapPoint[], width: number, height: number, m
 /** The box a placed name takes on the screen, as placeLabels measured it. */
 export function placedBox(label: PlacedLabel, size: number): Box
 {
-    return labelBox(label.x, label.y, label.anchor, label.text.length * size * 0.56, size);
+    return labelBox(label.x, label.y, label.anchor, nameWidthAt(label.text, size), size);
 }
 
 /**

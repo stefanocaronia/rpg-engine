@@ -121,3 +121,15 @@ describe("a row of the turns (D-516)", () => {
         expect(heard({ party: true, down: true, person: { word: "Down", icon: fade, tone: "bad" } }, saidInRow({ name: "Tamsin", role: "pc" }, [], true))).toEqual(["Down"]);
     });
 });
+
+describe("what is beside a value of the sheet", () => {
+    it("is shown only when it says something the value does not: not the same number, nor a counter's own most", async () => {
+        const { shownBeside } = await import(new URL("../src/dashboard/sheet/values.tsx", import.meta.url).href) as { shownBeside: (value: object) => string | undefined; };
+        const luck = { field: "luck-pool", text: "3/7", marks: 0, counter: { value: 3, max: 7 }, besideField: "luck" };
+        expect(shownBeside({ ...luck, beside: "7" })).toBeUndefined();
+        // Another number is not its most, as the points a score gives beside a pool.
+        expect(shownBeside({ ...luck, beside: "+2" })).toBe("+2");
+        expect(shownBeside({ field: "speed", text: "9 m", marks: 0, beside: "9 m" })).toBeUndefined();
+        expect(shownBeside({ field: "speed", text: "4.5 m", marks: 0, beside: "9 m" })).toBe("9 m");
+    });
+});

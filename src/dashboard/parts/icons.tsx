@@ -114,6 +114,8 @@ const iconPaths = {
     unplugged: "M2 12h2 M9 6v12H8a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4Z M9 9.5h3 M9 14.5h3 M15 6h1a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-1Z M20 12h2",
     // RPG Engine itself: the master's robot, its head and antenna.
     engine: "M7 8.5h10a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7.5a2 2 0 0 1 2-2Z M12 8.5V5.5 M12 3.5v.01 M9.5 13.5v1 M14.5 13.5v1 M3 13v3 M21 13v3",
+    // The adventure on paper: a printer.
+    print: "M7 8.5V3.5h10v5 M7 17H4V8.5h16V17h-3 M7 13.5h10v7H7Z M9.5 17h5",
     // The campaign shared as an adventure (D-483): out of the box.
     share: "M12 15V3.5 M7.5 8 12 3.5 16.5 8 M8 11H5v9.5h14V11h-3",
     // Help's parts (D-409): the chat with the master, and the dice.

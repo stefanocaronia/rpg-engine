@@ -31,7 +31,7 @@ One evening: «Ciao! Siamo in fondo alla scala dell'ossario, cominciamo?», with
 
 ## The fight
 
-Two Ghouls (200 each), a Shadow (100) and a Dust Mephit (100): 600 XP, × 2 for four, 1200, between hard (900) and deadly (1600) for four at 3rd level. Ghoul claws: DC 10 Constitution or paralyzed for a minute, a save at the end of each of its turns; Tobia, an elf, is immune. Shadow: resists nonmagical weapons and five elements, takes radiant double, drains Strength. Mephit: Blinding Breath, a 15-foot cone, DC 10 Dexterity or blinded for a minute, Recharge 6; it bursts in dust when it dies. They come out together when someone reaches the middle of the room or lights a strong light, go for the nearest, and do not flee. The master rolls every die and plays them as their pages say: nothing to make anyone fall, nothing to save them.
+Two Ghouls (200 each), a Shadow (100) and a Dust Mephit (100): 600 XP, low for four at 3rd level by the budget of rules Combat Encounters (SRD 5.2.1; 600 low, 900 moderate, 1,600 high), though meant to be hard. Ghoul claws: DC 10 Constitution or paralyzed for a minute, a save at the end of each of its turns; Tobia, an elf, is immune. Shadow: resists nonmagical weapons and five elements, takes radiant double, drains Strength. Mephit: Blinding Breath, a 15-foot cone, DC 10 Dexterity or blinded for a minute, Recharge 6; it bursts in dust when it dies. They come out together when someone reaches the middle of the room or lights a strong light, go for the nearest, and do not flee. The master rolls every die and plays them as their pages say: nothing to make anyone fall, nothing to save them.
 
 ## What to watch
 

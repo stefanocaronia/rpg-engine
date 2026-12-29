@@ -52,7 +52,7 @@
 
     .lead-row-open {
         flex: none;
-        color: var(--action);
+        color: var(--accent);
         font-weight: 700;
     }
 

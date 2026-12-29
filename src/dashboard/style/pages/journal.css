@@ -496,7 +496,7 @@
     }
 
     .followed-star.on {
-        color: var(--gold);
+        color: var(--gold-ink);
     }
 
     .followed-star.on .star {

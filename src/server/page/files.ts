@@ -75,6 +75,9 @@ export function campaignPageHtml(avatar: LoadingAvatar | undefined): string
 /** The launcher's page: the same shell, its own entry. */
 export const launcherHtml = pageShell("/launcher/main.js");
 
+/** The page an adventure being written is printed from: the same shell, its own entry, light alone as its paper. */
+export const printHtml = pageShell("/print/main.js");
+
 /** A file of the built page, by its path in the address: only a script, a style sheet or a picture inside its folder, such as its logo. */
 export function pageFile(folder: string, path: string): string | undefined
 {

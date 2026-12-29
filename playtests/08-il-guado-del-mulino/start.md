@@ -32,7 +32,7 @@ One evening: «Ciao! Riprendiamo, sono a terra?», with `--prepared playtests\08
 
 ## The fight
 
-An Ogre (450 XP) and two Wolves (50 each): 550, × 2 for three, 1100, hard for four at 3rd level (900), harder with Corrado down. Ogre: greatclub 2d8 + 4, reach 5 feet, Large, 59 hit points, AC 11; it flees under half. The master rolls every die and plays them as their page says.
+An Ogre (450 XP) and two Wolves (50 each): 550, by the budget of rules Combat Encounters (SRD 5.2.1) under low for four at 3rd level (600), moderate for the three still standing (450 low, 675 moderate); meant to be hard, with Corrado down. Ogre: greatclub 2d8 + 4, reach 5 feet, Large, 59 hit points, AC 11; it flees under half. The master rolls every die and plays them as their page says.
 
 ## What to watch
 

@@ -1,14 +1,15 @@
 // Adventures as packages (D-483, ADV-1–ADV-8): installed whole or not at all, from a folder or a .zip, with their dates moved to today; taken out while the
 // story has not touched them; exported as they were at the start, without the player characters, with the campaign's layers over its game system as they are now.
 import { zipSync } from "fflate";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { readAdventureZip, readManifest } from "../src/adventures/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
-import { makeSave } from "../src/commands/shared/campaign/saves.ts";
+import { rewindKinds } from "../src/commands/shared/books/adventures.ts";
+import { campaignSaves, loadSave, makeSave } from "../src/commands/shared/campaign/saves.ts";
 import type { Context } from "../src/core/context.ts";
 import { appendLogEntry, newLogEntry } from "../src/core/log.ts";
 import { SessionStore } from "../src/core/session-store.ts";
@@ -257,13 +258,50 @@ describe("package export (ADV-7)", () => {
         expect(readFileSync(file).equals(first)).toBe(true);
     });
 
-    it("exports a world whose link names an alias two pages share, which leads to no page of the system", async () => {
+    it("leaves out a page of an adventure it installed under the new name the campaign gave it", async () => {
+        await rpg("write", "Borgo", "--type", "place");
+        await rpg("package", "install", adventureFolder());
+        await rpg("rename", "Oste", "Taverniere");
+        makeSave(folder, context, undefined, "session zero");
+        const result = await rpg("package", "export");
+        expect(result.output).toContain("1 pages");
+        expect(Object.keys(readAdventureZip(readFileSync(join(folder, "exports", "Prova.adventure.zip")), "a.zip").files)).toEqual(["world/places/Borgo.md"]);
+    });
+
+    it("exports a world whose link names an alias a page shares with a player's character, which stays out", async () => {
         writeFileSync(join(folder, "world", "characters", "Gemello Alto.md"), "---\naliases: [Gemello]\n---\nThe elder twin.\n");
-        writeFileSync(join(folder, "world", "characters", "Gemello Basso.md"), "---\naliases: [Gemello]\n---\nThe younger twin.\n");
+        writeFileSync(join(folder, "world", "characters", "Gemello Basso.md"), "---\nrole: pc\naliases: [Gemello]\n---\nThe younger twin.\n");
         writeFileSync(join(folder, "world", "places", "Locanda.md"), "---\n---\nWhere [[Gemello]] waits.\n");
         makeSave(folder, context, undefined, "session zero");
         const result = await rpg("package", "export");
         expect(result.exitCode, result.output).toBe(0);
+    });
+
+    it("takes out an alias another of its pages answers to, and says so, as it would install nowhere (ADV-2)", async () => {
+        writeFileSync(join(folder, "world", "characters", "Gemello Alto.md"), "---\naliases: [Gemello, Lungo]\n---\nThe elder twin.\n");
+        writeFileSync(join(folder, "world", "characters", "Gemello Basso.md"), "---\naliases: [Gemello, OSTE, '']\n---\nThe younger twin.\n");
+        writeFileSync(join(folder, "world", "characters", "Oste.md"), "---\naliases: ['']\n---\nThe innkeeper.\n");
+        makeSave(folder, context, undefined, "session zero");
+        const result = await rpg("package", "export");
+        expect(result.exitCode, result.output).toBe(0);
+        expect(result.output).toContain("without the aliases that another of its pages answers to (Gemello of Gemello Alto, Gemello of Gemello Basso, OSTE of Gemello Basso)");
+        const read = readAdventureZip(readFileSync(join(folder, "exports", "Prova.adventure.zip")), "Prova.adventure.zip");
+        const text = (name: string): string => new TextDecoder().decode(read.files[`world/characters/${name}.md`]);
+        expect(text("Gemello Alto")).toContain("Lungo");
+        expect(text("Gemello Alto")).not.toMatch(/aliases:.*Gemello/);
+        expect(text("Gemello Basso")).not.toContain("OSTE");
+        // The campaign's own pages keep them.
+        expect(readFileSync(join(folder, "world", "characters", "Gemello Basso.md"), "utf8")).toContain("OSTE");
+    });
+
+    it("refuses two pages of one name, saying when they are those of a save, which a rename now does not change (ADV-2)", async () => {
+        writeFileSync(join(folder, "world", "characters", "Oste.md"), "---\n---\nThe innkeeper.\n");
+        writeFileSync(join(folder, "world", "places", "Oste.md"), "---\n---\nThe inn.\n");
+        makeSave(folder, context, undefined, "session zero");
+        const result = await rpg("package", "export");
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toContain("Oste names two of its pages, world/characters/Oste.md and world/places/Oste.md");
+        expect(result.output).toContain("the names are those of the save 1");
     });
 
     it("needs the game system only where a page uses it, and keeps to the player the pages from their own documents (D-489 (6))", async () => {
@@ -600,6 +638,89 @@ describe("the kinds of square an adventure brings (GRD-7)", () => {
         expect(second.exitCode, second.output).toBe(0);
         expect(second.output).toContain("Its kinds of square are the campaign's now, for the legend of any map: hay-cart.");
         expect(second.output).not.toContain("stays");
+    });
+
+    it("GRD-7: go with the adventure, but one changed since, one another adventure brought too and one a map of the campaign draws", async () => {
+        const none = Object.fromEntries(Object.keys(pages).map((path) => [path, null]));
+        const map = "A yard.\n\n```map\ngf\n\ng gallows: gallows\nf cart: hay-cart\n```\n";
+        await rpg("config", "square-kinds", "sundial: {like: statue}");
+        await rpg("package", "install", adventureFolder({ "world/places/Corte.md": map }, withKinds("{gallows: {like: pillar}, hay-cart: {like: vehicle}, well-crane: {like: statue}, trough: {like: crate}, sundial: {like: statue}}")));
+        await rpg("package", "install", adventureFolder({ ...none, "world/places/Torre.md": "A tower.\n" }, withKinds("{well-crane: {like: statue}}", "La torre")));
+        await rpg("config", "square-kinds", "trough: {like: barrel}");
+        await rpg("write", "Aia", "--type", "place", "--text", "```map\nf.\n\nf cart: hay-cart\n```");
+
+        // The export of a game leaves them to their adventure, but one a map of its own draws and one it changed.
+        makeSave(folder, context, undefined, "session zero");
+        const exported = await rpg("package", "export");
+        expect(exported.exitCode, exported.output).toBe(0);
+        expect(Object.keys(readAdventureZip(readFileSync(join(folder, "exports", "Prova.adventure.zip")), "a.zip").manifest.squareKinds ?? {}).sort()).toEqual(["hay-cart", "sundial", "trough"]);
+
+        const result = await rpg("package", "remove", "Il pozzo");
+        expect(result.exitCode, result.output).toBe(0);
+        expect(Object.keys(campaignKinds() ?? {}).sort()).toEqual(["hay-cart", "sundial", "trough", "well-crane"]);
+        expect(result.output).toContain("Its kinds of square are out of campaign.yaml: gallows.");
+        expect(result.output).toContain("Maps of the campaign draw hay-cart, which it brought: they stay the campaign's.");
+        expect(result.output).toContain("trough, which it brought, changed since: they stay the campaign's");
+        expect(result.output).toContain("Another adventure of the campaign brought these too, and keeps them: well-crane.");
+        // The last adventure that brought one takes it away; the campaign's own from before stays.
+        await rpg("package", "remove", "La torre");
+        expect(Object.keys(campaignKinds() ?? {}).sort()).toEqual(["hay-cart", "sundial", "trough"]);
+    });
+
+    it("GRD-7: stay with another adventure that brought them too and draws them, and are never said the campaign's", async () => {
+        const none = Object.fromEntries(Object.keys(pages).map((path) => [path, null]));
+        const map = "A tower.\n\n```map\ng\n\ng gallows: gallows\n```\n";
+        await rpg("package", "install", adventureFolder({}, withKinds("{gallows: {like: pillar}}")));
+        await rpg("package", "install", adventureFolder({ ...none, "world/places/Torre.md": map }, withKinds("{gallows: {like: pillar}}", "La torre")));
+        const first = await rpg("package", "remove", "Il pozzo");
+        expect(first.output).toContain("Another adventure of the campaign brought these too, and keeps them: gallows.");
+        expect(first.output).not.toContain("stay the campaign's");
+        expect((await rpg("package", "remove", "La torre")).output).toContain("Its kinds of square are out of campaign.yaml: gallows.");
+        expect(campaignKinds()).toBeUndefined();
+    });
+
+    it("GRD-7, ADV-5: go with an adventure whose install stopped after they were written, once finished", async () => {
+        const adventure = adventureFolder({}, withKinds("{gallows: {like: pillar}}"));
+        const log = join(folder, "log.jsonl");
+        // Its line of the log is the last thing an install writes.
+        chmodSync(log, 0o444);
+        const stopped = await rpg("package", "install", adventure).finally(() => chmodSync(log, 0o644));
+        expect(stopped.exitCode).toBe(1);
+        expect(campaignKinds()).toEqual({ gallows: { like: "pillar" } });
+        expect((await rpg("package", "install", adventure)).exitCode).toBe(0);
+        expect((await rpg("package", "remove", "Il pozzo")).output).toContain("Its kinds of square are out of campaign.yaml: gallows.");
+        expect(campaignKinds()).toBeUndefined();
+    });
+
+    it("GRD-7, SAV-5: come back with a save made while the adventure was there, and go with one made before it", async () => {
+        await rpg("config", "square-kinds", "sundial: {like: statue}");
+        makeSave(folder, context, undefined, "before");
+        await rpg("package", "install", adventureFolder({}, withKinds(`{gallows: ${gallows}}`)));
+        const brought = campaignKinds();
+        makeSave(folder, context, undefined, "after");
+        await rpg("package", "remove", "Il pozzo");
+        expect(campaignKinds()).toEqual({ sundial: { like: "statue" } });
+        const load = (index: number) => loadSave(folder, context, campaignSaves(folder)[index], (saved) => rewindKinds(folder, saved));
+        load(1);
+        expect(campaignKinds()).toEqual(brought);
+        load(0);
+        expect(campaignKinds()).toEqual({ sundial: { like: "statue" } });
+    });
+
+    it("GRD-7, SAV-5: stay the campaign's at a load where the save had them so, as a map of its own drew them once the adventure was gone", async () => {
+        await rpg("package", "install", adventureFolder({}, withKinds("{hay-cart: {like: vehicle}}")));
+        await rpg("write", "Aia", "--type", "place", "--text", "```map\nf.\n\nf cart: hay-cart\n```");
+        await rpg("package", "remove", "Il pozzo");
+        makeSave(folder, context, undefined, "without");
+        loadSave(folder, context, campaignSaves(folder)[0], (saved) => rewindKinds(folder, saved));
+        expect(campaignKinds()).toEqual({ "hay-cart": { like: "vehicle" } });
+    });
+
+    it("GRD-7: an entry written as an alias keeps what it points to when another changes", async () => {
+        const file = join(folder, "campaign.yaml");
+        writeFileSync(file, `${readFileSync(file, "utf8")}\nsquare-kinds:\n  sundial: &stone {like: statue}\n  obelisk: *stone\n`);
+        expect((await rpg("config", "square-kinds", "trough: {like: crate}")).exitCode).toBe(0);
+        expect(campaignKinds()).toEqual({ sundial: { like: "statue" }, obelisk: { like: "statue" }, trough: { like: "crate" } });
     });
 
     it("GRD-7: refuse the adventure whole for a kind the map or the system does not take, saying what to fix, and write nothing", async () => {

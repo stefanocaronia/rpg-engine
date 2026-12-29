@@ -20,7 +20,8 @@ import { authorQuests } from "./journal.ts";
 import { shownLayers } from "./layers.ts";
 import { authorMap } from "./map.ts";
 import { knownPage, placeLook, shownName, shownPage } from "./page.ts";
-import type { PlaceSight } from "./place/index.ts";
+import { type PlaceSight, shownPlaceGrid } from "./place/index.ts";
+import { adventurePrint } from "./print.ts";
 import type { ViewResult } from "./result.ts";
 import { streetsShown } from "./streets.ts";
 import { shownWords } from "./words.ts";
@@ -35,6 +36,8 @@ export interface AuthorInput
     journal?: boolean;
     world?: boolean;
     adventure?: boolean;
+    print?: boolean;
+    look?: string;
     as?: string;
     focus?: string;
 }
@@ -67,6 +70,17 @@ export function authorView(root: string, context: Context, input: AuthorInput): 
     if (input.adventure === true) {
         refuseMixed([input.page, input.map, input.streets, input.journal, input.world], "Give adventure alone: it is the whole adventure by chapters, apart from the page, the map, the journal and the world.");
         return { kind: "adventure", ...adventureDocument(sight) };
+    }
+
+    // The adventure laid for paper, whole and heavier than the document, asked once by the page that prints it.
+    if (input.print === true) {
+        refuseMixed([input.page, input.map, input.streets, input.journal, input.world, input.look], "Give print alone: it is the whole adventure for its print, apart from the page, the map, the journal and the world.");
+        return { kind: "print", ...adventurePrint(sight) };
+    }
+
+    if (input.look !== undefined) {
+        refuseMixed([input.page, input.map, input.streets, input.journal, input.world], "Give look alone: it is a place's map, apart from the page, the map, the journal and the world.");
+        return lookAt(sight, input.look);
     }
 
     if (input.world === true) {
@@ -134,6 +148,19 @@ export function authorView(root: string, context: Context, input: AuthorInput): 
         ...(layers.length === 0 ? {} : { layers }),
         writing: true,
     };
+}
+
+/** A place of the adventure with its map as its author sees it, what is hidden marked: what its card draws, apart from its text. */
+function lookAt(sight: PlaceSight, asked: string): ViewResult
+{
+    const place = pagesWithName(sight.world, asked).find((page) => page.system === undefined && page.type === "place");
+    const map = place === undefined ? undefined : shownPlaceGrid(sight, place);
+
+    if (place === undefined || map === undefined) {
+        throw new Error(`${asked} is no place of this adventure with a map: look takes one whose page has a map block.`);
+    }
+
+    return { kind: "look", place: { name: place.name, within: [], around: [], text: "", here: [], map } };
 }
 
 /**

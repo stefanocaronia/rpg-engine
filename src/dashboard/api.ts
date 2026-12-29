@@ -1,5 +1,23 @@
 // What the page asks the dashboard's server: view, how the numbers of a group are made (FOR-8), and what the master asks, which a click answers (D-279).
-import type { ActsShown, AdventureDocument, AskedNow, ChatChoice, ChatMessage, ChoicesNow, MasterNow, PlayerSetting, RealStreets, ResetPoint, SharedPrefs, ShownAvatars, ShownPlace, ShownTheme, View, WorldMap } from "./data.ts";
+import type {
+    ActsShown,
+    AdventureDocument,
+    AdventurePrint,
+    AskedNow,
+    ChatChoice,
+    ChatMessage,
+    ChoicesNow,
+    MasterNow,
+    PlayerSetting,
+    RealStreets,
+    ResetPoint,
+    SharedPrefs,
+    ShownAvatars,
+    ShownPlace,
+    ShownTheme,
+    View,
+    WorldMap,
+} from "./data.ts";
 import { refusalText, type Refused } from "./parts/refusals.ts";
 import { t } from "./text.ts";
 
@@ -50,6 +68,18 @@ export async function readAdventure(): Promise<AdventureDocument | undefined>
 {
     const body = await readJson<View>("/api/view?adventure=true");
     return body.kind === "adventure" ? body : undefined;
+}
+
+/** The adventure of a campaign for writing as its print lays it. */
+export async function readPrint(): Promise<AdventurePrint>
+{
+    const body = await readJson<View>("/api/view?print=true");
+
+    if (body.kind !== "print") {
+        throw new Error(t("Only an adventure being written can be printed."));
+    }
+
+    return body;
 }
 
 /** The player's settings, with their values and what each means (D-341). */

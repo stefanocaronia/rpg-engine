@@ -54,7 +54,7 @@ export {
 } from "./markdown.ts";
 export { entryNamed, entryReference, type ListHolder, namingListsOf, pageListType, sectionInLanguage, strayEntry } from "./page-lists.ts";
 export { formatHexLine, formatPosition, hexLinePoints, hexLinesHelp, type Position, readHexLine, readPosition, widestHexLine } from "./positions.ts";
-export { applyRename, planRename, type Renamed, renamedLinks, type RenamePlan } from "./rename-page.ts";
+export { applyRename, planRename, type Renamed, renamedLinks, type RenamePlan, withoutAliases } from "./rename-page.ts";
 export { readStops, type Stops } from "./roads.ts";
 export { countedText, entryOfKind, type EntryReading, readEntry, withStackCount } from "./stacks/entry.ts";
 export { carriesKind, carriesNamed, entryKind, entryPage, goodsNamed, type HeldStack, heldStacks, heldStacksOfKind, isKind, kindNamed, ownStack, pageNamedQuietly, type Stack, stackName, stacksOf } from "./stacks/kinds.ts";
@@ -98,6 +98,7 @@ export {
     playerCharacters,
     searchPages,
     searchSystemPages,
+    sharedNames,
     systemFirstFix,
     type SystemInfo,
     systemPageNamed,

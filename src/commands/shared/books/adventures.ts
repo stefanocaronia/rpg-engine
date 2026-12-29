@@ -3,16 +3,34 @@
 import { basename, join, relative, sep } from "node:path";
 import { parse, parseDocument, Scalar, stringify, visit } from "yaml";
 import { type AdventureFiles, adventureFolderName, type AdventureManifest, adventureTarget, manifestLine, packAdventure, readAdventureData } from "../../../adventures/index.ts";
-import { campaignKind, houseRulesFolderName, readOneSetting, readSettings } from "../../../campaign/index.ts";
+import { campaignFileName, campaignKind, houseRulesFolderName, readOneSetting, readSettings } from "../../../campaign/index.ts";
 import type { Context } from "../../../core/context.ts";
-import { appendLogEntry, type LogEntry, readLog } from "../../../core/log.ts";
+import { appendLogEntry, type LogEntry, logFileName, readLog } from "../../../core/log.ts";
 import { Refusal } from "../../../core/refusal.ts";
 import { files } from "../../../core/store.ts";
 import { comparableText, linkTargetName } from "../../../core/text.ts";
 import { isNewerVersion } from "../../../core/version.ts";
 import { shortName } from "../../../extensions/index.ts";
 import { findImage, imageFileName, largestImage } from "../../../images/index.ts";
-import { candidatesText, linksIn, locate, namingListsOf, type Page, pageFromText, pageNamed, pageNamedQuietly, readFields, splitPageFile, strayEntry, textsIn, thingListsOf, type World, worldFolderName } from "../../../pages/index.ts";
+import {
+    candidatesText,
+    linksIn,
+    locate,
+    namingListsOf,
+    type Page,
+    pageFromText,
+    pageNamed,
+    pageNamedQuietly,
+    readFields,
+    sharedNames,
+    splitPageFile,
+    strayEntry,
+    textsIn,
+    thingListsOf,
+    withoutAliases,
+    type World,
+    worldFolderName,
+} from "../../../pages/index.ts";
 import { readRuleBook, ruleSections } from "../../../rules/index.ts";
 import { unpackFiles } from "../../../saves/index.ts";
 import { formatGameDate, readGameDate } from "../../../time/index.ts";
@@ -21,8 +39,10 @@ import { campaignMode } from "../campaign/mode.ts";
 import { campaignSaves, exportsFolderName, resetSave, savesFolderName, savesWhy } from "../campaign/saves.ts";
 import { campaignSystem, campaignWorld } from "../campaign/world.ts";
 import { listedExtensions } from "../packages/extensions.ts";
+import { drawnKinds } from "../places/index.ts";
 import { newDatedLogEntry, readPresent } from "../time/time.ts";
-import { type KindsInstalled, kindsToExport, planKinds, writeKinds } from "./adventure-kinds.ts";
+import { broughtCredits, changesMade, creditsOnce, holdsSystemNumbers, isSourced } from "./adventure-credits.ts";
+import { kindsAsSaved, type KindsInstalled, type KindsRemoved, kindsToExport, planKinds, removeKinds, writeKinds } from "./adventure-kinds.ts";
 import { changedPages, checkLayersNotCopied, type LayeredPage, type LayerLeftOut, layerPrints, type LayersExported, type LayersInstalled, layersToExport, layersToRemove, logLayerCounters, planLayers } from "./adventure-layers.ts";
 import { houseRules, systemRuleBook } from "./rules.ts";
 
@@ -34,12 +54,16 @@ export interface InstalledAdventure
     /** The link or the path it was added from, and the author its adventure.yaml names. */
     from?: string;
     author?: string;
+    /** The credit its material asks for, as its adventure.yaml gives it. */
+    attribution?: string;
     /** The game date it came in on, when the game had one. */
     since?: string;
     /** The files it wrote, from the campaign's folder. */
     files: string[];
     /** The layers it brought over the pages of the game system (ADV-8), by their file, each with the print of its text as it wrote it. */
     layers: Record<string, string>;
+    /** The kinds of square it brought into campaign.yaml (GRD-7), each with the print of its entry. */
+    kinds: Record<string, string>;
     /** The days its dates were moved by. */
     shift: number;
     /** The line of the log that installed it. */
@@ -73,6 +97,8 @@ export interface AdventureRemoved
     title: string;
     layers: LayeredPage[];
     layersKept: string[];
+    /** What became of the kinds of square it brought (GRD-7). */
+    squareKinds: KindsRemoved;
 }
 
 /** What an export wrote (ADV-7, ADV-8). */
@@ -86,14 +112,13 @@ export interface AdventureExported
     /** The campaign's kinds of square it carries (GRD-7). */
     squareKinds: string[];
     /** The player characters, the adventures installed, the campaign's layers that stay out, each with why, and its kinds of square that do not read. */
-    leftOut: { characters: string[]; adventures: string[]; layers: LayerLeftOut[]; squareKinds: string[]; };
+    leftOut: { characters: string[]; adventures: string[]; layers: LayerLeftOut[]; squareKinds: string[]; aliases: { page: string; alias: string; }[]; };
     opening?: string;
     /** The pages and layers written from the player's documents (source:), when no license was given: the zip keeps them to the player. */
     sourced?: string[];
 }
 
 // What the system's attribution adds when the adventure carries layers over its pages: an open licence asks to say that the material was changed (ADV-8).
-const changesMade = "Changes were made: the files under layers/ modify pages the game system adapted from that material.";
 
 // The mark of an install under way, with its title and the days it moves dates by: while it is there, installing the same adventure finishes it (ADV-5).
 export const installMarkName = ".adventure-install.yaml";
@@ -139,7 +164,7 @@ export function installAdventure(root: string, context: Context, adventure: Adve
     const world = campaignWorld(root, context);
     const plan = planInstall(root, context, adventure, shift);
     const layers = planLayers(root, world, adventure);
-    const kinds = planKinds(root, context, manifest);
+    const kinds = planKinds(root, context, manifest, [...installedAdventures(root).map((one) => one.kinds), stopped?.kinds ?? {}]);
 
     if (plan.problems.length > 0) {
         const listed = plan.problems.slice(0, 10).join("; ");
@@ -176,7 +201,7 @@ export function installAdventure(root: string, context: Context, adventure: Adve
     // The copies read the fields a layer gives, never its text (INH-10).
     checkLayersNotCopied(root, world, manifest.title, "installed", layers.changed.filter((one) => one.fields.length > 0).map((one) => one.page));
     const mark = join(root, installMarkName);
-    files().write(mark, stringify({ title: manifest.title, shift, from }));
+    files().write(mark, stringify({ title: manifest.title, shift, from, kinds: kinds.prints }));
 
     for (const write of [...plan.writes, ...layers.writes]) {
         files().writeBytes(join(root, ...write.path.split("/")), write.bytes);
@@ -185,7 +210,12 @@ export function installAdventure(root: string, context: Context, adventure: Adve
     writeKinds(root, kinds);
     // Before the adventure's own line: a line after it is the story going on (ADV-6).
     logLayerCounters(root, context, world, layers.changed.map((one) => one.page));
-    const brought = { ...(manifest.author === undefined ? {} : { author: manifest.author }), ...(Object.keys(layers.prints).length === 0 ? {} : { layers: layers.prints }) };
+    const brought = {
+        ...(manifest.author === undefined ? {} : { author: manifest.author }),
+        ...(manifest.attribution === undefined ? {} : { attribution: manifest.attribution }),
+        ...(Object.keys(layers.prints).length === 0 ? {} : { layers: layers.prints }),
+        ...(Object.keys(kinds.prints).length === 0 ? {} : { kinds: kinds.prints }),
+    };
     appendLogEntry(root, newDatedLogEntry(root, context, "adventure-installed", "public", { title: manifest.title, version: manifest.version, from, shift, files: plan.paths, ...brought }));
     files().remove(mark);
     return {
@@ -246,8 +276,8 @@ export function removeAdventure(root: string, context: Context, adventure: Insta
         );
     }
 
-    const others = installedAdventures(root).filter((one) => one.entry !== adventure.entry).map((one) => one.layers);
-    const layers = layersToRemove(root, world, adventure.layers, others);
+    const others = installedAdventures(root).filter((one) => one.entry !== adventure.entry);
+    const layers = layersToRemove(root, world, adventure.layers, others.map((one) => one.layers));
     // The copies read the fields a layer gives, never its text (INH-10).
     checkLayersNotCopied(root, world, adventure.title, "taken out", layers.changed.filter((page) => (page.layer?.fields.length ?? 0) > 0));
 
@@ -256,9 +286,21 @@ export function removeAdventure(root: string, context: Context, adventure: Insta
         files().remove(path);
     }
 
+    const own = new Set(adventure.files);
+    const squareKinds = removeKinds(root, { ...world, pages: world.pages.filter((page) => !own.has(page.path)) }, adventure.kinds, others.map((one) => one.kinds));
     logLayerCounters(root, context, world, layers.changed);
     appendLogEntry(root, newDatedLogEntry(root, context, "adventure-removed", "public", { title: adventure.title }));
-    return { title: adventure.title, layers: changedPages(layers.changed), layersKept: layers.kept };
+    return { title: adventure.title, layers: changedPages(layers.changed), layersKept: layers.kept, squareKinds };
+}
+
+/** Takes the kinds of square the adventures brought where a save had them, before the game goes back to it (GRD-7): its files are given by path. */
+export function rewindKinds(root: string, saved: Record<string, Uint8Array>): void
+{
+    const log = readLog(root);
+    kindsAsSaved(root, { settings: new TextDecoder().decode(saved[campaignFileName]), kinds: adventuresOfLog(heldLog(saved)).map((one) => one.kinds) }, {
+        installed: adventuresOfLog(log).map((one) => one.kinds),
+        ever: adventuresOfLog(log.filter((entry) => entry.type !== "adventure-removed")).map((one) => one.kinds),
+    });
 }
 
 /** The pages of the campaign, not the adventure's, that list one of its pages in a list of things (CON-13): "Bruna (inventory: [[Lettera]])". */
@@ -301,7 +343,7 @@ export function exportAdventureTo(root: string, context: Context, credits: { aut
 
     const { held, from } = startingFiles(root, context);
     const settings = readSettings(root);
-    const log = held["log.jsonl"] === undefined ? [] : new TextDecoder().decode(held["log.jsonl"]).split("\n").filter((line) => line.trim() !== "").map((line) => JSON.parse(line) as LogEntry);
+    const log = heldLog(held);
     // A campaign for writing is the adventure: what it brought in with package install, as the author's documents, is its own (D-627).
     const writing = campaignKind(root) === "writing";
     const brought = writing ? [] : adventuresOfLog(log);
@@ -321,25 +363,42 @@ export function exportAdventureTo(root: string, context: Context, credits: { aut
         }
     }
 
+    const aliases = takeSharedAliases(kept);
+    const twice = ownNamesShared(kept);
+
+    if (twice.length > 0) {
+        throw new Refusal(
+            `The export waits: ${twice.join("; ")}. Every page needs a name of its own: ${
+                from === asItIs ? "rename one of the two by its path, then export again." : `the names are those of ${from}, which renaming a page now does not change.`
+            }`,
+            "export-names",
+            { names: sharedNames(worldPages(kept)).map((shared) => shared.name).join(", ") },
+        );
+    }
+
     const opening = taggedOpening(pages.filter((page) => !installed.has(page.path)).map((page) => ({ ...page, name: basename(page.path, ".md") })))[0];
     const start = opening === undefined ? undefined : textsIn(opening.fields.start)[0]?.replace(/^\[\[|\]\]$/g, "");
     const system = campaignSystem(root, context);
     const world = campaignWorld(root, context);
     const none: LayersExported = { carried: {}, pages: [], sourced: [], leftOut: [] };
-    const others = writing ? [] : installedAdventures(root).map((adventure) => adventure.layers);
-    const layers = settings.system === undefined ? none : layersToExport(root, world, system?.name ?? settings.system, others);
+    const others = writing ? [] : installedAdventures(root);
+    const layers = settings.system === undefined ? none : layersToExport(root, world, system?.name ?? settings.system, others.map((adventure) => adventure.layers));
     const layered = layers.pages.length > 0;
-    const kinds = kindsToExport(root, context);
+    const going = Object.entries(kept).filter(([path]) => path.startsWith(`${worldFolderName}/`) && path.endsWith(".md")).map(([path, bytes]) => pageFromText(path, new TextDecoder().decode(bytes)));
+    const kinds = kindsToExport(root, context, others.map((adventure) => adventure.kinds), drawnKinds(going));
     // The system is needed, with its credits, only where a page uses it (D-489 (6)), and always with layers over its pages (ADV-8); pages from the player's documents
     // keep it to the player unless they say otherwise.
     const usesSystem = settings.system !== undefined && (layered || systemUsed(kept, world, system?.fields ?? {}));
-    const sourced = [...pages.filter((page) => kept[page.path] !== undefined && page.fields.source !== undefined).map((page) => basename(page.path, ".md")), ...layers.sourced];
+    const sourced = [...pages.filter((page) => kept[page.path] !== undefined && isSourced(page.fields)).map((page) => basename(page.path, ".md")), ...layers.sourced];
     // What the campaign keeps for whoever runs it (D-627); the export's own credits win, and levels only for a game system that has them (D-163).
     const data = readAdventureData(readOneSetting(root, "adventure"));
     const levels = system?.progression?.level === undefined ? undefined : data.levels;
     const author = credits.author ?? data.author;
     const license = credits.license ?? data.license ?? (sourced.length > 0 ? "personal use only" : undefined);
-    const attribution = system?.attribution === undefined || !usesSystem ? undefined : layered ? `${system.attribution.trim()} ${changesMade}` : system.attribution;
+    const ofSystem = system?.attribution === undefined || !usesSystem ? undefined : layered ? `${system.attribution.trim()} ${changesMade}` : system.attribution;
+    // What an adventure brought in for writing asks for goes with its pages, its layers and its drawings, as an open licence wants (ADV-7).
+    const sources = broughtCredits(adventuresOfLog(log), new Set([...Object.keys(kept), ...Object.keys(layers.carried)]), new Set(Object.keys(kinds.carried)));
+    const attribution = creditsOnce([...(ofSystem === undefined ? [] : [ofSystem]), ...sources]).join("\n\n");
     const manifest: AdventureManifest = {
         title: manifestLine(settings.name, "title"),
         about: manifestLine(settings.premise ?? settings.name, "about"),
@@ -347,7 +406,7 @@ export function exportAdventureTo(root: string, context: Context, credits: { aut
         version: data.version ?? "1.0.0",
         ...(author === undefined ? {} : { author }),
         ...(license === undefined ? {} : { license }),
-        ...(attribution === undefined ? {} : { attribution }),
+        ...(attribution === "" ? {} : { attribution }),
         needs: { ...(usesSystem ? { system: settings.system } : {}), extensions: listedExtensions(root) },
         ...(levels === undefined ? {} : { levels }),
         content: data.content ?? [],
@@ -366,7 +425,7 @@ export function exportAdventureTo(root: string, context: Context, credits: { aut
         pages: Object.keys(kept).filter((path) => path.startsWith(`${worldFolderName}/`)).length,
         layers: layers.pages,
         squareKinds: Object.keys(kinds.carried),
-        leftOut: { characters: players.map((page) => basename(page.path, ".md")), adventures, layers: layers.leftOut, squareKinds: kinds.unread },
+        leftOut: { characters: players.map((page) => basename(page.path, ".md")), adventures, layers: layers.leftOut, squareKinds: kinds.unread, aliases },
         ...(sourced.length > 0 && credits.license === undefined && data.license === undefined ? { sourced } : {}),
         ...(opening === undefined ? {} : { opening: basename(opening.path, ".md") }),
     };
@@ -391,8 +450,6 @@ function refuseUnplayable(root: string, context: Context): void
 /** Whether the pages kept use the game system: a link to one of its pages, or a number in a field it declares. */
 function systemUsed(kept: Record<string, Uint8Array>, world: World, fields: Record<string, string>): boolean
 {
-    const declared = new Set(Object.keys(fields).map(comparableText));
-
     return Object.entries(kept).some(([path, bytes]) => {
         if (!path.startsWith(`${worldFolderName}/`) || !path.endsWith(".md")) {
             return false;
@@ -400,8 +457,15 @@ function systemUsed(kept: Record<string, Uint8Array>, world: World, fields: Reco
 
         const text = new TextDecoder().decode(bytes);
         const linked = [...text.matchAll(/\[\[([^\]]+)\]\]/g)].some((link) => pageNamedQuietly(world, linkTargetName(link[1] ?? ""))?.system !== undefined);
-        return linked || Object.entries(fieldsOf(path, bytes)).some(([key, value]) => declared.has(comparableText(key)) && /\d/.test(String(value)));
+        return linked || holdsSystemNumbers(fieldsOf(path, bytes), fields);
     });
+}
+
+/** The log among the files a save holds. */
+function heldLog(held: Record<string, Uint8Array>): LogEntry[]
+{
+    const text = held[logFileName] === undefined ? "" : new TextDecoder().decode(held[logFileName]);
+    return text.split("\n").filter((line) => line.trim() !== "").map((line) => JSON.parse(line) as LogEntry);
 }
 
 /** The adventures of a log: those installed, less those taken out after. */
@@ -414,16 +478,22 @@ function adventuresOfLog(log: LogEntry[]): InstalledAdventure[]
         const title = String(data.title ?? "");
 
         if (entry.type === "adventure-installed") {
-            const { shift, layers, from, author } = entry.data as { shift?: unknown; layers?: unknown; from?: unknown; author?: unknown; };
-            const came = { ...(typeof from === "string" ? { from } : {}), ...(typeof author === "string" ? { author } : {}) };
+            const { shift, layers, kinds, from, author, attribution } = entry.data as Partial<Record<"shift" | "layers" | "kinds" | "from" | "author" | "attribution", unknown>>;
+            const came = { ...(typeof from === "string" ? { from } : {}), ...(typeof author === "string" ? { author } : {}), ...(typeof attribution === "string" ? { attribution } : {}) };
             const since = entry.date === undefined ? {} : { since: entry.date };
-            found.push({ title, version: String(data.version ?? ""), ...came, ...since, files: textsIn(data.files), layers: layerPrints(layers), shift: Number(shift ?? 0), entry: entry.id });
+            found.push({ title, version: String(data.version ?? ""), ...came, ...since, files: textsIn(data.files), layers: layerPrints(layers), kinds: layerPrints(kinds), shift: Number(shift ?? 0), entry: entry.id });
         } else if (entry.type === "adventure-removed") {
             const removed = found.findIndex((one) => comparableText(one.title) === comparableText(title));
 
             if (removed !== -1) {
                 found.splice(removed, 1);
             }
+        } else if (entry.type === "page-renamed") {
+            // A page it brought is still its own under another name, in the same folder.
+            const { from, path } = entry.data as { from?: unknown; path?: unknown; };
+            const renamed = String(path ?? "");
+            const before = `${renamed.slice(0, renamed.lastIndexOf("/") + 1)}${String(from ?? "")}.md`;
+            found.forEach((one) => one.files = one.files.map((file) => (file.normalize("NFC") === before.normalize("NFC") ? renamed : file)));
         }
     }
 
@@ -469,6 +539,34 @@ function checkNeeds(root: string, context: Context, manifest: AdventureManifest)
     }
 }
 
+/** The pages of an adventure's world, by the files it holds. */
+function worldPages(held: Record<string, Uint8Array>): { path: string; name: string; fields: Record<string, unknown>; }[]
+{
+    return Object.entries(held).filter(([path]) => path.startsWith(`${worldFolderName}/`) && path.endsWith(".md"))
+        .map(([path, bytes]) => ({ path, name: basename(path, ".md").normalize("NFC"), fields: fieldsOf(path, bytes) }));
+}
+
+/** The names two pages of an adventure answer to, as the problems its install finds (ADV-2): its export finds them first. */
+function ownNamesShared(held: Record<string, Uint8Array>): string[]
+{
+    return sharedNames(worldPages(held)).map((shared) => `${shared.name} names two of its pages, ${shared.pages[0].path} and ${shared.pages[1].path}`);
+}
+
+/**
+ * Takes out of the files to export each alias another of their pages answers to, and says which: a link by it leads to that other page, or to neither, and the
+ * adventure would install nowhere (ADV-2).
+ */
+function takeSharedAliases(kept: Record<string, Uint8Array>): { page: string; alias: string; }[]
+{
+    const taken = sharedNames(worldPages(kept)).flatMap(({ name, pages }) => pages.filter((page) => comparableText(page.name) !== comparableText(name)).map((page) => ({ path: page.path, page: page.name, alias: name })));
+
+    for (const { path, alias } of taken) {
+        kept[path] = new TextEncoder().encode(withoutAliases(new TextDecoder().decode(kept[path]), path, [alias]));
+    }
+
+    return taken.map(({ page, alias }) => ({ page, alias }));
+}
+
 interface InstallPlan
 {
     writes: { path: string; bytes: Uint8Array; }[];
@@ -485,10 +583,11 @@ function planInstall(root: string, context: Context, adventure: AdventureFiles, 
     const world = campaignWorld(root, context);
     const folder = adventureFolderName(adventure.manifest.title);
     const plan: InstallPlan = { writes: [], paths: [], problems: [], shadows: [], covers: [] };
-    const ownNames = new Map<string, string>();
     const houseTitles = new Set(readRuleBook(join(root, houseRulesFolderName), houseRules).map((section) => comparableText(section.path.at(-1) ?? "")));
     const system = campaignSystem(root, context);
     const systemTitles = new Map((system === undefined ? [] : systemRuleBook(system)).map((section) => [comparableText(section.path.at(-1) ?? ""), section.path.at(-1) ?? ""]));
+
+    plan.problems.push(...ownNamesShared(adventure.files));
 
     for (const [path, original] of Object.entries(adventure.files)) {
         const target = adventureTarget(path, folder);
@@ -500,18 +599,13 @@ function planInstall(root: string, context: Context, adventure: AdventureFiles, 
             const name = basename(path, ".md").normalize("NFC");
 
             for (const named of [name, ...textsIn(fieldsOf(path, original).aliases)]) {
-                const key = comparableText(named);
                 const taken = namedPage(world, named);
 
-                if (ownNames.has(key)) {
-                    plan.problems.push(`${named} names two of its pages, ${ownNames.get(key) ?? ""} and ${path}`);
-                } else if (taken !== undefined && taken.system === undefined && !(same && taken.path === target)) {
+                if (taken !== undefined && taken.system === undefined && !(same && taken.path === target)) {
                     plan.problems.push(`${named} is already a page of the campaign, ${taken.path}`);
                 } else if (taken?.system !== undefined) {
                     plan.shadows.push(named);
                 }
-
-                ownNames.set(key, path);
             }
         } else if (path.startsWith("rules/")) {
             for (const section of ruleSections(new TextDecoder().decode(original), path, "adventure").filter((one) => one.level > 0)) {
@@ -593,6 +687,9 @@ function describe(root: string, context: Context, adventure: AdventureFiles, shi
     };
 }
 
+// Where the files of an export come from when no save is their start.
+const asItIs = "the world as it is, before play";
+
 /** The game's files as the adventure was at its start (ADV-7), with the save they come from; it throws when the game went on with none of its start. */
 function startingFiles(root: string, context: Context): { held: Record<string, Uint8Array>; from: string; }
 {
@@ -624,7 +721,7 @@ function startingFiles(root: string, context: Context): { held: Record<string, U
         held["log.jsonl"] = log;
     }
 
-    return { held, from: "the world as it is, before play" };
+    return { held, from: asItIs };
 }
 
 /** A page's text with every date of its frontmatter moved forward by `shift` days (ADV-4); the text below it stays. */
@@ -695,12 +792,14 @@ function isPlaced(world: ReturnType<typeof campaignWorld>, page: Page): boolean
     return locate(world, page).chain.length > 0;
 }
 
-/** The install that stopped halfway, with its title, the days it moves dates by and where it came from (ADV-5); undefined when none did. */
-function installMark(root: string): { title: string; shift: number; from: string; } | undefined
+/** The install that stopped halfway, with its title, the days it moves dates by, where it came from (ADV-5) and the kinds of square it brings (GRD-7); undefined when none did. */
+function installMark(root: string): { title: string; shift: number; from: string; kinds: Record<string, string>; } | undefined
 {
     const text = files().text(join(root, installMarkName));
-    const read = text === undefined ? undefined : (parse(text) as { title?: unknown; shift?: unknown; from?: unknown; } | null);
-    return read === undefined || read === null || typeof read.title !== "string" ? undefined : { title: read.title, shift: Number(read.shift ?? 0), from: String(read.from ?? read.title) };
+    const read = text === undefined ? undefined : (parse(text) as { title?: unknown; shift?: unknown; from?: unknown; kinds?: unknown; } | null);
+    return read === undefined || read === null || typeof read.title !== "string"
+        ? undefined
+        : { title: read.title, shift: Number(read.shift ?? 0), from: String(read.from ?? read.title), kinds: layerPrints(read.kinds) };
 }
 
 /** A page's name and its aliases, as its file in the campaign has them now. */

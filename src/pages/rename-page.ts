@@ -156,3 +156,12 @@ function withOldName(text: string, path: string, from: string, to: string): stri
         : { set: { aliases: listed ? kept : [...kept, from] } };
     return joinPageFile({ ...file, frontmatter: changeFields(file.frontmatter, change, path) });
 }
+
+/** A page's text without these names among its aliases, as names are compared. */
+export function withoutAliases(text: string, path: string, names: string[]): string
+{
+    const file = splitPageFile(text);
+    const out = new Set(names.map(comparableText));
+    const kept = textsIn(readFields(file.frontmatter, path).aliases).filter((alias) => !out.has(comparableText(alias.trim())));
+    return joinPageFile({ ...file, frontmatter: changeFields(file.frontmatter, kept.length === 0 ? { unset: ["aliases"] } : { set: { aliases: kept } }, path) });
+}

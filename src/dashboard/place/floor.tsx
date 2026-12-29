@@ -6,18 +6,20 @@ import { t } from "../text.ts";
 import { Drawn } from "./drawn.tsx";
 import { featureName } from "./key.tsx";
 import type { LaidPlace } from "./laying.ts";
-import { footprintTiles, groundBeside, groundKinds, groundRun, isBetween, isSolid, kindAt, type Piece, piecesOf, reachEdge, type Square, squareName, standsAs, type Tile } from "./map.ts";
-import { Corner, Ground, Patterns, size } from "./paper.tsx";
+import { footprintTiles, groundAt, groundBeside, groundRun, isBetween, isSolid, kindAt, type Piece, piecesOf, reachEdge, type Square, squareName, standsAs, type Tile } from "./map.ts";
+import { Corner, Ground, OpenGround, Patterns, size } from "./paper.tsx";
 import { LampLight } from "./things.tsx";
 
 interface Laid
 {
     map: ShownGrid;
     laid: LaidPlace;
+    /** Tells this map's clips and mask from those of another on the same page, as the places of an adventure one after the other. */
+    id: string;
 }
 
 /** The paper's patterns, glows, masks and clips, one clip a token. */
-export function PaperDefs({ map, laid: { X, Y, width, height, floor, fades, standing, middle } }: Laid)
+export function PaperDefs({ map, id, laid: { X, Y, width, height, floor, fades, standing, middle } }: Laid)
 {
     return (
         <defs>
@@ -28,7 +30,7 @@ export function PaperDefs({ map, laid: { X, Y, width, height, floor, fades, stan
                 <stop class="lm-hostile-stop" offset="0.75" stop-opacity="0.3" />
                 <stop class="lm-hostile-stop" offset="1" stop-opacity="0" />
             </radialGradient>
-            <clipPath id="lm-open">
+            <clipPath id={`lm-open-${id}`}>
                 <path d={floor} clip-rule="evenodd" />
             </clipPath>
             {/* An area's dots, four to a square's side; the key's swatch of an area reads them too. */}
@@ -37,12 +39,12 @@ export function PaperDefs({ map, laid: { X, Y, width, height, floor, fades, stan
             </pattern>
             {fades && (
                 // An open map has no outline: its ground fades into the paper at its edges, as the world goes on.
-                <mask id="lm-fade" maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
+                <mask id={`lm-fade-${id}`} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
                     <rect x={X(0) + size * 0.35} y={Y(0) + size * 0.35} width={map.columns * size - size * 0.7} height={map.rows * size - size * 0.7} fill="#fff" filter="url(#lm-soft)" />
                 </mask>
             )}
             {standing.map((one, index) => (
-                <clipPath key={index} id={`lm-token-${index}`}>
+                <clipPath key={index} id={`lm-token-${id}-${index}`}>
                     <circle cx={middle(one)[0]} cy={middle(one)[1]} r={size * (one.side ?? 1) * 0.43} />
                 </clipPath>
             ))}
@@ -51,7 +53,7 @@ export function PaperDefs({ map, laid: { X, Y, width, height, floor, fades, stan
 }
 
 /** The walls and the rock, hatched only next to the rooms: farther they are left as paper. */
-export function Walls({ map, laid: { X, Y, squares } }: Laid)
+export function Walls({ map, laid: { X, Y, squares } }: Omit<Laid, "id">)
 {
     const nearRoom = (square: Square): boolean => [-1, 0, 1].some((dc) => [-1, 0, 1].some((dr) => !isSolid(map, { column: square.column + dc, row: square.row + dr })));
     return (
@@ -66,23 +68,25 @@ export function Walls({ map, laid: { X, Y, squares } }: Laid)
     );
 }
 
-/** The floor: its grounds, its grid, the things on it and the shade along the walls. */
-export function Floor({ map, laid: { X, Y, open, floor, outline, featureAt, things, under, kerb } }: Laid)
+/** The floor: its grounds and their edges, its grid, the things on it and the shade along the walls. */
+export function Floor({ map, id, laid: { X, Y, open, floor, outline, featureAt, things, under, kerb, floorEdge } }: Laid)
 {
     return (
         <>
             <path class="lm-floor-fill" d={floor} fill-rule="evenodd" />
-            <g class="lm-ground" clip-path="url(#lm-open)">
-                {open.filter((square) => groundKinds.includes(kindAt(map, square))).map((square) => (
-                    <Ground key={squareName(square)} kind={kindAt(map, square)} x={X(square.column)} y={Y(square.row)} side={size} seed={square} run={groundRun(map, square)} />
+            <g class="lm-ground" clip-path={`url(#lm-open-${id})`}>
+                {map.openGround !== undefined && <OpenGround look={map.openGround} d={openGroundPath(map, under, open, X, Y)} />}
+                {open.filter((square) => (groundAt(map, square) ?? "floor") !== "floor").map((square) => (
+                    <Ground key={squareName(square)} kind={groundAt(map, square) ?? ""} x={X(square.column)} y={Y(square.row)} side={size} seed={square} run={groundRun(map, square)} />
                 ))}
                 {open.filter((square) => (under.get(squareName(square)) ?? "floor") !== "floor").map((square) => (
                     <Ground key={`u${squareName(square)}`} kind={under.get(squareName(square)) ?? ""} x={X(square.column)} y={Y(square.row)} side={size} seed={square} />
                 ))}
                 {open.filter((square) => isBetween(map, square)).map((square) => <HalfGrounds key={`h${squareName(square)}`} map={map} under={under} square={square} x={X(square.column)} y={Y(square.row)} />)}
+                {floorEdge !== "" && <path class="lm-floor-edge" d={floorEdge} />}
                 {kerb !== "" && <path class="lm-kerb" d={kerb} />}
             </g>
-            <path class="lm-grid" d={open.map((square) => `M${X(square.column)} ${Y(square.row)}h${size}v${size}h${-size}z`).join("")} clip-path="url(#lm-open)" />
+            <path class="lm-grid" d={open.map((square) => `M${X(square.column)} ${Y(square.row)}h${size}v${size}h${-size}z`).join("")} clip-path={`url(#lm-open-${id})`} />
             {open.filter((square) => featureAt(square)?.difficult).map((square) => <Corner key={squareName(square)} x={X(square.column)} y={Y(square.row)} side={size} />)}
             {open.filter((square) => kindAt(map, square) === "lamp").map((square) => <LampLight key={squareName(square)} x={X(square.column)} y={Y(square.row)} />)}
             {things.map((feature) =>
@@ -106,17 +110,17 @@ export function Floor({ map, laid: { X, Y, open, floor, outline, featureAt, thin
                     </g>
                 ))
             )}
-            <path class="lm-shade" d={outline} clip-path="url(#lm-open)" filter="url(#lm-blur)" />
+            <path class="lm-shade" d={outline} clip-path={`url(#lm-open-${id})`} filter="url(#lm-blur)" />
         </>
     );
 }
 
 /** On the player's turn, the squares of the floor their character can no longer reach veiled, the others left as they are (D-328, D-340). */
-export function Reach({ map, laid: { X, Y, open, reach } }: Laid)
+export function Reach({ map, id, laid: { X, Y, open, reach } }: Laid)
 {
     return (
         <>
-            <g class="lm-out" aria-hidden="true" clip-path="url(#lm-open)">
+            <g class="lm-out" aria-hidden="true" clip-path={`url(#lm-open-${id})`}>
                 {open.filter((square) => !reach.some((near) => near.column === square.column && near.row === square.row)).map((square) => <rect key={squareName(square)} x={X(square.column)} y={Y(square.row)} width={size} height={size} />)}
             </g>
             <path class="lm-reach-edge" d={reachEdge(map, reach, X, Y)} aria-hidden="true" />
@@ -130,8 +134,7 @@ function HalfGrounds({ map, under, square, x, y }: { map: ShownGrid; under: Map<
     const { across, before, after } = groundBeside(map, under, square);
 
     const half = (kind: string, second: boolean) => {
-        const [left, top] = across ? [0, second ? size / 2 : 0] : [second ? size / 2 : 0, 0];
-        const [width, height] = across ? [size, size / 2] : [size / 2, size];
+        const [left, top, width, height] = halfBox(across, second);
         return (
             <svg key={String(second)} x={x + left} y={y + top} width={width} height={height} viewBox={`${left} ${top} ${width} ${height}`}>
                 <Ground kind={kind} x={0} y={0} side={size} seed={square} />
@@ -145,6 +148,23 @@ function HalfGrounds({ map, under, square, x, y }: { map: ShownGrid; under: Map<
             {after !== undefined && half(after, true)}
         </>
     );
+}
+
+/** The half of a square before or after what runs through it, above and below or left and right: its left, its top, its width, its height. */
+function halfBox(across: boolean, second: boolean): [number, number, number, number]
+{
+    return across ? [0, second ? size / 2 : 0, size, size / 2] : [second ? size / 2 : 0, 0, size / 2, size];
+}
+
+/** The squares of the open ground the legend names, those under its things and the halves beside its fences and doors, as a path. */
+function openGroundPath(map: ShownGrid, under: Map<string, string>, open: Square[], X: (column: number) => number, Y: (row: number) => number): string
+{
+    return open.flatMap((square) => {
+        const { across, before, after } = isBetween(map, square) ? groundBeside(map, under, square) : { across: true };
+        const whole = (groundAt(map, square) ?? under.get(squareName(square))) === "ground";
+        const boxes = whole ? [[0, 0, size, size]] : [before, after].flatMap((ground, index) => (ground === "ground" ? [halfBox(across, index === 1)] : []));
+        return boxes.map(([left, top, width, height]) => `M${X(square.column) + left} ${Y(square.row) + top}h${width}v${height}h${-width}z`);
+    }).join("");
 }
 
 /** Which of a few looks a drawing of a piece takes, as a car's paint: the next for the next of a piece, scattered from one piece to another. */

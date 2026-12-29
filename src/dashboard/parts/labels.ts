@@ -1,6 +1,7 @@
 // Labels from the names of the fields, in English (D-273): "hit-dice-d8" reads "hit dice d8", "str-save" "STR save"; names in the campaign's language come later.
 import type { ThrownDie } from "../data.ts";
 import { capitalized, isolated, numberText, pageLocale, systemWord, systemWordAnyCase, t, timeText } from "../text.ts";
+import { valueInWords } from "./value-words.ts";
 
 // The dice the page has a picture of: the d% as 100, the coin as 2.
 const drawnDice = [2, 4, 6, 8, 10, 12, 20, 100];
@@ -75,10 +76,9 @@ export function drawnDiceOf(notation: string): { sides: number[]; count?: number
 export function itemLabel(item: string, fields: ReadonlySet<string> = new Set()): string
 {
     const word = item.trim();
-    const counted = /^(.*\D)\s+(\d+)$/.exec(word);
-    const countedWord = counted === null ? undefined : systemWord("words", counted[1]);
+    const parts = valueInWords(word);
     // A sheet's value as the master wrote it, «Dice set», finds the system's word in any case, «dice set».
-    return systemWord("words", word) ?? systemWord("fields", word) ?? systemWordAnyCase("words", word) ?? (counted === null || countedWord === undefined ? undefined : `${countedWord} ${counted[2]}`)
+    return systemWord("words", word) ?? systemWord("fields", word) ?? systemWordAnyCase("words", word) ?? (parts === undefined ? undefined : shownNumbers(parts))
         ?? (isShortName(word.toLowerCase(), fields) ? word.toUpperCase() : phraseLabel(word));
 }
 
@@ -163,13 +163,16 @@ export function shownText(text: string, kind?: string): string
         return time;
     }
 
-    // A number then a word of the system, as a weapon's 1d6+2 bludgeoning, says the word in the campaign's language (playtest 15).
-    const tail = /^(.*\d)\s+(\D+)$/.exec(text);
-    const tailWord = tail === null ? undefined : systemWord("words", tail[2]);
-    const said = systemWord("words", text) ?? (tail === null || tailWord === undefined ? text : `${tail[1]} ${tailWord}`);
+    // The system's words around its numbers, as a weapon's 1d6+2 bludgeoning, in the campaign's language (playtest 15).
+    return shownNumbers(valueInWords(text) ?? text);
+}
+
+/** The numbers of a text as the language writes them. */
+function shownNumbers(text: string): string
+{
     // A decimal as the engine writes it, at most two digits, with the language's mark and its digits kept: 1.000 written by hand is a thousand, never 1.
     const mark = numberText(1.5).replace(/\d/g, "");
-    return said.replace(/(?<![\w.])(\d+)\.(\d{1,2})(?![\w.])/g, `$1${mark}$2`).replace(/(^|[\s(])-(?=\d)/g, "$1−");
+    return text.replace(/(?<![\w.])(\d+)\.(\d{1,2})(?![\w.])/g, `$1${mark}$2`).replace(/(^|[\s(])-(?=\d)/g, "$1−");
 }
 
 /** Dice as they read: 1d20−1 with a minus sign rather than a hyphen. */

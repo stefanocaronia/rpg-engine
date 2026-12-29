@@ -41,8 +41,9 @@
     }
 
     /* The fog where the map is not known and the halo of its words: of the game's paper of the maps, when it gives one (D-528). The rivers', the trail's and
-       the regions' inks are copied in themes/theme.ts (paperInks), which measures them on a theme's paper: change them there too. */
-    .map-card {
+       the regions' inks are copied in themes/theme.ts (paperInks), which measures them on a theme's paper: change them there too. The adventure's print draws the same maps. */
+    .map-card,
+    .print-book {
         --m-fog: var(--map-fog);
         --m-halo: var(--map-halo);
         --m-river: var(--map-river);

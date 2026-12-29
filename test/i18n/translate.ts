@@ -9,7 +9,7 @@
 //   npm run translate -- --only fr,de
 //   npm run translate -- --only zh --again    translates again the phrases and words that hold a term of the glossary (never the curated Italian)
 //   npm run translate -- --again master,save  only those that hold these terms
-//   npm run translate -- --package ../rpg-engine-5e,../rpg-engine-weather   the words of packages in their own repositories, in place of the engine's systems
+//   npm run translate -- --package ../rpg-engine-5e,../rpg-engine-weather   the words of packages in their own repositories, alone
 // A translation that fails keeps the one the file had; to translate a language anew, delete its file. Not part of the tests: run it after adding or
 // changing phrases, the Italian words of a package or the glossary, then look at what it wrote.
 import { spawn } from "node:child_process";
@@ -81,7 +81,8 @@ if (unknown.length > 0) {
 }
 
 const languages = shippedLanguages.filter((language) => only === undefined || only.includes(language));
-const targets = [await pageTarget(), ...packageTargets()];
+// The page's phrases go with the engine's own systems, never with a package asked by its folder.
+const targets = givenPackages === undefined ? [await pageTarget(), ...packageTargets()] : packageTargets();
 const jobs = targets.flatMap((target) =>
     target.languages.filter((language) => languages.includes(language)).flatMap((language) => {
         const own = target.read(language);
@@ -91,7 +92,6 @@ const jobs = targets.flatMap((target) =>
 );
 
 console.log(`${targets.map((target) => `${target.name}: ${target.entries.length}`).join("; ")}; ${jobs.length} requests for ${languages.join(", ")}`);
-const done = new Map<string, Record<string, string>>();
 await inTurn(jobs, async ({ target, language, batch }) => {
     const answer = await translated(target, language, batch);
     const kept = Object.fromEntries(batch.flatMap((entry) => {
@@ -99,16 +99,19 @@ await inTurn(jobs, async ({ target, language, batch }) => {
         return typeof own === "string" && own.trim() !== "" && phraseNames(own).join() === phraseNames(entry.english).join() ? [[entry.id, own]] : [];
     }));
     const key = `${target.name} ${language}`;
-    done.set(key, { ...done.get(key), ...kept });
     const unanswered = batch.filter((entry) => typeof answer[entry.id] !== "string").length;
     console.log(`${key}: ${Object.keys(kept).length} of ${batch.length}${unanswered > 0 ? `, ${unanswered} not answered` : ""}`);
+
+    // Written at once, so that a run that stops keeps what was answered; nothing answered makes no file.
+    if (Object.keys(kept).length > 0) {
+        target.write(language, { ...target.read(language), ...kept });
+    }
 });
 
 for (const target of targets) {
     for (const language of target.languages.filter((one) => languages.includes(one))) {
         const before = target.read(language);
-        const own = { ...before, ...done.get(`${target.name} ${language}`) };
-        const written = Object.fromEntries(target.entries.flatMap((entry) => (entry.id in own ? [[entry.id, own[entry.id]]] : [])));
+        const written = Object.fromEntries(target.entries.flatMap((entry) => (entry.id in before ? [[entry.id, before[entry.id]]] : [])));
         const left = target.entries.length - Object.keys(written).length;
         const missing = left > 0 ? `, ${left} still missing: run it again` : "";
 
@@ -123,7 +126,26 @@ for (const target of targets) {
     }
 }
 
-await translateGuides();
+if (givenPackages === undefined) {
+    await translateGuides();
+}
+
+/** Writes a file, waiting a moment and trying again while another program, as an antivirus or an editor, holds it. */
+function writePatiently(path: string, text: string): void
+{
+    for (let tries = 1;; tries += 1) {
+        try {
+            writeFileSync(path, text);
+            return;
+        } catch (error) {
+            if (tries === 5) {
+                throw error;
+            }
+
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, tries * 200);
+        }
+    }
+}
 
 /** The page's phrases (D-394): a JSON file for each shipped language, the phrases in order. */
 async function pageTarget(): Promise<Target>
@@ -138,7 +160,7 @@ async function pageTarget(): Promise<Target>
         read: readPhrases,
         write: (language, translations) => {
             const sorted = Object.entries(translations).sort(([first], [second]) => first.toLowerCase().localeCompare(second.toLowerCase()) || first.localeCompare(second));
-            writeFileSync(phrasesFile(language), `${JSON.stringify(Object.fromEntries(sorted), null, 2)}\n`);
+            writePatiently(phrasesFile(language), `${JSON.stringify(Object.fromEntries(sorted), null, 2)}\n`);
         },
         brief: (language, name) => [
             `Translate the user interface of a web page into ${name} (${language}). The page is the dashboard of a tabletop role-playing game played with an AI`,
@@ -269,7 +291,7 @@ function wordsTarget(folder: string, kind: WordsKind): Target
             const head = `# The words of the ${name} ${kind.kind} in ${label}, as the dashboard shows them: translated by npm run translate (test/i18n/translate.ts) from the\n`
                 + "# words of words/it.yaml; with the terms of the game's official translation in this language, where one is.\n";
             // A file there already changes only where its words do: its comments and its order stay.
-            writeFileSync(file(language), existsSync(file(language)) ? changedWords(readFileSync(file(language), "utf8"), read(language), translations) : head + stringify(wordsOf(translations, kind), { lineWidth: 0 }));
+            writePatiently(file(language), existsSync(file(language)) ? changedWords(readFileSync(file(language), "utf8"), read(language), translations) : head + stringify(wordsOf(translations, kind), { lineWidth: 0 }));
         },
         brief: kind.brief,
         context: (language, batch) => {
@@ -419,7 +441,7 @@ async function translateGuides(): Promise<void>
 
         // A guide that would come out the same is left as it is.
         if (written !== own) {
-            writeFileSync(join(guideFolder, `${language}.md`), written);
+            writePatiently(join(guideFolder, `${language}.md`), written);
             const done = wholes.length + changed.length === 0 ? "its marks written paragraph by paragraph" : `${wholes.length} of ${parts.length} parts and ${changed.length} paragraphs translated`;
             console.log(`guide ${language}: ${done}`);
         }

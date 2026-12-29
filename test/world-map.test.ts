@@ -473,6 +473,32 @@ describe("a town on the map (CIT-7)", () => {
     });
 });
 
+describe("how wide a name of any script is (T-353)", () => {
+    const boxWidth = (text: string): number => placedBox({ text, x: 0, y: 0, anchor: "start", hidden: false }, 13.5).width - 6;
+
+    it("counts an ideograph and a kana whole, a mark on its letter as nothing, a joined Arabic letter less than a Latin one, whose names stay as wide as ever", () => {
+        expect(boxWidth("Locanda del Guado")).toBeCloseTo(17 * 13.5 * 0.56);
+        expect(boxWidth("Wiśniowy Młyn")).toBeCloseTo(boxWidth("Wiśniowy Młyn".normalize("NFD")));
+        // Measured in Chrome: thirteen characters as wide as the letters are tall, 13.5 pixels each.
+        expect(boxWidth("妖精の森にあるささやきの塔")).toBeGreaterThanOrEqual(13 * 13.5);
+        expect(boxWidth("요정의 숲속 탑")).toBeGreaterThanOrEqual(75);
+        expect(boxWidth("قَلْعَةُ القِمَّة")).toBeCloseTo(boxWidth("قلعة القمة"));
+        // 121 pixels in Chrome, where a Latin name of as many letters takes 190.
+        expect(boxWidth("برج الهمسات في غابة الجنيات")).toBeGreaterThanOrEqual(121);
+        expect(boxWidth("برج الهمسات في غابة الجنيات")).toBeLessThan(175);
+    });
+
+    it("keeps a long Japanese name off the compass, and shows a long Arabic one that fits (the print's small map)", () => {
+        const compass = { x: 0, y: 0, width: 80, height: 86 };
+        const mark = { x: 252, y: 56, r: 12, size: 13.5, weight: 1 };
+        const markBox = { x: 240, y: 44, width: 24, height: 24 };
+        const [tower] = placeLabels([{ ...mark, text: "妖精の森にあるささやきの塔" }], [markBox], [compass], 350, 290);
+        expect(tower.anchor).toBe("middle");
+        const [arabic] = placeLabels([{ ...mark, text: "برج الهمسات في غابة الجنيات" }], [markBox], [compass], 350, 290);
+        expect(arabic.hidden).toBe(false);
+    });
+});
+
 describe("the names on a crowded map (T-353)", () => {
     it("drops a way's name that would cover a place's name, keeps one that leaves it free, and measures a placed name as placeLabels does", () => {
         const run = [{ x: 0, y: 100 }, { x: 300, y: 100 }];
@@ -500,6 +526,29 @@ describe("the names on a crowded map (T-353)", () => {
         expect(placeLabels([wish], [], [], 400, 300)[0]).toMatchObject({ anchor: "start" });
         expect(placeAreaLabels([{ points: [{ x: 200, y: 100 }, { x: 200, y: 200 }], width: 80, height: 20 }], [], [], 400, 300, [[{ x: 0, y: 95 }, { x: 400, y: 95 }]])).toEqual([{ x: 200, y: 200 }]);
         expect(coveredMarks([{ x: 0, y: 0, r: 10, weight: 1 }, { x: 4, y: 0, r: 10, weight: 5 }, { x: 40, y: 0, r: 10, weight: 1 }])).toEqual([true, false, false]);
+    });
+
+    it("on paper gives a name with no other room that of the tools, which are not there", () => {
+        const forest: WorldMap = { ...map, roads: [], party: undefined, places: [{ name: "妖精の森にあるささやきの塔", kind: "tower", x: 0, y: 0, within: [] }] };
+
+        const names = (printed: boolean): unknown[] => {
+            const drawing = Drawing({
+                map: forest,
+                layout: mapLayout(forest),
+                ways: [],
+                trails: [],
+                lifted: { circles: [], lines: [] },
+                passages: [],
+                view: { x: -1.3, y: -1.5, s: 60 },
+                size: { width: 350, height: 290 },
+                narrow: true,
+                printed,
+            });
+            return nodesOf(drawing).filter((node) => node.type === "text" && String(node.props.children).startsWith("妖精")).map((node) => node.props["text-anchor"]);
+        };
+
+        expect(names(false)).toEqual([]);
+        expect(names(true)).toEqual(["middle"]);
     });
 
     it("reserves the party's token for the names even when its place is no point of the map", () => {

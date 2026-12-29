@@ -8,13 +8,15 @@ import { files } from "../../core/store.ts";
 import { comparableText } from "../../core/text.ts";
 import { dropConsent, installedExtensions, shortName } from "../../extensions/index.ts";
 import { isPackageName } from "../../packages/index.ts";
+import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
 import { listedExtensions } from "../shared/packages/extensions.ts";
 import { findUnpacked, unpackedName, unpackedTitle } from "../shared/packages/unpacked.ts";
+import { drawnKinds, gameKinds } from "../shared/places/index.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { avatarUninstalled } from "./avatar.ts";
 import { installedExtensionFolder, languagesHere, systemsHere } from "./here.ts";
 import { dataLanguageUninstalled } from "./language.ts";
-import type { PackageResult } from "./result.ts";
+import type { NeutralKind, PackageResult } from "./result.ts";
 import { themeUninstalled } from "./theme.ts";
 
 /** Takes an extension out of the campaign; it stays on this computer, for other campaigns. */
@@ -29,9 +31,10 @@ export function removed(root: string, context: Context, name: string): PackageRe
     }
 
     const rest = Object.fromEntries(Object.entries(listed).filter(([candidate]) => candidate !== found));
+    const before = kindsPlayed(root, context);
     changeExtensions(root, rest);
     appendLogEntry(root, newDatedLogEntry(root, context, "package-removed", "public", { package: found }));
-    return { kind: "removed", name: shortName(found) };
+    return { kind: "removed", name: shortName(found), neutral: neutralKinds(root, context, before) };
 }
 
 /**
@@ -103,6 +106,7 @@ export async function uninstalled(campaign: string | undefined, context: Context
         throw new Error("Packages are uninstalled only by the game's server or the command line, which reach npm.");
     }
 
+    const before = kindsPlayed(root, context);
     const folder = installedExtensionFolder(context, found.package);
     const why = await packages.uninstall(found.package);
 
@@ -124,5 +128,19 @@ export async function uninstalled(campaign: string | undefined, context: Context
     }
 
     appendLogEntry(root, newDatedLogEntry(root, context, "package-uninstalled", "public", { package: found.package }));
-    return { kind: "uninstalled", name: shortName(found.package), wasUsed, extension: other === undefined };
+    return { kind: "uninstalled", name: shortName(found.package), wasUsed, extension: other === undefined, neutral: neutralKinds(root, context, before) };
+}
+
+/** The kinds of square the campaign's game adds, with its extensions' (GRD-7). */
+function kindsPlayed(root: string, context: Context): string[]
+{
+    return Object.keys(gameKinds(campaignSystem(root, context)));
+}
+
+/** The kinds of `before` the game has no more and maps of the campaign draw, which the page draws neutral from now on (GRD-7). */
+function neutralKinds(root: string, context: Context, before: string[]): NeutralKind[]
+{
+    const after = kindsPlayed(root, context);
+    const drawn = drawnKinds(campaignWorld(root, context).pages);
+    return before.filter((kind) => !after.includes(kind) && drawn.has(kind)).map((kind) => ({ kind, places: drawn.get(kind) ?? [] }));
 }

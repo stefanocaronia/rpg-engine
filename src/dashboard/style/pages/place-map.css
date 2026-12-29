@@ -1277,7 +1277,11 @@
     }
 
     /* The ground's look, from the place's kind or its biome (D-325). */
-    /* The ground's look, from the biome or the place's kind. */
+    /* The ground's look, from the biome or the place's kind; open ground the legend names round a floor is grass where no look says otherwise. */
+    .lm-open-ground .lm-floor-fill {
+        fill: url(#lm-grass);
+    }
+
     .lm-look-paving .lm-floor-fill {
         fill: url(#lm-cobbles);
     }
@@ -1396,6 +1400,10 @@
         fill: color-mix(in srgb, var(--l-stone) 60%, var(--l-floor));
     }
 
+    .lm-ground-laid-floor .lm-ground-fill {
+        fill: var(--l-floor);
+    }
+
     .lm-ground-asphalt .lm-ground-fill,
     .lm-ground-crossing .lm-ground-fill {
         fill: var(--l-asphalt);
@@ -1406,6 +1414,14 @@
         stroke: var(--l-ink) !important;
         stroke-width: 0.6 !important;
         opacity: 0.35;
+    }
+
+    .lm-floor-edge {
+        fill: none;
+        stroke: var(--l-ink);
+        stroke-width: 1.4;
+        stroke-linecap: round;
+        filter: url(#lm-ink);
     }
 
     .lm-kerb {
@@ -1535,6 +1551,24 @@
 
     .lm-draw.bodywork {
         fill: var(--l-car);
+    }
+
+    /* A place's plan among its page's words, for whoever writes the adventure: its squares no larger than they need, who is where in a line under the key. */
+    .lm-plan {
+        max-width: calc(var(--plan-squares) * 30px);
+        margin: 4px 0 14px;
+    }
+
+    .lm-plan-key {
+        border: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    .lm-plan p {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: var(--text-secondary);
     }
 
     /* Under a finger who is where is a finger tall, the name that talks taking its whole height. */

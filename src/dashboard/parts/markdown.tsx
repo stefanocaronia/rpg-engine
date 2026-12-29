@@ -19,18 +19,31 @@ export type SecretKnowers = (title: string) => string[] | undefined;
 export type OwnParts = (words: string) => (string | { drawn: ComponentChildren; emphasized?: true; })[];
 
 /**
- * A text; with `lines`, a paragraph keeps its line breaks, as words written line by line in a chat: a page's own are joined, as markdown reads them. With
- * `own`, what the place draws its own way within the lines.
+ * What a place that is no page of the dashboard draws of a text its own way, as a print: a link with its words, the page's map where its block stands, a
+ * secret's box. What it leaves out is drawn as everywhere: a map is not, as the Scene draws it.
  */
-export function Markdown({ text, link, secretKnowers, lines = false, own }: { text: string; link?: LinkTo; secretKnowers?: SecretKnowers | undefined; lines?: boolean; own?: OwnParts | undefined; })
+export interface TextPieces
 {
-    return <div class="markdown">{blocks(text, link, true, secretKnowers, lines, own).map((block, index) => <Fragment key={index}>{block}</Fragment>)}</div>;
+    link?(target: string, words: string): ComponentChildren;
+    map?(): ComponentChildren;
+    secret?(title: string, body: ComponentChildren): ComponentChildren;
+}
+
+/**
+ * A text; with `lines`, a paragraph keeps its line breaks, as words written line by line in a chat: a page's own are joined, as markdown reads them. With
+ * `own`, what the place draws its own way within the lines; with `pieces`, whole parts of the text.
+ */
+export function Markdown(
+    { text, link, secretKnowers, lines = false, own, pieces }: { text: string; link?: LinkTo; secretKnowers?: SecretKnowers | undefined; lines?: boolean; own?: OwnParts | undefined; pieces?: TextPieces | undefined; },
+)
+{
+    return <div class="markdown">{blocks(text, { link, own, pieces }, true, secretKnowers, lines).map((block, index) => <Fragment key={index}>{block}</Fragment>)}</div>;
 }
 
 /** A line of a page that is not a whole text, as a value of its fields: its links and its bold and italics, as the text reads them. */
-export function InlineText({ text, link, own }: { text: string; link?: LinkTo | undefined; own?: OwnParts | undefined; })
+export function InlineText({ text, link, own, pieces }: { text: string; link?: LinkTo | undefined; own?: OwnParts | undefined; pieces?: TextPieces | undefined; })
 {
-    return <>{inline(text, link, own)}</>;
+    return <>{inline(text, { link, own, pieces })}</>;
 }
 
 /** Who found out each secret, from what the view gives of a page: its secrets that only some of the player characters discovered; none when it gives none. */
@@ -78,12 +91,28 @@ const secretStart = /^[ \t]*\[!secret\][-+]?[ \t]*(.*)$/i;
 // A picture embedded in a page, which the text does not show.
 const pictureFile = /\.(?:png|jpe?g|gif|webp|avif|bmp|svg)$/i;
 
-/** The blocks of a text; `outer` for the text itself, where alone a quote may be a secret, as for the engine. */
-function blocks(text: string, link: LinkTo | undefined, outer: boolean, knowers?: SecretKnowers, lines = false, own?: OwnParts): ComponentChildren[]
+// A row of a table, a line between two bars; the row of dashes under its header, which makes a table of them.
+const tableRow = /^\s*\|.*\|\s*$/;
+const tableDivider = /^\s*\|(?:\s*:?-+:?\s*\|)+\s*$/;
+
+/** How a place draws the lines of a text: where its links lead, what it draws its own way within them and of the whole. */
+interface Drawn
 {
+    link?: LinkTo | undefined;
+    own?: OwnParts | undefined;
+    pieces?: TextPieces | undefined;
+}
+
+/** The blocks of a text; `outer` for the text itself, where alone a quote may be a secret, as for the engine. */
+function blocks(text: string, as: Drawn, outer: boolean, knowers?: SecretKnowers, lines = false): ComponentChildren[]
+{
+    const all = text.split("\n");
     const shown: ComponentChildren[] = [];
     let paragraph: string[] = [];
+    // A list, with its first number when its items are numbered; a table's rows as written.
     let list: string[] = [];
+    let first: number | undefined;
+    let table: string[] = [];
     let quote: string[] = [];
     // A fenced block, its language and lines until it closes. A heading waits for what it heads: one with nothing under it is left out.
     let fence: { language: string; lines: string[]; } | undefined;
@@ -96,32 +125,40 @@ function blocks(text: string, link: LinkTo | undefined, outer: boolean, knowers?
 
     const close = (): void => {
         if (paragraph.length > 0) {
-            show(<p dir="auto" class={lines ? "md-lines" : undefined}>{inline(paragraph.map((line) => line.trim()).join(lines ? "\n" : " "), link, own)}</p>);
+            show(<p dir="auto" class={lines ? "md-lines" : undefined}>{inline(paragraph.map((line) => line.trim()).join(lines ? "\n" : " "), as)}</p>);
         }
 
         if (list.length > 0) {
-            show(<ul>{list.map((item, index) => <li key={index} dir="auto">{inline(item, link, own)}</li>)}</ul>);
+            const items = list.map((item, index) => <ListItem key={index} text={item} as={as} />);
+            show(first === undefined ? <ul>{items}</ul> : <ol start={first}>{items}</ol>);
+        }
+
+        if (table.length > 0) {
+            show(<Table rows={table} as={as} />);
         }
 
         if (quote.length > 0) {
-            show(<Quote lines={quote} link={link} outer={outer} knowers={knowers} kept={lines} own={own} />);
+            show(<Quote lines={quote} as={as} outer={outer} knowers={knowers} kept={lines} />);
         }
 
         paragraph = [];
         list = [];
+        table = [];
         quote = [];
     };
 
-    for (const line of text.split("\n")) {
+    for (const [index, line] of all.entries()) {
         if (fence !== undefined) {
             if (!fenceEnd.test(line)) {
                 fence.lines.push(line);
                 continue;
             }
 
-            // A place's map is drawn by the Scene, not read as text.
-            if (fence.language !== "map") {
-                show(<pre class="md-pre">{fence.lines.join("\n")}</pre>);
+            // A place's map is drawn, by the Scene or where the place says, never read as text.
+            const block = fence.language !== "map" ? <pre class="md-pre">{fence.lines.join("\n")}</pre> : as.pieces?.map?.();
+
+            if (block !== undefined && block !== null) {
+                show(block);
             }
 
             fence = undefined;
@@ -137,30 +174,42 @@ function blocks(text: string, link: LinkTo | undefined, outer: boolean, knowers?
         }
 
         const title = /^(#{1,6})\s+(.*)$/.exec(line);
-        const item = /^\s*[-*]\s+(.*)$/.exec(line);
+        // In a chat the numbers are the words': choices the player answers by number. Within a paragraph, only a 1 starts a list: 30. is a line of prose.
+        const counted = lines ? null : /^\s*(\d{1,3})[.)]\s+(.*)$/.exec(line);
+        const count = paragraph.length > 0 && Number(counted?.[1]) !== 1 ? null : counted;
+        const item = count?.[2] ?? /^\s*[-*]\s+(.*)$/.exec(line)?.[1];
         const quoted = quoteLine.exec(line);
 
         if (quoted !== null) {
-            if (quote.length === 0) {
+            // A secret's mark starts another block, under a quote's words or another secret, as for the engine.
+            if (quote.length === 0 || (outer && secretStart.test(quoted[1]))) {
                 close();
             }
 
             quote.push(quoted[1]);
         } else if (line.trim() === "") {
             close();
+        } else if (tableRow.test(line) && (table.length > 0 || tableDivider.test(all[index + 1] ?? ""))) {
+            if (table.length === 0) {
+                close();
+            }
+
+            table.push(line);
         } else if (title !== null) {
             close();
             // A page's own headings sit below the sheet's: the first level is a box's, and its sections come after.
             const level = Math.max(2, title[1].length);
-            headings = [...headings.filter((one) => one.level < level), { level, shown: level === 2 ? <h4 dir="auto">{inline(title[2], link, own)}</h4> : <h5 dir="auto">{inline(title[2], link, own)}</h5> }];
-        } else if (item !== null) {
-            if (paragraph.length > 0 || quote.length > 0) {
+            headings = [...headings.filter((one) => one.level < level), { level, shown: level === 2 ? <h4 dir="auto">{inline(title[2], as)}</h4> : <h5 dir="auto">{inline(title[2], as)}</h5> }];
+        } else if (item !== undefined) {
+            if (paragraph.length > 0 || quote.length > 0 || table.length > 0 || (list.length > 0 && (first !== undefined) !== (count !== null))) {
                 close();
             }
 
-            list.push(item[1]);
+            first = list.length > 0 ? first : count === null ? undefined : Number(count[1]);
+            list.push(item);
         } else {
-            if (list.length > 0 || quote.length > 0) {
+            // A line that opens in bold after one ended as a sentence is a paragraph of its own, as a creature's actions written one a line; a chat keeps its lines.
+            if (list.length > 0 || quote.length > 0 || table.length > 0 || (!lines && /^\s*\*\*/.test(line) && /[.!?:;]["»”)*]*\s*$/.test(paragraph.at(-1) ?? ""))) {
                 close();
             }
 
@@ -182,20 +231,57 @@ function blocks(text: string, link: LinkTo | undefined, outer: boolean, knowers?
  * A quote; at the text's own level, a secret the character discovered, written as a callout: a note of its own with its title, and who found it out, by name,
  * when not all the player characters did (D-480 (7)).
  */
-function Quote({ lines, link, outer, knowers, kept, own }: { lines: string[]; link: LinkTo | undefined; outer: boolean; knowers: SecretKnowers | undefined; kept: boolean; own: OwnParts | undefined; })
+function Quote({ lines, as, outer, knowers, kept }: { lines: string[]; as: Drawn; outer: boolean; knowers: SecretKnowers | undefined; kept: boolean; })
 {
     const secret = outer ? secretStart.exec(lines[0]) : null;
 
     if (secret === null) {
-        return <blockquote>{blocks(lines.join("\n"), link, false, undefined, kept, own)}</blockquote>;
+        return <blockquote>{blocks(lines.join("\n"), as, false, undefined, kept)}</blockquote>;
     }
 
     const title = secret[1].trim();
+    const body = blocks(lines.slice(1).join("\n"), as, false).map((block, index) => <Fragment key={index}>{block}</Fragment>);
+
+    if (as.pieces?.secret !== undefined) {
+        return <>{as.pieces.secret(title, body)}</>;
+    }
+
     return (
         <aside class="md-secret">
             <p class="eyebrow" dir="auto">{[foundOut(knowers?.(title) ?? []), title].filter((part) => part !== "").join(" · ")}</p>
-            {blocks(lines.slice(1).join("\n"), link, false, undefined, false, own)}
+            {body}
         </aside>
+    );
+}
+
+/** An item of a list; one written as a task, [ ] or [x], with its box. */
+function ListItem({ text, as }: { text: string; as: Drawn; })
+{
+    const task = /^\[([ xX])\]\s+(.*)$/.exec(text);
+    return task === null ? <li dir="auto">{inline(text, as)}</li> : (
+        <li dir="auto" class="md-task">
+            <span class={task[1] === " " ? "md-box" : "md-box done"} role="img" aria-label={task[1] === " " ? t("To do") : t("Done")} />
+            {inline(task[2], as)}
+        </li>
+    );
+}
+
+/** A table: its header, the row of dashes, its rows. */
+function Table({ rows, as }: { rows: string[]; as: Drawn; })
+{
+    // A bar within a link's own words, [[Page|words]], is no side of a cell.
+    const [header, , ...body] = rows.map((row) => row.trim().slice(1, -1).split(/(?<!\\)\|(?![^[\]]*\]\])/).map((cell) => cell.trim().replaceAll("\\|", "|")));
+    return (
+        <div class="md-table">
+            <table>
+                <thead>
+                    <tr>{header.map((cell, index) => <th key={index} dir="auto">{inline(cell, as)}</th>)}</tr>
+                </thead>
+                <tbody>
+                    {body.map((row, index) => <tr key={index}>{row.map((cell, at) => <td key={at} dir="auto">{inline(cell, as)}</td>)}</tr>)}
+                </tbody>
+            </table>
+        </div>
     );
 }
 
@@ -226,7 +312,7 @@ function foundOut(who: string[]): string
  * Links, and pages embedded, as their words; a link where the page says where it leads and its words do not hide whom: none, or the page's own name. A picture
  * embedded is left out. Then bold and italics, and within them what the place draws its own way.
  */
-function inline(text: string, link: LinkTo | undefined, own?: OwnParts): ComponentChildren[]
+function inline(text: string, { link, own, pieces }: Drawn): ComponentChildren[]
 {
     // The links are read within the bold and italics, as drawn pieces of their own, so that emphasis around or across a link holds.
     const withLinks: OwnParts = (words) =>
@@ -245,6 +331,11 @@ function inline(text: string, link: LinkTo | undefined, own?: OwnParts): Compone
 
             const name = linkedName(target);
             const shown = said?.trim() || targetWords(target);
+
+            if (pieces?.link !== undefined) {
+                return [{ drawn: pieces.link(target, shown), emphasized: true }];
+            }
+
             const plain = said === undefined || foldedText(said.trim()) === foldedText(name);
             const address = name === "" || !plain ? undefined : link?.(name);
             return address === undefined ? own?.(shown) ?? [shown] : [{ drawn: <a class="md-link" href={address}>{shown}</a>, emphasized: true }];

@@ -144,12 +144,25 @@ describe("the kinds of square in play (GRD-2, GRD-7, CAM-2, CAM-3)", () => {
 
     afterEach(() => removeFolder(folder));
 
+    it("says which kinds of a package taken out the maps still draw, with their places (GRD-7)", async () => {
+        extension("props", "  gallows: {like: pillar}\n  well-sweep: {like: well}\n");
+        await ok("write", "Piazza", "--type", "place", "--text", square);
+        const output = await ok("package", "remove", "props");
+        expect(output).toContain("neutral from now on: gallows (Piazza). Give each another kind");
+        expect(output).not.toContain("well-sweep");
+    });
+
+    it("says which lines of the legend give no kind, whose flags would be read as part of the name (GRD-2)", async () => {
+        const output = await ok("write", "Grotta", "--type", "place", "--text", "```map\n~.r\n\n~ deep water, difficult\nr slippery rocks\n```");
+        expect(output).toContain("The map draws ~ deep water, difficult, r slippery rocks neutral: write each with one of its kinds after its name and a colon, in English:");
+    });
+
     it("draws a kind no layer gives neutral, and says so with the game's kinds before the engine's (GRD-2)", async () => {
-        expect(await ok("write", "Piazza", "--type", "place", "--text", square)).toContain(`The map draws F gallows neutral: write each with one of its kinds instead, in English: ${squareKinds.join(", ")}.`);
+        expect(await ok("write", "Piazza", "--type", "place", "--text", square)).toContain(`The map draws F gallows neutral: write each with one of its kinds after its name and a colon, in English: ${squareKinds.join(", ")}.`);
         extension("props", "  gallows: {like: pillar}\n  well-sweep: {like: well}\n");
         expect(await ok("write", "Piazza", "--text", `${square}\n`)).not.toContain("neutral");
         const unknown = await ok("write", "Piazza", "--text", square.replace("table", "siege-engine"));
-        expect(unknown).toContain(`The map draws t siege-engine neutral: write each with one of its kinds instead, in English: gallows, well-sweep, ${squareKinds.join(", ")}.`);
+        expect(unknown).toContain(`The map draws t siege-engine neutral: write each with one of its kinds after its name and a colon, in English: gallows, well-sweep, ${squareKinds.join(", ")}.`);
         // Taken away, its kind is one the map does not know again.
         writeFileSync(join(folder, "campaign.yaml"), readFileSync(join(folder, "campaign.yaml"), "utf8").replace(/extensions:\n.*\n/, ""));
         expect(await ok("write", "Piazza", "--text", square)).toContain("The map draws F gallows neutral");

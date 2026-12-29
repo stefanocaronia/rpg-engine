@@ -34,7 +34,7 @@ import { textList, textsOf } from "./shared/inputs.ts";
 import { afterMoves, pagesPlan } from "./shared/moves.ts";
 import { skippedPagesNote } from "./shared/notes.ts";
 import { copyName, readOpenScene } from "./shared/scene/scene.ts";
-import { heldStack, logStackSteps, stackEdits, type StackMove, stackMoveSteps, type StackStep, stackStepText, unequipKinds } from "./shared/sheet/stacks.ts";
+import { heldStack, logStackSteps, stackEdits, type StackMove, stackMoveSteps, stacksNotEquippedNotes, type StackStep, stackStepText, unequipKinds } from "./shared/sheet/stacks.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 
 /** What one side of a trade hands over: money, pieces of stacks, and items with a story of their own (STK-7). */
@@ -115,7 +115,7 @@ export const trade = defineCommand({
             got: entriesOf(gets, coins),
             stacks: steps.length === 0 ? [] : [`${steps.map(stackStepText).join("; ")}.`],
             purses: payment.map((step) => purseText(step, coins)),
-            moved: [...done.notes, ...unequipped],
+            moved: [...done.notes, ...unequipped, ...stacksNotEquippedNotes(done.world, steps)],
             problems: world.problems,
         };
     },

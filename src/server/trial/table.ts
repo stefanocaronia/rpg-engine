@@ -3,7 +3,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { readLog } from "../../core/log.ts";
 import { FileStore, withFiles } from "../../core/store.ts";
-import type { MasterTurn, TrialSide, TrialTable } from "../../trial/index.ts";
+import type { Choose, MasterTurn, TrialSide, TrialTable, TurnSoFar } from "../../trial/index.ts";
 
 /** What following the table takes: how often it looks, how long a master's turn and the models' list may take, whether the trial is to stop, the party. */
 export interface TableWays
@@ -29,7 +29,7 @@ interface Shown
 {
     hosts?: { id: string; found?: boolean; models?: unknown[]; }[];
     chat?: { state: "idle" | "turn" | "ended"; why?: string; tool?: string; action?: string; };
-    messages?: { id: number; from: string; text: string; }[];
+    messages?: { id: number; from: string; text: string; work?: true; }[];
 }
 
 interface Asked
@@ -105,7 +105,7 @@ export function trialTable(url: string, copy: string, master: TrialSide, ways: T
     };
 
     // The master's turn followed until it ends: its questions answered, its tools noted; stopped where the trial is, or where it lasts too long.
-    async function followed(before: number, choose: (question: string, labels: string[]) => Promise<number>): Promise<MasterTurn>
+    async function followed(before: number, choose: Choose): Promise<MasterTurn>
     {
         const tools: string[] = [];
         const asked: { question: string; chose: string; }[] = [];
@@ -132,7 +132,7 @@ export function trialTable(url: string, copy: string, master: TrialSide, ways: T
             }
 
             if (chat.state !== "turn") {
-                return late ? { failed: `the master's turn took more than ${ways.masterWait / 60_000} minutes, and was stopped` } : turnOf(now, before, tools, asked);
+                return late ? { failed: `the master's turn took more than ${ways.masterWait / 60_000} minutes, and was stopped` } : { ...readSince(now, before, asked), tools };
             }
 
             if (stopping !== undefined && Date.now() - stopping > stopWait) {
@@ -151,7 +151,8 @@ export function trialTable(url: string, copy: string, master: TrialSide, ways: T
             if (question !== undefined && question !== null && (question.labels ?? []).length > 0 && !answered.has(question.id)) {
                 const labels = question.labels ?? [];
                 const words = question.question ?? question.title ?? "";
-                const index = await choose(words, labels);
+                // The chat again, now that the question shows: the words that lead to it came just before.
+                const index = await choose(words, labels, readSince(await shown(), before, asked));
                 answered.add(question.id);
                 await call("/api/answer", { asked: question.id, choice: index });
                 asked.push({ question: words, chose: labels[index] ?? "" });
@@ -160,11 +161,12 @@ export function trialTable(url: string, copy: string, master: TrialSide, ways: T
     }
 }
 
-// What the turn wrote after the message `before`: the master's words, and the table's lines and rolls.
-function turnOf(shown: Shown, before: number, tools: string[], asked: { question: string; chose: string; }[]): MasterTurn
+// What the page shows after the message `before`: the master's words, and the table's lines and rolls.
+function readSince(shown: Shown, before: number, asked: TurnSoFar["asked"]): TurnSoFar
 {
     const fresh = (shown.messages ?? []).filter((message) => message.id > before);
-    const said = fresh.filter((message) => message.from === "master").map((message) => message.text).join("\n\n");
+    // The lines of the master's work are none of the story.
+    const said = fresh.filter((message) => message.from === "master" && message.work !== true).map((message) => message.text).join("\n\n");
     const lines = fresh.filter((message) => message.from === "table" || message.from === "roll").map((message) => message.text);
-    return { said, lines, tools, asked };
+    return { said, lines, asked };
 }

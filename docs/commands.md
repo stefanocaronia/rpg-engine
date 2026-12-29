@@ -231,13 +231,14 @@ Read-only: yes. Positional parameters: `page`.
 - `rolls` (`string`, optional): for the dashboard: how many of the last public rolls; 20 if left out
 - `map` (`boolean`, optional): the world map as the player character knows it: the places it knows, nearest first, with kind, distance and direction, and the regions
 - `streets` (`string`, optional): for the dashboard's map: a real city's streets the player character sees, by the city's name, as the map's version of them changes
-- `look` (`string`, optional): for the dashboard: a level the player character knows of the structure it stands in, by name, shown as its place is, with the party alone on it
+- `look` (`string`, optional): for the dashboard: a level the player character knows of the structure it stands in, by name, shown as its place is, with the party alone on it; while an adventure is written, any place with a map
 - `settings` (`boolean`, optional): for the dashboard: the player's settings and what each value means
 - `saves` (`boolean`, optional): for the dashboard: the saves, and what the player may do with each
 - `setup` (`boolean`, optional): for the dashboard: the campaign's mode and name, what the next mode needs, and the setup's questions
 - `journal` (`boolean`, optional): for the dashboard: the quests the character knows, with goals, counters, clock and deadline, and the story by scenes
 - `world` (`boolean`, optional): for the dashboard: the pages the character knows, each with the opening of its text, the documents it has or read, and the calendar with the deadlines it knows
 - `adventure` (`boolean`, optional): while an adventure is written: its chapters in order, their pages and what each still lacks
+- `print` (`boolean`, optional): for the dashboard, while an adventure is written: all it prints
 - `as` (`string`, optional): for a character agent: the character whose view this is, other than the player's; alone or with page
 - `focus` (`string`, optional): for the dashboard: one of the party whose place, map and squares it gives; a player character also comes to the foreground; if left out, the place of whose turn it is, else of a player character in the open scene
 

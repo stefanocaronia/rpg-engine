@@ -1,15 +1,16 @@
 // A place's map as the party sees it: its squares, who stands where, how far each is and what one can reach on the turn.
 import { formatStep } from "../../../core/length.ts";
 import { comparableText } from "../../../core/text.ts";
-import { type Grid, reachable, type Square, squareName, squaresApart } from "../../../grid/index.ts";
+import { type Grid, reachable, type Square, squareName, squaresApart, symbolAt } from "../../../grid/index.ts";
 import { kindLook } from "../../../map/index.ts";
 import { type Page, parsePageReference } from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
 import type { GridRules } from "../../../systems/index.ts";
 import { campaignSystem, squareDrawers } from "../../shared/campaign/world.ts";
-import { defaultSquare, gameKinds, isTurnOf, type Measures, measuresOf, movedThisTurn, placeLook, sideOf, type Standing, standing, walkingSpeed } from "../../shared/places/index.ts";
+import { defaultSquare, gameKinds, isTurnOf, type Measures, measuresOf, movedThisTurn, placeGrid, placeLook, sideOf, type Standing, standing, walkingSpeed } from "../../shared/places/index.ts";
 import { copyPage, inSceneReach, readOpenScene } from "../../shared/scene/scene.ts";
 import { knowsWay } from "../levels.ts";
+import { linesWithout } from "./hidden.ts";
 import { knownCopy, knownInScene, knownPage, seenName, strangerName } from "./names.ts";
 import { hostileMark, person, picture, stateOf, strangerPicture, strangerState } from "./people.ts";
 import type { PlaceSight, ShownGrid } from "./shown.ts";
@@ -17,13 +18,14 @@ import type { PlaceSight, ShownGrid } from "./shown.ts";
 /**
  * A place's map as the player sees it (GRD-6): who stands where, the party and the characters the character knows by name, the others of the open scene as
  * someone, its copies as the scene names them; a character it does not know outside the scene is not shown, as in VIEW-6. Looked at from afar, the party alone.
+ * The author of a campaign for writing sees what is hidden too, marked so (AUT-6).
  */
 export function shownGrid(sight: PlaceSight, place: Page, written: Grid, afar = false): ShownGrid
 {
-    const { grid, ground } = placeLook(sight.world, place, written);
-    // What is not found yet looks like what lies under it: a hidden door like the wall, anything else like the floor (GRD-6).
-    const hidden = new Map(grid.features.filter((feature) => feature.hidden).map((feature) => [feature.symbol, ["door", "open-door", "secret-door", "opening", "window"].includes(feature.kind) ? "#" : "."]));
-    const lines = grid.lines.map((line) => [...line].map((symbol) => hidden.get(symbol) ?? symbol).join(""));
+    const { grid, ground, openGround } = placeLook(sight.world, place, written);
+    const author = sight.knowledge.author === true;
+    const hidden = grid.features.filter((feature) => feature.hidden && !author);
+    const lines = linesWithout(grid, hidden);
     const used = new Set(lines.join(""));
     const scene = afar ? undefined : readOpenScene(sight.root).scene;
     // The scene's place, or one inside it, or another level of its structure, as a deck of a ship where the scene is (CON-3).
@@ -76,17 +78,19 @@ export function shownGrid(sight: PlaceSight, place: Page, written: Grid, afar = 
         columns: grid.columns,
         rows: grid.rows,
         lines,
-        legend: grid.features.filter((feature) => !feature.hidden && used.has(feature.symbol)).map((feature) => ({
+        legend: grid.features.filter((feature) => (author || !feature.hidden) && used.has(feature.symbol)).map((feature) => ({
             symbol: feature.symbol,
             name: feature.name,
             kind: feature.kind,
             ...(feature.blocks ? { blocks: true as const } : {}),
             ...(feature.difficult ? { difficult: true as const } : {}),
+            ...(feature.hidden ? { hidden: true as const } : {}),
             ...kindLook(feature.kind, kinds, system?.grid?.square ?? defaultSquare),
             ...(Object.hasOwn(kinds, feature.kind) ? drawersIn(drawersOf(feature.kind)) : {}),
         })),
         ground,
-        exits: grid.exits.filter((exit) => !hidden.has(grid.lines[exit.square.row]?.[exit.square.column] ?? "")).map(
+        ...(openGround === undefined ? {} : { openGround }),
+        exits: grid.exits.filter((exit) => !hidden.some((feature) => feature.symbol === symbolAt(grid, exit.square))).map(
             (exit) => {
                 const to = knownPage(sight, exit.to);
                 return { square: squareName(exit.square), ...(to === undefined || !knowsWay(sight, place, to) ? {} : { to: to.name }) };
@@ -95,6 +99,13 @@ export function shownGrid(sight: PlaceSight, place: Page, written: Grid, afar = 
         at,
         ...(reach.length === 0 ? {} : { reach }),
     };
+}
+
+/** The map of a place apart from who looks at it from where, as the author of a campaign for writing reads each (AUT-6); none for a place without one. */
+export function shownPlaceGrid(sight: PlaceSight, place: Page): ShownGrid | undefined
+{
+    const grid = placeGrid(place)?.grid;
+    return grid === undefined ? undefined : shownGrid(sight, place, grid);
 }
 
 /** The packages whose page code may draw a kind (GRD-7), for the page; nothing without one. */

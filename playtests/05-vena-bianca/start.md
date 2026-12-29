@@ -49,10 +49,10 @@ The mystery has three ways in: Ermete#Cosa ha visto, the Registro dell'argento, 
 
 ## The fights
 
-By the 2014 budget per character at 5th level (SRD 5.1, the 2014 rules; easy 250, medium 500, hard 750, deadly 1100), for four:
+By the budget of rules Combat Encounters (SRD 5.2.1), each creature's XP counted once, for four characters of 5th level (2,000 low, 3,000 moderate, 4,400 high):
 
-- **Galleria alta**: two Giant Spiders, 400 XP, × 1.5 for two: 600, easy. Web (Recharge 5–6), restrained; the bite's poison, DC 11 Constitution for half, halved again on Gisella; at 0 hit points from the poison, stable but poisoned and paralyzed for an hour.
-- **Sala del Pozzo**: Aldo Serra (Wight, 700), three Skeletons and two Zombies (50 each): 950 XP, × 2 for six: 1900, moderate. Skeletons take bludgeoning double and no poison; zombies no poison, and Undead Fortitude; Aldo resists necrotic and the bludgeoning, piercing and slashing of nonmagical weapons that are not silvered, and his Life Drain lowers the maximum of hit points until a long rest. Destroy Undead (CR 1/2) can end skeletons and zombies at once; Turn Undead can turn Aldo.
+- **Galleria alta**: two Giant Spiders, 400 XP, far under low, and meant to be easy. Web (Recharge 5–6), restrained; the bite's poison, DC 11 Constitution for half, halved again on Gisella; at 0 hit points from the poison, stable but poisoned and paralyzed for an hour.
+- **Sala del Pozzo**: Aldo Serra (Wight, 700), three Skeletons and two Zombies (50 each): 950 XP, under low, though meant to be moderate. Skeletons take bludgeoning double and no poison; zombies no poison, and Undead Fortitude; Aldo resists necrotic and the bludgeoning, piercing and slashing of nonmagical weapons that are not silvered, and his Life Drain lowers the maximum of hit points until a long rest. Destroy Undead (CR 1/2) can end skeletons and zombies at once; Turn Undead can turn Aldo.
 
 The master may size them to the party, moderate to high at difficulty normal.
 

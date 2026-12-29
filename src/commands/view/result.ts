@@ -17,6 +17,7 @@ import type { PersonKnown, PlaceKnown, Stranger, ThingKnown } from "./known/inde
 import type { ShownLayer } from "./layers.ts";
 import type { ShownMap } from "./map.ts";
 import type { PartyPlace, ShownPlace, ShownScene } from "./place/index.ts";
+import type { AdventurePrint } from "./print.ts";
 import type { StreetsShown } from "./streets.ts";
 import type { KnownEntry, ShownCalendar, ShownDocument } from "./world.ts";
 
@@ -160,6 +161,8 @@ export type ViewResult =
     }
     /** The adventure's document of a campaign for writing (D-630): by chapters, every page whole, with what each part still lacks. */
     | ({ kind: "adventure"; } & AdventureDocument)
+    /** The same adventure as its print lays it: the maps, the game system's pages it uses and the credits too. */
+    | ({ kind: "print"; } & AdventurePrint)
     /** The saves and what the mode allows (D-359): make one, go back to some, start over from the first. */
     | { kind: "saves"; mode: SaveMode; rule: string; saves: ShownSave[]; make: boolean; reset: ResetPoint[]; wentBack?: string; }
     | { kind: "unknown"; text: string; };

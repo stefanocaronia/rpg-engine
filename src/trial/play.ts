@@ -5,13 +5,24 @@ import { addToTranscript, mostTurns, stopAsked, type TrialEnd, type TrialState, 
 import { choiceText, openingText, playerBrief } from "./words.ts";
 
 /** A master's turn: its words, the table's lines and the tools it used, with its questions and the player's choices; or why it failed. */
-export type MasterTurn = { said: string; lines: string[]; tools: string[]; asked: { question: string; chose: string; }[]; } | { failed: string; };
+export type MasterTurn = (TurnSoFar & { tools: string[]; }) | { failed: string; };
+
+/** What the player has read of a master's turn: its words, the table's lines, and the questions answered. */
+export interface TurnSoFar
+{
+    said: string;
+    lines: string[];
+    asked: { question: string; chose: string; }[];
+}
+
+/** The player's answer to a question with buttons, by the button's index, given what they have read of the turn it is asked in. */
+export type Choose = (question: string, labels: string[], sofar: TurnSoFar) => Promise<number>;
 
 /** The copy's table as a trial plays at it. */
 export interface TrialTable
 {
     /** The master's turn for these words, quiet ones unseen by the player, each question with buttons answered by `choose` with the button's index. */
-    turn(text: string, quiet: boolean, choose: (question: string, labels: string[]) => Promise<number>): Promise<MasterTurn>;
+    turn(text: string, quiet: boolean, choose: Choose): Promise<MasterTurn>;
     /** Whether the master closed the part: a scene closed in the copy. */
     closed(): boolean;
     /** The player's characters as the copy has them now, for the player's brief. */
@@ -53,13 +64,14 @@ export async function playTrial(play: TrialPlay): Promise<TrialState>
         return state;
     };
 
-    const brief = (): string => {
-        const game = seen.length === 0 ? "(The game starts now.)" : seen.join("\n\n");
+    const brief = (now: string[] = []): string => {
+        const read = [...seen, ...now];
+        const game = read.length === 0 ? "(The game starts now.)" : read.join("\n\n");
         return `${playerBrief(play.language, table.characters(), play.tableLine)}\n\n## The game so far\n\n${game}`;
     };
 
-    const choose = async (question: string, labels: string[]): Promise<number> => {
-        const said = await play.player.write(`${brief()}\n\n${choiceText(question, labels)}`);
+    const choose: Choose = async (question, labels, sofar) => {
+        const said = await play.player.write(`${brief(readIn(sofar))}\n\n${choiceText(question, labels)}`);
         const number = Number(/\d+/.exec(said ?? "")?.[0] ?? "0");
         return number < labels.length ? number : 0;
     };
@@ -72,7 +84,7 @@ export async function playTrial(play: TrialPlay): Promise<TrialState>
         }
 
         addToTranscript(folder, masterBlock(state.turn, turn));
-        seen.push(...turn.asked.map((one) => `The master asked: ${one.question}\nYou chose: ${one.chose}`), `Master: ${turn.said}`);
+        seen.push(...readIn(turn));
         return table.closed() ? { how: "closed" } : stopAsked(folder) ? { how: "stopped" } : undefined;
     };
 
@@ -106,6 +118,16 @@ export async function playTrial(play: TrialPlay): Promise<TrialState>
     }
 
     return end({ how: "turns" });
+}
+
+// What the player reads of a master's turn: the questions with their answers, the table's lines, as the rolls, and the master's words.
+function readIn(turn: TurnSoFar): string[]
+{
+    return [
+        ...turn.asked.map((one) => `The master asked: ${one.question}\nYou chose: ${one.chose}`),
+        ...turn.lines.map((line) => `Table: ${line}`),
+        ...(turn.said === "" ? [] : [`Master: ${turn.said}`]),
+    ];
 }
 
 // A master's turn in the dialogue: its questions and the choices made, its words, the table's lines and the tools it used.

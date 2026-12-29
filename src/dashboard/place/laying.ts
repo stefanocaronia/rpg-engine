@@ -2,7 +2,7 @@
 // how far the player's character can go.
 import type { ShownGrid } from "../data.ts";
 import type { Feature } from "./key.tsx";
-import { exitSide, floorLoops, groundKinds, groundUnder, isOpenAtEdge, isSolid, isWalled, kerbEdge, type Square, squareOf, standsAs, symbolAt, tracedLoop } from "./map.ts";
+import { exitSide, floorLoops, groundEdge, groundKinds, groundUnder, isOpenAtEdge, isSolid, isWalled, laidFloor, type Square, squareOf, standsAs, symbolAt, tracedLoop } from "./map.ts";
 import { size } from "./paper.tsx";
 
 export type LaidPlace = ReturnType<typeof layPlace>;
@@ -28,9 +28,11 @@ export function layPlace(map: ShownGrid, selfName: string | undefined)
     const outline = walled ? loops.map((loop) => tracedLoop(loop, true, size * 0.5)).join("") : "";
     const featureAt = (square: Square): Feature | undefined => map.legend.find((feature) => feature.symbol === symbolAt(map, square));
     const things = map.legend.filter((feature) => !["wall", "rock", "floor", "door", "open-door", "secret-door", "opening", ...groundKinds].includes(standsAs(feature)));
-    // Under a thing the ground round it, as a car stands on the asphalt; under a fence or a gate half of each side's; where the sidewalk meets another ground, its kerb.
+    // Under a thing the ground round it, as a car stands on the asphalt; under a fence or a gate half of each side's; where the sidewalk meets another ground, its
+    // kerb, and a line round a laid floor, whose colour alone may be close to the ground's.
     const under = groundUnder(map);
-    const kerb = kerbEdge(map, under, X, Y);
+    const kerb = groundEdge(map, "sidewalk", under, X, Y);
+    const floorEdge = groundEdge(map, laidFloor, under, X, Y);
     const standing = map.at.flatMap((one) => {
         const square = squareOf(one.square);
         return square === undefined ? [] : [{ ...one, at: square }];
@@ -49,5 +51,5 @@ export function layPlace(map: ShownGrid, selfName: string | undefined)
             : Array.from({ length: (self.side ?? 1) ** 2 }, (_, index) => ({ column: self.at.column + (index % (self.side ?? 1)), row: self.at.row + Math.floor(index / (self.side ?? 1)) }))),
     ];
 
-    return { sides, left, top, X, Y, width, height, squares, open, fades, floor, outline, featureAt, things, under, kerb, standing, self, middle, reach };
+    return { sides, left, top, X, Y, width, height, squares, open, fades, floor, outline, featureAt, things, under, kerb, floorEdge, standing, self, middle, reach };
 }

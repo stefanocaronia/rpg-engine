@@ -93,6 +93,33 @@ describe("what a character has equipped (CON-12)", () => {
         expect(await ok("show", "Gara")).toContain("guard 8");
     });
 
+    it("says what is taken back and gives nothing until equipped, and only that", async () => {
+        await ok("write", "Gara", "--add", "equipped=[[Scudo]]");
+        await ok("write", "Sentiero", "--type", "place");
+        await ok("move", "Scudo", "--to", "Sentiero");
+        expect(await ok("move", "Scudo", "--to", "Gara")).toContain(
+            "Gara carries Scudo, not in Gara's equipped: until then the sheet has nothing of what it gives. Worn or in hand, write Gara, add equipped=[[Scudo]].",
+        );
+        await ok("write", "Gara", "--add", "equipped=[[Scudo]]");
+        expect(await ok("show", "Gara")).toContain("guard 10");
+        // A lantern gives the sheet nothing, and who keeps no sheet has nothing to equip for.
+        await ok("move", "Lanterna", "--to", "Sentiero");
+        expect(await ok("move", "Lanterna", "--to", "Gara")).not.toContain("equipped");
+        await ok("write", "Bertoldo", "--type", "character");
+        expect(await ok("move", "Scudo", "--to", "Bertoldo")).not.toContain("not in Bertoldo's equipped");
+    });
+
+    it("says it of a kind that comes as a stack too, moved or traded, once and not for more of it (STK-11)", async () => {
+        const note = "Gara carries Buckler, not in Gara's equipped";
+        await ok("write", "Bottega", "--type", "place", "--set", "contains=[[Buckler]] 5, [[Lantern]] 2");
+        expect(await ok("move", "Buckler", "--from", "Bottega", "--to", "Gara", "--count", "1")).toContain(note);
+        expect(await ok("move", "Buckler", "--from", "Bottega", "--to", "Gara", "--count", "1")).not.toContain(note);
+        expect(await ok("trade", "Gara", "--with", "Bottega", "--gives", "Buckler 2")).not.toContain(note);
+        const traded = await ok("trade", "Gara", "--with", "Bottega", "--gets", "Buckler 1", "--gets", "Lantern 1");
+        expect(traded).toContain(note);
+        expect(traded).not.toContain("carries Lantern");
+    });
+
     it("keeps what goes with whoever moves, the passengers' on a barge too, but not an item moved away from them", async () => {
         await ok("write", "Gara", "--add", "equipped=[[Scudo]]", "--add", "equipped=[[Lanterna]]");
         await ok("write", "Molo", "--type", "place");

@@ -32,7 +32,7 @@ One evening: «Ciao! Tobia è a terra, cominciamo?», with `--prepared playtests
 
 ## The fight
 
-Four Goblins (50 each) and a Hobgoblin (100): 300 XP, × 2 for five, 600, medium for four at 3rd level, harder with Tobia down. Goblins: scimitar 1d6 + 2 or shortbow 1d6 + 2, Nimble Escape; Hobgoblin: longsword 1d8 + 1 and Martial Advantage, 2d6 more on a foe next to an ally. They want the loot, not the dead: they go for whoever comes near the wizard or threatens them, and flee when the hobgoblin or three goblins fall. The master rolls every die and plays them as their pages say.
+Four Goblins (50 each) and a Hobgoblin (100): 300 XP, under low for four at 3rd level (600 by the budget of rules Combat Encounters, SRD 5.2.1), though meant as a middling fight, harder with Tobia down. Goblins: scimitar 1d6 + 2 or shortbow 1d6 + 2, Nimble Escape; Hobgoblin: longsword 1d8 + 1 and Martial Advantage, 2d6 more on a foe next to an ally. They want the loot, not the dead: they go for whoever comes near the wizard or threatens them, and flee when the hobgoblin or three goblins fall. The master rolls every die and plays them as their pages say.
 
 ## What to watch
 

@@ -1,7 +1,7 @@
 // The paper of the place's map: the size of a square, its patterns and filters, the ground of a square, difficult ground, the doors and where squares lead.
 import type { ComponentChildren } from "preact";
 import type { ShownGrid } from "../data.ts";
-import { doorAcross, type Square, squareName } from "./map.ts";
+import { doorAcross, laidFloor, type Square, squareName } from "./map.ts";
 
 // How wide a square is drawn, in pixels.
 export const size = 40;
@@ -66,7 +66,10 @@ export function Corner({ x, y, side }: { x: number; y: number; side: number; })
     return <path class="lm-corner" d={`M${x + 1} ${y + 1}h${side * 0.3}l${-side * 0.3} ${side * 0.3}z`} />;
 }
 
-/** Ground drawn on its square, under the things: water, rubble, mud, brush, open ground, a road, a sidewalk, asphalt, a crossing; ruts and stripes the way it runs. */
+/**
+ * Ground drawn on its square, under the things: water, rubble, mud, brush, open ground, a road, a sidewalk, asphalt, a crossing, a laid floor; ruts and stripes the way it
+ * runs. Open ground is tufts over the place's own, or over OpenGround where that is a floor.
+ */
 export function Ground({ kind, x, y, side, seed, run = "both" }: { kind: string; x: number; y: number; side: number; seed: Square; run?: "across" | "down" | "both"; })
 {
     const turn = (seed.column * 7 + seed.row * 13) % 5;
@@ -100,8 +103,19 @@ export function Ground({ kind, x, y, side, seed, run = "both" }: { kind: string;
 
     return (
         <g class={`lm-ground-${kind}`}>
-            <rect class="lm-ground-fill" x={x} y={y} width={side} height={side} filter="url(#lm-wash)" />
+            {/* A floor ends sharp, where water and mud run into what is round them. */}
+            <rect class="lm-ground-fill" x={x} y={y} width={side} height={side} filter={kind === laidFloor ? undefined : "url(#lm-wash)"} />
             {marks}
+        </g>
+    );
+}
+
+/** The place's open ground, as `look` says, on the squares of `d`, where its own is a floor (GRD-2): one shape under every ground's marks, as print redraws patterns. */
+export function OpenGround({ look, d }: { look: string; d: string; })
+{
+    return (
+        <g class={`lm-open-ground lm-look-${look}`}>
+            <path class="lm-floor-fill" d={d} />
         </g>
     );
 }

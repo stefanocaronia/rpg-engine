@@ -90,6 +90,9 @@ export const drawnKinds = [
 /** The kinds drawn on their own squares under the things, as ground: water, rubble, mud, brush, open ground, a road, a street's sidewalk, asphalt and crossing. */
 export const groundKinds = ["shallow-water", "deep-water", "rubble", "mud", "brush", "ground", "road", "sidewalk", "asphalt", "crossing"];
 
+/** A floor the legend names where the place's ground is another, as a roof over a street or a deck on the grass (GRD-2): a ground drawn of its own. */
+export const laidFloor = "laid-floor";
+
 /** The kinds drawn one a square, as a row of trees is trees and not a blob (D-325); the others as one thing over the squares that touch. */
 const squareDrawnKinds = ["tree", "rocks", "pillar", "seat", "barrel", "crate", "hazard", "ladder", "trapdoor", "lamp", "post", "grate"];
 
@@ -154,6 +157,28 @@ export function kindAt(map: ShownGrid, square: Square): string
 export function standsAs(feature: { kind: string; like?: string; }): string
 {
     return feature.like ?? feature.kind;
+}
+
+/**
+ * What a symbol of the legend lays on its squares as ground: its kind, and for a floor "floor" where the map's own ground is one or is what `.` stands for,
+ * which needs no drawing, else a laid floor (GRD-2); none for what is no ground.
+ */
+export function groundOf(map: ShownGrid, feature: { symbol: string; kind: string; like?: string; }): string | undefined
+{
+    const kind = standsAs(feature);
+
+    if (kind === "floor") {
+        return map.ground === "floor" || feature.symbol === "." ? "floor" : laidFloor;
+    }
+
+    return groundKinds.includes(kind) ? kind : undefined;
+}
+
+/** The ground a square is, as groundOf tells it; none where a thing, a wall or a door stands. */
+export function groundAt(map: ShownGrid, square: Square): string | undefined
+{
+    const feature = map.legend.find((one) => one.symbol === symbolAt(map, square));
+    return feature === undefined ? undefined : groundOf(map, feature);
 }
 
 /** Whether a square is a wall, rock, a window or outside: what the floor's outline goes round. */
@@ -367,10 +392,10 @@ export function groundUnder(map: ShownGrid): Map<string, string>
     // Between two grounds round a piece as much, and as much past its ends, the wider on the map: the road rather than its sidewalk.
     const area = new Map<string, number>();
 
-    for (const line of map.lines) {
-        for (const symbol of line) {
-            const kind = map.legend.find((feature) => feature.symbol === symbol)?.kind ?? "";
-            area.set(kind, (area.get(kind) ?? 0) + 1);
+    for (let row = 0; row < map.rows; row++) {
+        for (let column = 0; column < map.columns; column++) {
+            const ground = groundAt(map, { column, row }) ?? "";
+            area.set(ground, (area.get(ground) ?? 0) + 1);
         }
     }
 
@@ -387,18 +412,18 @@ export function groundUnder(map: ShownGrid): Map<string, string>
             for (const square of piece.squares) {
                 for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
                     const near = { column: square.column + dc, row: square.row + dr };
-                    const kind = kindAt(map, near);
+                    const ground = groundAt(map, near);
 
-                    if (symbolAt(map, near) !== feature.symbol && (groundKinds.includes(kind) || kind === "floor")) {
-                        const count = counts.get(kind) ?? { round: 0, ends: 0 };
-                        counts.set(kind, { round: count.round + 1, ends: count.ends + Number(lying ? dr === 0 : dc === 0) });
+                    if (ground !== undefined) {
+                        const count = counts.get(ground) ?? { round: 0, ends: 0 };
+                        counts.set(ground, { round: count.round + 1, ends: count.ends + Number(lying ? dr === 0 : dc === 0) });
                     }
                 }
             }
 
-            const most = [...counts].sort(([firstKind, first], [secondKind, second]) => {
+            const most = [...counts].sort(([firstGround, first], [secondGround, second]) => {
                 const [round, ends] = [second.round - first.round, second.ends - first.ends];
-                return (row ? ends || round : round || ends) || (area.get(secondKind) ?? 0) - (area.get(firstKind) ?? 0);
+                return (row ? ends || round : round || ends) || (area.get(secondGround) ?? 0) - (area.get(firstGround) ?? 0);
             })[0]?.[0];
 
             if (most !== undefined) {
@@ -411,22 +436,23 @@ export function groundUnder(map: ShownGrid): Map<string, string>
 }
 
 /**
- * The sidewalk's kerb, as a path: the sides of its squares, and of what stands on it as a lamp, toward another ground or the floor, or toward a thing standing
- * on one, as a car on the asphalt; none toward a wall, a building, a door or a line such as a fence, which stand on the kerb's line themselves.
+ * The edge of a ground, as a path, a sidewalk's kerb or a laid floor's rim: the sides of its squares, and of what stands on it as a lamp, toward another
+ * ground or the floor, or toward a thing standing on one, as a car on the asphalt; none toward a wall, a building, a door or a line such as a fence, which
+ * stand on the edge's line themselves.
  */
-export function kerbEdge(map: ShownGrid, under: Map<string, string>, X: (column: number) => number, Y: (row: number) => number): string
+export function groundEdge(map: ShownGrid, ground: string, under: Map<string, string>, X: (column: number) => number, Y: (row: number) => number): string
 {
-    const groundAt = (square: Square): string | undefined => {
+    const lying = (square: Square): string | undefined => {
         const kind = kindAt(map, square);
         const standsOn = isSolid(map, square) || kind === "building" || lineKinds.includes(kind) || doorKinds.includes(kind);
-        return groundKinds.includes(kind) || kind === "floor" ? kind : standsOn ? undefined : under.get(squareName(square));
+        return groundAt(map, square) ?? (standsOn ? undefined : under.get(squareName(square)));
     };
 
     const squares = Array.from({ length: map.rows }, (_, row) => Array.from({ length: map.columns }, (_, column) => ({ column, row }))).flat();
-    return squares.filter((square) => groundAt(square) === "sidewalk").flatMap((square) =>
+    return squares.filter((square) => lying(square) === ground).flatMap((square) =>
         ([[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1]] as const).flatMap(([dc, dr, x1, y1, x2, y2]) => {
-            const beyond = groundAt({ column: square.column + dc, row: square.row + dr });
-            return beyond === undefined || beyond === "sidewalk" ? [] : [`M${X(square.column + x1)} ${Y(square.row + y1)}L${X(square.column + x2)} ${Y(square.row + y2)}`];
+            const beyond = lying({ column: square.column + dc, row: square.row + dr });
+            return beyond === undefined || beyond === ground ? [] : [`M${X(square.column + x1)} ${Y(square.row + y1)}L${X(square.column + x2)} ${Y(square.row + y2)}`];
         })
     ).join("");
 }
@@ -441,14 +467,13 @@ export function groundBeside(map: ShownGrid, under: Map<string, string>, square:
     const along = (dc: number, dr: number): boolean => symbolAt(map, { column: square.column + dc, row: square.row + dr }) === symbol;
     const across = doorKinds.includes(kindAt(map, square)) ? doorAcross(map, square) : along(1, 0) || along(-1, 0) || !(along(0, 1) || along(0, -1));
 
-    const groundAt = (dc: number, dr: number): string | undefined => {
+    const beside = (dc: number, dr: number): string | undefined => {
         const near = { column: square.column + dc, row: square.row + dr };
-        const kind = kindAt(map, near);
-        const ground = groundKinds.includes(kind) ? kind : under.get(squareName(near));
+        const ground = groundAt(map, near) ?? under.get(squareName(near));
         return ground === "floor" ? undefined : ground;
     };
 
-    const [before, after] = across ? [groundAt(0, -1), groundAt(0, 1)] : [groundAt(-1, 0), groundAt(1, 0)];
+    const [before, after] = across ? [beside(0, -1), beside(0, 1)] : [beside(-1, 0), beside(1, 0)];
     return { across, ...(before === undefined ? {} : { before }), ...(after === undefined ? {} : { after }) };
 }
 

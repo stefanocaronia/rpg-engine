@@ -2,7 +2,7 @@
 // whose writes come only from the page itself; then the page and its files.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
-import { findCampaign } from "../../campaign/index.ts";
+import { campaignKind, findCampaign } from "../../campaign/index.ts";
 import type { PlayerSetting } from "../../commands/config/dashboard.ts";
 import { type PackageStop, packageStops } from "../../commands/shared/packages/stops.ts";
 import { campaignWidgets, packageWidget } from "../../commands/shared/packages/widgets.ts";
@@ -10,7 +10,7 @@ import { view } from "../../commands/view/view.ts";
 import { type Command, isBoolean } from "../../core/registry.ts";
 import { withFiles } from "../../core/store.ts";
 import { notationParts } from "../../dice/index.ts";
-import { campaignPageHtml, fromOwnPage, pageFile, pagePolicy, pageWrites, refusedAt, securityHeaders, send, sendFile, sendJson, vendorModule } from "../page/index.ts";
+import { campaignPageHtml, fromOwnPage, pageFile, pagePolicy, pageWrites, printHtml, refusedAt, securityHeaders, send, sendFile, sendJson, vendorModule } from "../page/index.ts";
 import { avatarNow, avatarsAddress, loadingAvatar, sendAvatarFile } from "./avatars.ts";
 import { choicesRequest } from "./choices.ts";
 import { changeElevenLabs, elevenLabsNow } from "./elevenlabs.ts";
@@ -183,6 +183,9 @@ async function answerPage({ request, response, served, url }: PageCall): Promise
     if (path === "/") {
         // Its loading screen shows the campaign's avatar where it is not the robot (D-662).
         send(response, 200, "text/html; charset=utf-8", campaignPageHtml(await loadingAvatar(served).catch(() => undefined)), pagePolicy);
+    } else if (path === "/print" && isWritten(served)) {
+        // An adventure being written, laid for paper; a game to play has no such page, as it would give everything away.
+        send(response, 200, "text/html; charset=utf-8", printHtml, pagePolicy);
     } else if (path === "/favicon.ico") {
         // Browsers ask for it by themselves; the page's icon comes with its logo.
         response.writeHead(204, securityHeaders).end();
@@ -209,6 +212,15 @@ async function answerPage({ request, response, served, url }: PageCall): Promise
     } else {
         sendFile(pageFile(served.page, path), path, request, response, served.session);
     }
+}
+
+/** Whether the campaign served is an adventure being written. */
+function isWritten(served: Served): boolean
+{
+    return withFiles(served.session, () => {
+        const root = findCampaign(served.context.folder);
+        return root !== undefined && campaignKind(root) === "writing";
+    });
 }
 
 /** The master's question as the page shows it, with its buttons' dice and names; or how the card of a package's last question was left. */

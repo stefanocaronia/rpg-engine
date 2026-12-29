@@ -168,6 +168,21 @@ describe("trial", () => {
         expect(existsSync(join(first?.state.copy ?? "", "left-over.txt"))).toBe(false);
     });
 
+    it("starts again and again in one session, whose store still knows the copy as it made it while the trial before was played there", async () => {
+        pid = 2 ** 30;
+        const session = new SessionStore({ systemFolders: context.systemFolders, watchFolder: () => ({ close: () => undefined }) });
+        context = { ...context, files: session };
+
+        try {
+            for (const number of [1, 2, 3]) {
+                await ok(...starting);
+                expect(lastTrial(folder)?.state).toMatchObject({ number, phase: "play" });
+            }
+        } finally {
+            session.close();
+        }
+    });
+
     it("refuses a start with no page there, without part, with a player that cannot play, or an adventure the export refuses, starting nothing", async () => {
         expect(await refused(...starting.map((word) => (word === "Mulino" ? "Lago" : word)))).toContain("The adventure has no page Lago: give at the name of the place or page");
         expect(await refused("trial", "start", "--at", "Mulino", "--master", "claudeCode:haiku", "--player", "codex:gpt-5")).toContain("Give start the part to try");

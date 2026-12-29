@@ -6,6 +6,13 @@ import type { ThemePreview } from "../../themes/index.ts";
 import type { AdventureExported, AdventureInstalled, AdventureRemoved } from "../shared/books/adventures.ts";
 import type { InstalledLanguage, InstalledSystem } from "./here.ts";
 
+/** A kind of square that went with a package, and the places of the campaign whose maps still draw it (GRD-7). */
+export interface NeutralKind
+{
+    kind: string;
+    places: string[];
+}
+
 export type PackageResult =
     | {
         kind: "list";
@@ -19,8 +26,8 @@ export type PackageResult =
     }
     | { kind: "available"; packages: Available[]; failed?: string; }
     | { kind: "installed"; extension: Extension; verified: boolean; commands: string[]; codeLeftOut: boolean; already: boolean; part?: string; tools: string; }
-    | { kind: "removed"; name: string; }
-    | { kind: "uninstalled"; name: string; wasUsed: boolean; extension: boolean; }
+    | { kind: "removed"; name: string; neutral: NeutralKind[]; }
+    | { kind: "uninstalled"; name: string; wasUsed: boolean; extension: boolean; neutral?: NeutralKind[]; }
     | { kind: "system-installed"; system: InstalledSystem; plays?: string; loaded?: { runs: true; } | { why: string; }; theme?: SystemTheme; avatar?: SystemTheme; }
     | { kind: "language-installed"; language: InstalledLanguage; replaced?: string; missing: number; }
     | {

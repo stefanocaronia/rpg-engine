@@ -61,9 +61,13 @@ export function formatStep(metres: number, units: UnitSystem, imperial: Imperial
     return units === "imperial" ? `${Math.round(metres / imperial.foot)} feet` : `${oneDecimal(metres)} m`;
 }
 
+// A number, or numbers parted by slashes, and its unit: a whole may stand before a fraction, a hyphen join the number to the unit and the unit to its word.
+const writtenLengths = /(?<!\d[.,/]?)(?:(\d+)\s+(?=\d+\/\d))?((?:\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?:\/(?:\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?))*)(?:-|\s*)(ft\.?|feet|foot|miles?)(?![a-z])(-(?=[a-z]))?/gi;
+
 /**
  * A text with the lengths it writes in feet and miles told in the units of the story, with the game's foot and mile, as a speed of the sheet (D-328): 30 ft.,
- * fly 60 ft. is 9 m, fly 18 m in metric; a 15-foot cone a 4.5 m cone, a 10-foot-radius sphere a 3 m radius sphere, 500 miles 750 km.
+ * fly 60 ft. is 9 m, fly 18 m in metric; a 15-foot cone a 4.5 m cone, a 10-foot-radius sphere a 3 m radius sphere, 500 miles 750 km,
+ * a range of 20/60 ft 6/18 m, 1 1/2 miles 2.3 km.
  */
 export function lengthsInUnits(text: string, units: UnitSystem, imperial: ImperialUnits = trueImperialUnits): string
 {
@@ -71,11 +75,14 @@ export function lengthsInUnits(text: string, units: UnitSystem, imperial: Imperi
         return text;
     }
 
-    // A hyphen may join the number to its unit, and the unit to the word it measures.
-    return text.replace(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?:-|\s*)(ft\.?|feet|foot|miles?)(?![a-z])(-(?=[a-z]))?/gi, (_, number: string, unit: string, hyphen?: string) => {
-        const amount = Number(number.replace(/,/g, ""));
-        const told = /^mile/i.test(unit) ? formatLength(amount * imperial.mile, units, imperial) : formatStep(amount * imperial.foot, units, imperial);
-        return hyphen === undefined ? told : `${told} `;
+    return text.replace(writtenLengths, (_, whole: string | undefined, numbers: string, unit: string, hyphen?: string) => {
+        const amounts = numbers.split("/").map((number) => Number(number.replace(/,/g, "")));
+        const mile = /^mile/i.test(unit);
+        // Of miles, or under a one, a slash is a fraction, with the whole before it; of feet, a weapon's two ranges.
+        const fraction = amounts.length === 2 && (mile || amounts[0] === 1);
+        const amount = fraction ? Number(whole ?? 0) + amounts[0] / amounts[1] : amounts[0];
+        const told = mile ? formatLength(amount * imperial.mile, units, imperial) : `${(fraction ? [amount] : amounts).map((feet) => oneDecimal(feet * imperial.foot)).join("/")} m`;
+        return `${whole === undefined || fraction ? "" : `${whole} `}${told}${hyphen === undefined ? "" : " "}`;
     });
 }
 

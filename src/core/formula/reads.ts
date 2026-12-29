@@ -56,6 +56,29 @@ export function listsOpened(formula: Formula): string[]
     }
 }
 
+/** The fields a formula reads on the pages of a list's entries, as armor in highest(equipped, armor). */
+export function fieldsOpened(formula: Formula, list: string): string[]
+{
+    switch (formula.kind) {
+        case "negate":
+            return fieldsOpened(formula.operand, list);
+        case "operation":
+            return unique([...fieldsOpened(formula.left, list), ...fieldsOpened(formula.right, list)]);
+        case "math":
+            return unique(formula.operands.flatMap((operand) => fieldsOpened(operand, list)));
+        case "table":
+            return fieldsOpened(formula.key, list);
+        case "list":
+            return formula.of !== undefined && comparableText(formula.list) === comparableText(list) ? [formula.of] : [];
+        case "first":
+            return unique(formula.options.flatMap((option) => fieldsOpened(option, list)));
+        case "needs":
+            return fieldsOpened(formula.formula, list);
+        default:
+            return [];
+    }
+}
+
 /** The tables a formula reads. */
 export function tablesRead(formula: Formula): string[]
 {

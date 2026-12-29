@@ -76,10 +76,10 @@ export function placeMarks(widgets: ShownWidget[], place: string, map: ShownGrid
 }
 
 /** The areas on the floor, under everything that stands on it: dots on their squares, a dotted edge where they end. */
-export function MarkAreas({ areas, map, X, Y }: { areas: PlaceArea[]; map: ShownGrid; X: (column: number) => number; Y: (row: number) => number; })
+export function MarkAreas({ areas, map, X, Y, id }: { areas: PlaceArea[]; map: ShownGrid; id: string; X: (column: number) => number; Y: (row: number) => number; })
 {
     return (
-        <g class="lm-areas" aria-hidden="true" clip-path="url(#lm-open)">
+        <g class="lm-areas" aria-hidden="true" clip-path={`url(#lm-open-${id})`}>
             {areas.map((area, index) => (
                 <g key={index} class="lm-area">
                     <path class="lm-area-fill" d={area.squares.map((square) => `M${X(square.column)} ${Y(square.row)}h${size}v${size}h${-size}z`).join("")} />

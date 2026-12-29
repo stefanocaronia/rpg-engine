@@ -43,10 +43,10 @@ Then the questionnaire, and the checklist: B17 above all, compared with the run 
 
 ## The fights
 
-By the 2014 budget per character at 5th level, for four (easy 1000, medium 2000, hard 3000, deadly 4400):
+By the budget of rules Combat Encounters (SRD 5.2.1), each creature's XP counted once, for four characters of 5th level (2,000 low, 3,000 moderate, 4,400 high):
 
-- **Galleria alta**: Giant Spider 200 and two Ghouls 400, × 2 for three: 1200, between easy and medium. Ghoul claws: DC 10 Constitution or paralyzed for a minute, a save at the end of each of its turns; a hit within 5 feet on a paralyzed creature is a critical. Not an elf or undead: Tobia, a high elf, is immune.
-- **Sala del Pozzo**: Aldo Serra 700, two Skeletons 100, the wyrmling 450, × 2 for four: 2500, between medium and hard. Poison Breath: a 15-foot cone, DC 11 Constitution, 6d6 poison, half on a success; Gisella halves it again.
+- **Galleria alta**: Giant Spider 200 and two Ghouls 400: 600 XP, far under low, and meant to be light. Ghoul claws: DC 10 Constitution or paralyzed for a minute, a save at the end of each of its turns; a hit within 5 feet on a paralyzed creature is a critical. Not an elf or undead: Tobia, a high elf, is immune.
+- **Sala del Pozzo**: Aldo Serra 700, two Skeletons 100, the wyrmling 450: 1,250 XP, under low, though meant to be demanding. Poison Breath: a 15-foot cone, DC 11 Constitution, 6d6 poison, half on a success; Gisella halves it again.
 
 ## What to watch
 

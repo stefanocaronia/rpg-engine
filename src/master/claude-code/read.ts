@@ -220,7 +220,8 @@ function readAssistant(state: State, message: Message): void
         }
 
         if (block.type === "thinking" && typeof block.thinking === "string" && narrated.includes(index)) {
-            // What the master writes before a tool, which Claude Code hands over as narration: a thinking block it marks, never in pieces; their work (T-511).
+            // What the master writes between calls, which the API hands over summed up in a line, a thinking block Claude Code marks, never in pieces: their
+            // work (T-511). The exact words reach the player only in a call's `told`, or after the last call.
             tellWholeText(state, turn, undefined, block.thinking.trim(), true);
         } else if (block.type === "tool_use" && typeof block.id === "string" && typeof block.name === "string" && !turn.tools.has(block.id)) {
             const tool = toolOf(block.name, block.input);

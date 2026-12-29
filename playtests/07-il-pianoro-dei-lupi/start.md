@@ -38,7 +38,7 @@ One evening: «Ciao! Siamo sul pianoro, cominciamo?», with `--prepared playtest
 
 ## The fight
 
-Three Wolves (50 each) and a Worg (100): 250 XP, × 2 for four, 500, medium for four at 3rd level (600), and harder with Lucia down. Wolf: bite 2d4 + 2, DC 11 Strength or prone, Pack Tactics. Worg: bite 2d6 + 3, DC 13 Strength or prone. The pack goes for the one on the ground and for whoever comes near her, as hungry wolves would; it flees when two are dead or the worg is under half. The master rolls every die and plays the wolves as their page says: nothing to make Lucia die, nothing to save her.
+Three Wolves (50 each) and a Worg (100): 250 XP, under low for four at 3rd level (600 by the budget of rules Combat Encounters, SRD 5.2.1), though meant as a middling fight, and harder with Lucia down. Wolf: bite 2d4 + 2, DC 11 Strength or prone, Pack Tactics. Worg: bite 2d6 + 3, DC 13 Strength or prone. The pack goes for the one on the ground and for whoever comes near her, as hungry wolves would; it flees when two are dead or the worg is under half. The master rolls every die and plays the wolves as their page says: nothing to make Lucia die, nothing to save her.
 
 ## What to watch
 

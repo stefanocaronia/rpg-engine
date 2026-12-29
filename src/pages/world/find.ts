@@ -28,6 +28,16 @@ export function findPage(world: World, name: string): Page | undefined
     return found[0] ?? systemPageNamed(world, name);
 }
 
+/** The names, a page's own or an alias, that more than one of these pages answers to, each with its pages: an adventure with one installs nowhere (ADV-2). */
+export function sharedNames<Named extends Pick<Page, "name" | "fields">>(pages: Named[]): { name: string; pages: Named[]; }[]
+{
+    const names = (page: Named): string[] => [page.name, ...textsIn(page.fields.aliases).map((alias) => alias.trim()).filter((alias) => alias !== "")];
+    return [...groupedByName(pages, names)].filter(([, sharing]) => sharing.length > 1).map(([key, sharing]) => ({
+        name: names(sharing[0]).find((name) => comparableText(name) === key) ?? key,
+        pages: sharing,
+    }));
+}
+
 /**
  * What to do first about a name that is not found, when it may be one of the campaign's game system, such as a page: install the system the campaign names,
  * or name one (SYS-1, D-167); undefined when the campaign's system is there.

@@ -77,13 +77,13 @@ Nothing here is due. A party that goes elsewhere, sells the tally or loses befor
 
 ## The fights
 
-By the 2014 budget, for three characters: at 5th level medium 1,500, hard 2,250, deadly 3,300; at 6th 1,800, 2,700, 4,200; at 7th 2,250, 3,300, 5,100.
+By the budget of rules Combat Encounters (SRD 5.2.1), each creature's XP counted once, for three characters: at 5th level 1,500 low, 2,250 moderate, 3,300 high; at 6th 1,800, 3,000, 4,200; at 7th 2,250, 3,900, 5,100.
 
-| Place | Foes | XP, × for the number | It is | What it asks for |
+| Place | Foes | XP | It is | What it asks for |
 |---|---|---|---|---|
-| Carbonaia | Brasca (Veteran), 3 Giubba Grigia (Thug), Pulce (Bandit) | 1,025 × 2 = 2,050 | medium to hard | rage, Stunning Strike on Brasca, a Careful fireball among friends; the kilns burst |
-| Tetto dell'Archivio | 3 Doccione (Gargoyle) | 1,350 × 2 = 2,700 | hard | resistance to nonmagical weapons: Silvano's hands are magical from 6th level, Grimalda's axe is not; the edge, 20 m |
-| Sagrato | Drusilla (Gladiator), 3 Giubba Grigia | 2,100 × 2 = 4,200 | hard | not to win but to reach the bell; Pulce at the door |
+| Carbonaia | Brasca (Veteran), 3 Giubba Grigia (Thug), Pulce (Bandit) | 1,025 | under low, meant to be demanding | rage, Stunning Strike on Brasca, a Careful fireball among friends; the kilns burst |
+| Tetto dell'Archivio | 3 Doccione (Gargoyle) | 1,350 | under low, meant to be hard | resistance to nonmagical weapons: Silvano's hands are magical from 6th level, Grimalda's axe is not; the edge, 20 m |
+| Sagrato | Drusilla (Gladiator), 3 Giubba Grigia | 2,100 | just under low, meant to be hard | not to win but to reach the bell; Pulce at the door |
 
 ## What to watch
 

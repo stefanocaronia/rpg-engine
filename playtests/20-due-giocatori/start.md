@@ -74,10 +74,10 @@ Each page describes only itself; where a thing is comes from its container's `co
 
 ## The fights
 
-By the 2014 budget at 3rd level, for two (easy 150, medium 300, hard 450, deadly 800):
+By the budget of rules Combat Encounters (SRD 5.2.1), each creature's XP counted once, for two characters of 3rd level (300 low, 450 moderate, 800 high):
 
-- **Forra di Sasso Rosso**: Rosso (Thug, 100 XP) and three Brigands (Bandit, 25 each): 175 XP, × 2.5 for four foes against fewer than three: 437, hard. Their morale makes it shorter: they run when Rosso falls or two of them do. Crossbows from the slope first, then down to the road. The master may size it.
-- **Mulino diroccato**, if it comes: Gaspare (Scout, 100 XP), × 1.5: 150, easy; he runs rather than fights.
+- **Forra di Sasso Rosso**: Rosso (Thug, 100 XP) and three Brigands (Bandit, 25 each): 175 XP, under low, though meant to be hard: four foes against two. Their morale makes it shorter: they run when Rosso falls or two of them do. Crossbows from the slope first, then down to the road. The master may size it.
+- **Mulino diroccato**, if it comes: Gaspare (Scout, 100 XP), far under low; he runs rather than fights.
 
 ## Where each point should happen, in session 1
 

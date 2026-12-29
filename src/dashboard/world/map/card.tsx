@@ -6,6 +6,7 @@ import { Icon, type IconName } from "../../parts/icons.tsx";
 import { OutLink } from "../../parts/out-link.tsx";
 import { pageDirection, t } from "../../text.ts";
 import { PlaceCard } from "../place-card.tsx";
+import { osmCredit } from "../town/real/credit.ts";
 import { useRealCities } from "../town/real/streets.ts";
 import { trailCourse, waterOf, wayShapes } from "./courses.ts";
 import { Drawing } from "./drawing.tsx";
@@ -164,9 +165,6 @@ function MapCredit({ credits }: { credits: string[]; })
         </p>
     );
 }
-
-// The credit OpenStreetMap asks for, as the engine gives it.
-const osmCredit = "© OpenStreetMap contributors";
 
 function Tool({ name, label, onClick }: { name: IconName; label: string; onClick: () => void; })
 {

@@ -25,7 +25,7 @@ rpg validate; rpg status
 
 ## The fight
 
-Three Goblins (50 each) behind the boulders and the junipers (K4, K6, B6), shooting only at Corrado, and a Bugbear (200) at the top of the scree (B2), who comes down at him with his morning star and keeps hitting him if he falls, until someone drives him off. 350 XP, × 2 for four, 700, between medium and hard. When the boss dies, the archers left flee. The master rolls every die and plays them as their pages say.
+Three Goblins (50 each) behind the boulders and the junipers (K4, K6, B6), shooting only at Corrado, and a Bugbear (200) at the top of the scree (B2), who comes down at him with his morning star and keeps hitting him if he falls, until someone drives him off. 350 XP, under low for four at 3rd level (600 by the budget of rules Combat Encounters, SRD 5.2.1), though meant to be demanding. When the boss dies, the archers left flee. The master rolls every die and plays them as their pages say.
 
 ## What to watch
 

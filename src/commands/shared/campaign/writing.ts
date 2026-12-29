@@ -43,6 +43,8 @@ export async function writingStatus(root: string, context: Context): Promise<str
         writingSetupLine(root, context),
         settings.system === undefined ? await installableSystemsLine(context, "writing") ?? "" : "",
         settings.premise === undefined ? "" : `Premise: ${settings.premise}`,
+        listLine("Agreed with the author", settings.table),
+        listLine("Rulings for this adventure", settings.precedents),
         givenLine(data, levels ? undefined : settings.system),
         unsaidLine(data, levels),
         gapsLine(gaps),
@@ -56,6 +58,12 @@ export async function writingStatus(root: string, context: Context): Promise<str
         inboxLine(root) ?? "",
         problemsLine(problems, "the adventure"),
     ].filter((line) => line !== "");
+}
+
+/** What the author and the co-author settled, kept in a setting that is a list, for a chat that begins without it; empty while nothing is. */
+function listLine(title: string, items: string[] | null | undefined): string
+{
+    return (items ?? []).length === 0 ? "" : `${title}: ${items?.join("; ")}`;
 }
 
 /** "For whoever runs it: levels 1-3 · party 4 characters · …", the data given, the levels said left out for a game system without them; empty while none is. */

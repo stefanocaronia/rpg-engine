@@ -72,7 +72,7 @@
 
     .followed-next::before {
         content: "▸ " / "";
-        color: var(--gold);
+        color: var(--gold-ink);
     }
 
     /* On a phone the followed quest takes two lines: the star and its picture on the left of both, its name, its clock and its time, then its next goal. */

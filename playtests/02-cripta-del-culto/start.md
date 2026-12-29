@@ -50,7 +50,7 @@ Each page describes only itself; where a thing is comes from its container's `co
 
 ## The fight
 
-In the Sala del rito: Malco, two Cultists around the altar and a Ghoul in a locked cage, which Malco opens (Sala del rito#La gabbia). Malco#In battaglia: Shield of Faith on himself first, then Hold Person on whoever threatens him most. 700 XP for two characters of 3rd level: high by the 2024 budget (SRD 5.2.1, p. 202), deadly by the 2014 one. The master may size it to the party.
+In the Sala del rito: Malco, two Cultists around the altar and a Ghoul in a locked cage, which Malco opens (Sala del rito#La gabbia). Malco#In battaglia: Shield of Faith on himself first, then Hold Person on whoever threatens him most. 700 XP for two characters of 3rd level: high by the budget of rules Combat Encounters (SRD 5.2.1; 300 low, 450 moderate, 800 high). The master may size it to the party.
 
 ## What to watch
 

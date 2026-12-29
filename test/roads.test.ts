@@ -47,6 +47,9 @@ describe("lengths and speeds (ROA-1, TRV-1, D-262)", () => {
         const fifth = { mile: 1500, foot: 0.3 };
         const metric = (text: string): string => lengthsInUnits(text, "metric", fifth);
         expect(metric("30 ft., fly 60 ft.")).toBe("9 m, fly 18 m");
+        expect(metric("range 20/60 ft., 1/2 mile")).toBe("range 6/18 m, 750 m");
+        expect([metric("3/4 mile"), metric("1 1/2 miles"), metric("a 1/4-mile walk")]).toEqual(["1.1 km", "2.3 km", "a 375 m walk"]);
+        expect([metric("range 1,000/3,000 feet"), metric("7.5/15 ft"), metric("10/20/30 ft"), metric("AC 15 20/60 ft.")]).toEqual(["range 300/900 m", "2.3/4.5 m", "3/6/9 m", "AC 15 6/18 m"]);
         expect(metric("a 15-foot cone")).toBe("a 4.5 m cone");
         expect(metric("a 10-foot-radius sphere")).toBe("a 3 m radius sphere");
         expect(metric("Range 1,000 feet")).toBe("Range 300 m");

@@ -499,6 +499,8 @@ export interface ShownGrid
         kind: string;
         blocks?: true;
         difficult?: true;
+        /** Not found yet: given to the author of an adventure alone (AUT-6). */
+        hidden?: true;
         footprint?: [number, number];
         like?: string;
         draw?: { d: string; material: string; }[];
@@ -507,6 +509,8 @@ export interface ShownGrid
     }[];
     /** How its ground looks (D-325): floor, cave, paving, a biome, or plain. */
     ground: string;
+    /** Where its ground is a floor and the legend names a ground, as the grass round a hut, how that looks (GRD-2). */
+    openGround?: string;
     exits: { square: string; to?: string; }[];
     /** Who stands where: the side of what they fill, when more than a square, and how far from the player character (GRD-4, D-328). */
     at: (ShownPerson & { square: string; side?: number; distance?: string; })[];
@@ -987,6 +991,7 @@ export type View =
     | { kind: "world"; known: KnownEntry[]; documents: ShownDocument[]; calendar: ShownCalendar; strangers?: Stranger[]; }
     | { kind: "setup"; mode?: string; name: string; folderName: boolean; missing: string[]; questions: PlayerSetting[]; left?: string[]; }
     | ({ kind: "adventure"; } & AdventureDocument)
+    | ({ kind: "print"; } & AdventurePrint)
     | { kind: "unknown"; text: string; };
 
 /**
@@ -1043,8 +1048,8 @@ export type PageEntry = Extract<View, { kind: "page"; }> & {
 /** A road the map draws, with its stops and the km between them. */
 export type RoadEntry = MapRoad & { road: true; gaps: Gap[]; };
 
-/** A place as the world's list gives it, its page whole as the author reads it, whether the adventure starts there. */
-export type PlaceEntry = KnownEntry & { text: string; start?: true; gaps: Gap[]; };
+/** A place as the world's list gives it, its page whole as the author reads it, whether it has a map, which look gives, whether the adventure starts there. */
+export type PlaceEntry = KnownEntry & { text: string; mapped?: true; start?: true; gaps: Gap[]; };
 
 /** A chapter of the adventure's document (D-630), in its order; other only with entries. */
 export type AdventureChapter =
@@ -1063,6 +1068,63 @@ export interface AdventureDocument
     data: { levels?: { from: number; to: number; }; party?: string; length?: string; content?: string[]; author?: string; license?: string; version?: string; };
     gaps: Gap[];
     chapters: AdventureChapter[];
+}
+
+/** A page of the adventure as its print lays it, its texts with their links as the page writes them, its maps for the master and for the players. */
+export interface PrintEntry
+{
+    name: string;
+    type?: string;
+    kind?: string;
+    within?: string;
+    text: string;
+    picture?: { file: string; version: number; };
+    voice?: string;
+    /** Where the adventure starts, by the opening page; or that this place is the one. */
+    start?: string | true;
+    main?: true;
+    deadline?: string;
+    clock?: { value: number; max: number; name?: string; };
+    giver?: string;
+    place?: string;
+    by?: string[];
+    holds?: string[];
+    around?: string[];
+    coins?: string;
+    more?: { name: string; value: string; }[];
+    /** Who may come to blows in a place, with the values the game system keeps at hand in a fight and the page that has all their numbers. */
+    fighters?: { name: string; values: SheetValue[]; sheet: string; }[];
+    stops?: { name?: string; km: number; }[];
+    /** Its own numbers; without any, the page whose numbers it takes. */
+    numbers?: SheetGroup[];
+    numbersOf?: string;
+    map?: ShownGrid;
+    playersMap?: ShownGrid;
+    playersText?: string;
+}
+
+/** A page of the game system the adventure uses, printed once, with who uses it. */
+export interface PrintUsed
+{
+    name: string;
+    type?: string;
+    by: string[];
+    sheet: SheetGroup[];
+    text: string;
+}
+
+/** The adventure as its print lays it: its chapters without the empty ones, the secrets a link may lead to, the system's pages it uses, what it owes to others. */
+export interface AdventurePrint
+{
+    title: string;
+    premise?: string;
+    data: AdventureDocument["data"];
+    chapters: { id: Exclude<AdventureChapter["id"], "secrets">; entries: PrintEntry[]; }[];
+    secrets: { page: string; name: string; }[];
+    used: PrintUsed[];
+    credits: { system?: string; brought: string[]; sourced: boolean; };
+    /** The campaign's language, while the system's pages are being translated into it. */
+    translating?: string;
 }
 
 /**
