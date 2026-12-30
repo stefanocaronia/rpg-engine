@@ -162,7 +162,7 @@ function shownPlace(root: string, context: Context, deck: DeckInPlay, from: stri
     const { world, page, kind } = deck;
     const knowledge = playerKnowledge(root, world, who);
     const { id, name } = shownDeckName(knowledge, page, kind);
-    const back = deckBack(root, context, world, knowledge, page, kind);
+    const back = deckBack(root, context, knowledge, page, kind);
     const shown = { id, deck: name, ...(back !== undefined && { back }) };
     return isHand(from) ? { ...shown, from: from === `[[${who}]]` ? "hand" : "other hand", hand: handsSeen(believed(deck)).indexOf(from) } : { ...shown, from: isPile(from) ? "pile" : from };
 }

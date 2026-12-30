@@ -48,7 +48,7 @@ export function deckPages(world: World): Page[]
 export function deckKindOf(root: string, context: Context, world: World, page: Page): DeckKind
 {
     if (page.system !== undefined && page.fields.deck !== undefined) {
-        throw new Error(`${page.name} is a page of the game system, the same for every deck of its kind: write the campaign's own, an item with item set to [[${page.name}]], and use that.`);
+        throw new Error(`${page.name} is a page of the game system, the same for every deck of its kind: write the campaign's own, an item with a name of its own, such as whose it is, and item set to [[${page.name}]], and use that.`);
     }
 
     if (!isDeck(world, page)) {

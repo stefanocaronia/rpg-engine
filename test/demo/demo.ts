@@ -50,7 +50,7 @@ export interface DemoOptions
     town?: boolean;
     /** The party on a floor of a palace near Guadoscuro, a floor below it unknown down known stairs, and a network of levels with no place (LVL-1 to LVL-6). */
     levels?: boolean;
-    /** The party at the inn with no fight: Oda's tarots, out of play, and a hand of cards against Bertoldo with the innkeeper's (D-670). */
+    /** The party at the inn with no fight: Oda's tarots, out of play, and a hand of cards against Bertoldo with the innkeeper's (D-670); in the 5e, the Deck of Many Things. */
     cards?: boolean;
     /** A campaign for writing an adventure (D-627), in place of the one in play: its author's page, with no party, scene nor dice (AUT-6). */
     writing?: boolean;
@@ -83,7 +83,11 @@ export function fifthEditionMissing(): string | undefined
 }
 
 /** A question the demo asks as the master does with ask: checks or answers, the dice of a rest (ASK-14), or an attempt on a lock with the lockpicking extension (D-507). */
-export type DemoQuestion = { question: string; options: string[]; } | { question: string; recipe: string; } | { question: string; pick: object; } | { question: string; lock: string; check: string; };
+export type DemoQuestion = { question: string; options: string[]; } | { question: string; recipe: string; } | { question: string; pick: { deck: string; [key: string]: unknown; }; first?: object[]; } | {
+    question: string;
+    lock: string;
+    check: string;
+};
 
 /** The choices the demos ask alike: a way to jump, and four ways past the captain. */
 const demoChoices: DemoQuestion[] = [
@@ -118,13 +122,25 @@ const demoQuestions: Record<DemoSystem, DemoQuestion[]> = {
     ],
 };
 
-/** What the demo of the cards asks: three from Oda's fan, one of Ettore's hand to play, one drawn, and as many as he likes to throw away. */
+/** The hand under way with the innkeeper's cards: three each, the trump, and Bertoldo's card on the table. */
+const demoHand = [
+    { do: "shuffle", from: "all" },
+    { do: "deal", to: ["Ettore", "Bertoldo"], count: 3 },
+    { do: "move", to: "table", slot: "briscola", up: true },
+    { do: "move", from: "Bertoldo", count: 1, to: "table", slot: "Bertoldo", up: true },
+];
+const gathered = [{ do: "shuffle", from: "all" }];
+
+/** The moves of `first` come before their question, so that no turn of the demo finds an empty hand or deck. What the demo of the cards asks: three from Oda's fan, one of Ettore's hand to play, one drawn, and as many as he likes to throw away. */
 const cardQuestions: DemoQuestion[] = [
-    { question: "Scegli tre carte dal ventaglio di Oda", pick: { deck: "Arcani di Oda", to: "table", up: true, count: 3 } },
-    { question: "Bertoldo aspetta: che carta giochi?", pick: { deck: "Carte dell'oste", from: "Ettore", to: "table", slot: "Ettore", up: true } },
+    { question: "Scegli tre carte dal ventaglio di Oda", pick: { deck: "Arcani di Oda", to: "table", up: true, count: 3 }, first: gathered },
+    { question: "Bertoldo aspetta: che carta giochi?", pick: { deck: "Carte dell'oste", from: "Ettore", to: "table", slot: "Ettore", up: true }, first: demoHand },
     { question: "Pesca una carta", pick: { deck: "Carte dell'oste", to: "Ettore" } },
     { question: "Quali carte butti via?", pick: { deck: "Carte dell'oste", from: "Ettore", to: "discard", most: 3 } },
 ];
+
+/** In the 5e, two from the Deck of Many Things too. */
+const manyThings: DemoQuestion = { question: "Il mazzo freme tra le tue dita: ne avevi dichiarate due", pick: { deck: "Mazzo di Lupa", to: "table", up: true, count: 2 }, first: gathered };
 
 /** What the co-author asks the author with buttons while the adventure is written (D-632): choices alone, never a roll. */
 const writingQuestions: DemoQuestion[] = [
@@ -312,7 +328,7 @@ export async function serveDemo(
         fake.setCampaign(dashboard.url);
     }
 
-    const questions = cards ? cardQuestions : writing ? writingQuestions : demoQuestions[system].filter((question) => !("lock" in question) || lockpicking);
+    const questions = cards ? (system === "5e" ? [manyThings, ...cardQuestions] : cardQuestions) : writing ? writingQuestions : demoQuestions[system].filter((question) => !("lock" in question) || lockpicking);
 
     // The rolls the player may see made since the last look, told to the demo's master as the page's server tells the table's chat; the first look only
     // notes where the log stands.
@@ -339,7 +355,12 @@ export async function serveDemo(
             await runCommandLine(["change", "Ettore", "hp", "--to", "14"], { ...context, files: session });
         }
 
-        const answered = await withFiles(session, async () => ask.format(await ask.run(ask.input.parse(asked), { ...context, files: session, page: dashboard.player, ...(signal === undefined ? {} : { signal }) })));
+        if ("pick" in asked && asked.first !== undefined) {
+            await runCommandLine(["cards", asked.pick.deck, "--moves", JSON.stringify(asked.first)], { ...context, files: session });
+        }
+
+        const { first: _, ...question } = { first: undefined, ...asked };
+        const answered = await withFiles(session, async () => ask.format(await ask.run(ask.input.parse(question), { ...context, files: session, page: dashboard.player, ...(signal === undefined ? {} : { signal }) })));
         await tellRolls();
         return answered;
     };
@@ -543,8 +564,8 @@ async function makeDemoLock(context: Context): Promise<void>
     }
 }
 
-/** Oda's tarots and the innkeeper's cards, a hand of them under way: three cards each, the trump, and Bertoldo's card on the table. */
-async function makeDemoCards(rpg: (...args: string[]) => Promise<void>): Promise<void>
+/** Oda's tarots and the innkeeper's cards, a hand of them under way: three cards each, the trump, and Bertoldo's card on the table; in the 5e, the Deck of Many Things too. */
+async function makeDemoCards(rpg: (...args: string[]) => Promise<void>, system: DemoSystem): Promise<void>
 {
     await rpg("write", "Oda", "--type", "character", "--set", "role=npc", "--text", "Una vecchia che legge le carte nella stanza sul retro.");
 
@@ -553,8 +574,13 @@ async function makeDemoCards(rpg: (...args: string[]) => Promise<void>): Promise
         await rpg("move", name, "--to", "Ettore");
     }
 
-    const moves = [{ do: "deal", to: ["Ettore", "Bertoldo"], count: 3 }, { do: "move", to: "table", slot: "briscola", up: true }, { do: "move", from: "Bertoldo", count: 1, to: "table", slot: "Bertoldo", up: true }];
-    await rpg("cards", "Carte dell'oste", "--moves", JSON.stringify(moves));
+    await rpg("cards", "Carte dell'oste", "--moves", JSON.stringify(demoHand));
+
+    if (system === "5e") {
+        await rpg("write", "Mazzo di Lupa", "--type", "item", "--set", "item=[[Deck of Many Things]]");
+        await rpg("move", "Mazzo di Lupa", "--to", "Ettore");
+        await rpg("cards", "Mazzo di Lupa", "--moves", JSON.stringify(gathered));
+    }
 }
 
 /**
@@ -864,7 +890,7 @@ async function makeDemo(context: Context, folder: string, system: DemoSystem, wh
         : where === "levels"
         ? makeDemoLevels(rpg, folder, system)
         : where === "cards"
-        ? makeDemoCards(rpg)
+        ? makeDemoCards(rpg, system)
         : where === "fight"
         ? makeDemoFight(rpg, folder, system)
         : makeDemoStreet(rpg, folder, system, where === "street-modern" ? "modern" : "fantasy"));

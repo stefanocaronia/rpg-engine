@@ -2,7 +2,7 @@
 // out of play the player has fun with the deck, on the page alone, and has its back drawn again, which is the picture of its page.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { readDecks } from "../api.ts";
-import type { Asked, SeenCard, ShownDeck } from "../data.ts";
+import type { Asked, ShownDeck } from "../data.ts";
 import { Icon } from "../parts/icons.tsx";
 import { PictureButton } from "../parts/picture.tsx";
 import { type Answering, useAnswering } from "../play/answers.tsx";
@@ -89,31 +89,25 @@ function DeckTable({ deck, asked, phone, who, ownWords, onAnswered }: { deck: Sh
         }
     };
 
-    // The cards asked go as the last is touched; one the player can read, as of their hand, is played by a second touch or by Done.
-    const onPick = (place: number, card: SeenCard): void => {
+    // The cards asked go as the last is touched; only when the player says how many, by Done.
+    const onPick = (place: number): void => {
         if (pick === undefined || answering.gone) {
             return;
         }
 
         const { least, most } = pick;
-        const isAgain = picked.includes(place);
-
-        if (isAgain && most === 1) {
-            send([place]);
-            return;
-        }
-
+        const isAgain = picked.includes(place) && !(least === 1 && most === 1);
         const next = isAgain ? picked.filter((one) => one !== place) : most === 1 ? [place] : picked.length < most ? [...picked, place] : picked;
         setPicked(next);
 
-        if (card.title === undefined && least === most && next.length === most && !isAgain) {
+        if (least === most && next.length === most) {
             send(next);
         }
     };
 
     const start = (): Fun => shuffled(deck, Math.random);
     const onDraw = pick !== undefined && deckAsked(deck, pick) === "pile"
-        ? () => onPick(picked.length, {})
+        ? () => onPick(picked.length)
         : isFree && (playing === undefined || playing.left.length > 0)
         ? () => setFun(drawn(playing ?? start()))
         : undefined;
@@ -175,8 +169,7 @@ function AskedCards({ asked, answering, picked, who, ownWords, onDone }: { asked
         return null;
     }
 
-    const { least, most, cards } = pick;
-    const isSentByHand = least !== most || cards.some((card) => card.title !== undefined);
+    const { least, most } = pick;
     return (
         <section class={answering.gone ? "asked asked-cards sent" : "asked asked-cards"} aria-labelledby={`asked-${asked.id}`}>
             <SmallRobot className="asked-robot" />
@@ -185,7 +178,7 @@ function AskedCards({ asked, answering, picked, who, ownWords, onDone }: { asked
                 <p id={`asked-${asked.id}`} class="asked-question" dir="auto" role="alert">{asked.question}</p>
                 <div class="asked-cards-line">
                     <span class="asked-cards-count" role="status">{least === most ? t("{count} of {most}", { count: picked.length, most }) : t("{count} of up to {most}", { count: picked.length, most })}</span>
-                    {isSentByHand && (
+                    {least !== most && (
                         <button type="button" class="button gold" disabled={answering.gone || picked.length < least} onClick={onDone}>
                             <Icon name="check" />
                             {t("Done")}

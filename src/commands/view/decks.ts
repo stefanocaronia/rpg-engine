@@ -83,7 +83,7 @@ function shownDeck(sight: PlaceSight, page: Page): ShownDeck
     const there = (place: string): Card[] => cards.filter((card) => card.place === place);
     const shown = (some: Card[]): SeenCard[] => some.map((card) => seenCard(card, kind));
     const table = there("table");
-    const back = deckBack(root, context, world, knowledge, page, kind);
+    const back = deckBack(root, context, knowledge, page, kind);
     const { id, name, known } = shownDeckName(knowledge, page, kind);
     return {
         id,

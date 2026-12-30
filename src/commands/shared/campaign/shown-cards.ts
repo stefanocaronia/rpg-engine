@@ -1,15 +1,15 @@
 // The cards of a deck as the player may see them (CRD-5, CRD-8), for their page: the deck's name and its own mark, its back, and each card by its face only once
 // they have seen it.
 import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { type Card, type CardFace, type DeckKind, findDeckKind, isHand } from "../../../cards/index.ts";
 import type { Context, SeenCard } from "../../../core/context.ts";
 import { files } from "../../../core/store.ts";
 import { hiddenImageName } from "../../../images/index.ts";
-import type { Page, World } from "../../../pages/index.ts";
+import type { Page } from "../../../pages/index.ts";
 import { type Knowledge, knowsPage } from "../characters/knowledge.ts";
 import { cardNamed, deckFolders } from "./decks.ts";
-import { imageFile, ownImage, shownImage } from "./images.ts";
+import { imageFile, ownImage } from "./images.ts";
 
 /** A deck by a mark of its own, which tells nothing of its page, and by its name, or its kind's while the player's character does not know it. */
 export function shownDeckName(knowledge: Knowledge | undefined, page: Page, kind: DeckKind): { id: string; name: string; known: boolean; }
@@ -42,20 +42,16 @@ export function seenFace({ title, value, image }: CardFace, kind: DeckKind): Pic
     return { title, ...(value !== undefined && { value }), ...(image !== undefined && { picture: kindPicture(kind, image) }) };
 }
 
-/** The back of a deck's cards, as an address among the pictures: the picture of its page, which is its back, else its kind's; none where neither has one. */
-export function deckBack(root: string, context: Context, world: World, knowledge: Knowledge | undefined, page: Page, kind: DeckKind): string | undefined
-{
-    const isKnown = knowledge !== undefined && knowsPage(knowledge, page);
-    const own = isKnown ? shownImage(root, context, world, page, (base) => knowsPage(knowledge, base)) : hiddenBack(root, context, page);
-    return own === undefined ? (kind.back === undefined ? undefined : kindPicture(kind, kind.back)) : `${encodeURIComponent(own.file)}?v=${own.version}`;
-}
-
-/** The picture of a deck's page the player does not know, by a name of its bytes, as the file's own is the page's (D-420). */
-function hiddenBack(root: string, context: Context, page: Page): { file: string; version: number; } | undefined
+/**
+ * The back of a deck's cards, as an address among the pictures: the picture its own page has, else its kind's; none where neither has one. The picture of the item it
+ * derives from is that item's, as an icon, never a back.
+ */
+export function deckBack(root: string, context: Context, knowledge: Knowledge | undefined, page: Page, kind: DeckKind): string | undefined
 {
     const path = imageFile(root, context, ownImage(page));
-    const file = path === undefined ? undefined : hiddenImageName(path);
-    return path === undefined || file === undefined ? undefined : { file, version: Math.trunc(files().modified(path) ?? 0) };
+    // The player does not know the page: its picture goes by a name of its bytes, as the file's own is the page's (D-420).
+    const file = path === undefined ? undefined : knowledge !== undefined && knowsPage(knowledge, page) ? basename(path) : hiddenImageName(path);
+    return path !== undefined && file !== undefined ? `${encodeURIComponent(file)}?v=${changed(path)}` : kind.back === undefined ? undefined : kindPicture(kind, kind.back);
 }
 
 /** The file of a picture of a kind of deck, by the kind and the picture its address names: only one its deck.yaml links. */
@@ -67,5 +63,10 @@ export function deckPictureFile(root: string, context: Context, id: string, pict
 
 function kindPicture(kind: DeckKind, picture: string): string
 {
-    return `deck/${kind.id}/${encodeURIComponent(picture)}?v=${Math.trunc(files().modified(join(kind.folder, picture)) ?? 0)}`;
+    return `deck/${kind.id}/${encodeURIComponent(picture)}?v=${changed(join(kind.folder, picture))}`;
+}
+
+function changed(path: string): number
+{
+    return Math.trunc(files().modified(path) ?? 0);
 }

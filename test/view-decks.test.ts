@@ -146,6 +146,17 @@ describe("what the player sees of a deck (VIEW-16, CRD-5)", () => {
         await rpg("image", "Mazzo", "inbox/dorso.svg");
         expect(decks()[0].back).toMatch(/^Mazzo\.svg\?v=\d+$/);
     });
+
+    it("has its kind's back when only the item it derives from has a picture, as the icon of a game system's deck (CRD-9)", async () => {
+        mkdirSync(join(folder, "inbox"), { recursive: true });
+        writeFileSync(join(folder, "inbox", "icona.svg"), svg);
+        await rpg("write", "Mazzo in vendita", "--type", "item", "--set", "deck=small");
+        await rpg("image", "Mazzo in vendita", "inbox/icona.svg");
+        await rpg("write", "Mazzo di Kira", "--type", "item", "--set", "item=[[Mazzo in vendita]]");
+        await rpg("move", "Mazzo di Kira", "--to", "Kira");
+        await rpg("write", "Kira", "--add", "knows=[[Mazzo in vendita]]");
+        expect(decks().find((deck) => deck.name === "Mazzo di Kira")?.back).toMatch(/^deck\/small\/images%2Fback\.svg/);
+    });
 });
 
 describe("what a cheat does in secret (CRD-8)", () => {

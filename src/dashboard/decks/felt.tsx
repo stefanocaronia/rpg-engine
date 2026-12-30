@@ -26,7 +26,7 @@ export interface Touch
 {
     asked: CardsAsked | undefined;
     picked: number[];
-    onPick(place: number, card: SeenCard): void;
+    onPick(place: number): void;
     /** A touch on the deck: a card drawn for fun, or one more of those the master asks from it. */
     onDraw?: (() => void) | undefined;
 }
@@ -131,7 +131,7 @@ function TableCard({ sprite, at, spot, home, back, where, nthThere, count, isPic
     isPicked: boolean;
     isStop: boolean;
     onFocus(): void;
-    onPick(place: number, card: SeenCard): void;
+    onPick(place: number): void;
     onLook(card: SeenCard): void;
 })
 {
@@ -168,7 +168,7 @@ function TableCard({ sprite, at, spot, home, back, where, nthThere, count, isPic
             aria-pressed={touch === undefined ? undefined : isPicked}
             tabIndex={isStop ? 0 : -1}
             onFocus={onFocus}
-            onClick={() => (touch === undefined ? onLook(card) : onPick(touch, card))}
+            onClick={() => (touch === undefined ? onLook(card) : onPick(touch))}
         >
             <Turning card={card} back={back} />
         </button>
