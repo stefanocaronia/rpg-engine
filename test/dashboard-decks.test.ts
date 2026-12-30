@@ -4,7 +4,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { CardsAsked, ShownDeck } from "../src/dashboard/data.ts";
 import { canPlayAlone, drawn, shuffled, withFun } from "../src/dashboard/decks/fun.ts";
-import { cardRatio, layCards, type Spot } from "../src/dashboard/decks/laying.ts";
+import { cardRatio, isPiled, layCards, type Spot } from "../src/dashboard/decks/laying.ts";
 import { deckAsked, deckOfQuestion, type Lying, lyingCards, placesPicked } from "../src/dashboard/decks/lying.ts";
 import { matched, type Sprite } from "../src/dashboard/decks/sprites.ts";
 
@@ -154,7 +154,10 @@ describe("the cards laid in the room there is", () => {
                     const laid = layCards(cards, { pile: pile && fan === 0, empty: 0 }, room);
                     expect(laid.cards).toHaveLength(cards.length);
 
-                    for (const spot of [...laid.cards, ...(laid.pile === undefined ? [] : [laid.pile])]) {
+                    const isPile = (card: Lying): boolean => isPiled(cards.filter((other) => other.zone === card.zone && other.group === card.group));
+                    const played = laid.cards.filter((_, index) => !isPile(cards[index]));
+
+                    for (const spot of [...played, ...(laid.pile === undefined ? [] : [laid.pile])]) {
                         for (const corner of corners(spot)) {
                             expect(corner.x).toBeGreaterThanOrEqual(-1);
                             expect(corner.x).toBeLessThanOrEqual(room.width + 1);
@@ -164,7 +167,7 @@ describe("the cards laid in the room there is", () => {
                     }
 
                     const boxes = (zone: Lying["zone"]): { x: number; y: number; }[] => cards.flatMap((card, index) => (card.zone === zone ? corners(laid.cards[index]) : []));
-                    const table = boxes("table");
+                    const table = cards.flatMap((card, index) => (card.zone === "table" && !isPile(card) ? corners(laid.cards[index]) : []));
                     const [top, foot] = [Math.max(0, ...boxes("other").map((at) => at.y)), Math.min(room.height, ...boxes("hand").map((at) => at.y), ...boxes("fan").map((at) => at.y))];
                     const side = Math.min(room.width, ...boxes("discard").map((at) => at.x), ...(laid.pile === undefined || cards.length === 0 ? [] : corners(laid.pile).map((at) => at.x)));
 
@@ -184,21 +187,26 @@ describe("the cards laid in the room there is", () => {
         expect(layCards([], { pile: true, empty: 0 }, room).pile).toMatchObject({ x: 308, width: 170 });
         const three = layCards([..."123"].flatMap((slot) => lying("table", slot, 1)), { pile: true, empty: 0 }, room);
         expect(three.cards[0].width).toBeGreaterThan(140);
-        expect(three.cards.every((card) => card.named)).toBe(true);
         const ten = layCards([..."1234567890"].flatMap((slot) => lying("table", slot, 1)), { pile: true, empty: 0 }, room);
         expect(ten.cards[0].width).toBeLessThan(three.cards[0].width);
         expect(ten.cards[0].width).toBeGreaterThan(75);
         expect(layCards(lying("fan", "", 21), { pile: false, empty: 3 }, room).empty).toHaveLength(3);
     });
 
-    it("lie in a pile where they are face down and none is asked for, as the tricks won, so that those in play stay large", () => {
+    it("come out of the edge in a pile where they are face down and none is asked for, as the tricks won, the player's at the foot", () => {
         const room = { width: 616, height: 560, phone: false };
         const open = (group: string): Lying => ({ zone: "table", group, card: { title: group }, open: true });
         const tricks = lying("table", "prese di Varro", 24);
-        const { cards } = layCards([open("briscola"), ...tricks, open("presa")], { pile: true, empty: 0 }, room);
-        expect(cards[0].width).toBeGreaterThan(110);
-        expect(cards[24].x - cards[1].x).toBeLessThan(10);
+        const mine = lying("table", "prese di Kira", 4).map((card): Lying => ({ ...card, mine: true }));
+        const around = { pile: true, empty: 0 };
+        const { cards } = layCards([open("briscola"), ...tricks, ...mine, open("presa")], around, room);
+        const [theirs, own] = [cards[24], cards[28]];
         expect(cards.slice(1, 25).filter((card) => card.covered === true)).toHaveLength(20);
+        // The others' at the top right, the player's at the foot left, more than half on the table; the middle is of the cards in play.
+        expect([theirs.x > room.width * 0.8, theirs.y > 0, theirs.y < theirs.width]).toEqual([true, true, true]);
+        expect([own.x < room.width * 0.2, own.y < room.height, own.y > room.height - own.width]).toEqual([true, true, true]);
+        const alone = layCards([open("briscola"), open("presa")], around, room);
+        expect(cards[0].width).toBeGreaterThan(alone.cards[0].width - 1);
         // To pick from them, they are spread.
         const asked = layCards(tricks.map((card, touch) => ({ ...card, touch })), { pile: true, empty: 0 }, room);
         expect(asked.cards[23].x - asked.cards[0].x).toBeGreaterThan(300);

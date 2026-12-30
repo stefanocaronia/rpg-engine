@@ -11,6 +11,8 @@ export interface Lying
     card: SeenCard;
     open: boolean;
     touch?: number;
+    /** In a slot of the player's own, as the tricks they won. */
+    mine?: true;
 }
 
 /** What the master asks, as the table draws it: the cards of a place, or the deck itself, whose cards the player only counts. */
@@ -32,7 +34,7 @@ export function deckAsked(deck: ShownDeck, asked: CardsAsked | undefined): DeckA
 /** The cards on the table of a deck's page, `fan` backs of the deck spread when the master asks for some of them. */
 export function lyingCards(deck: ShownDeck, asked: CardsAsked | undefined, fan: number): Lying[]
 {
-    const table = tableOf(deck, asked).flatMap(({ slot, cards }) => cards.map(({ card, touch }): Lying => ({ zone: "table", group: slot, card, open: card.up === true, ...touching(touch) })));
+    const table = tableOf(deck, asked).flatMap(({ slot, own, cards }) => cards.map(({ card, touch }): Lying => ({ zone: "table", group: slot, card, open: card.up === true, ...touching(touch), ...(own && { mine: true as const }) })));
     const looked = deck.looked.map((card): Lying => ({ zone: "table", group: lookedGroup, card, open: true }));
     const hands = deck.hands.flatMap((hand, at) => {
         const isAsked = asked?.hand === at;
@@ -72,9 +74,9 @@ export function deckOfQuestion(asked: CardsAsked): ShownDeck
 }
 
 /** The slots of the table with their cards, each asked one with its place in the question. */
-function tableOf(deck: ShownDeck, asked: CardsAsked | undefined): { slot: string; cards: { card: SeenCard; touch?: number; }[]; }[]
+function tableOf(deck: ShownDeck, asked: CardsAsked | undefined): { slot: string; own?: true; cards: { card: SeenCard; touch?: number; }[]; }[]
 {
-    const slots = deck.table.map(({ slot, cards }) => ({ slot, cards: cards.map((card): { card: SeenCard; touch?: number; } => ({ card })) }));
+    const slots = deck.table.map(({ cards, ...slot }): ReturnType<typeof tableOf>[number] => ({ ...slot, cards: cards.map((card) => ({ card })) }));
 
     if (asked?.from !== "table") {
         return slots;

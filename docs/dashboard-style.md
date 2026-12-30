@@ -84,7 +84,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 - **Notices** (`.notice`): the page's own messages, `.problem` in `--low`, away in `--warn`, info in the accent, each with its icon. Never the master's words.
 - **The master's question**: stays in sight over the page, in the serif; only a card that belongs to it uses its frame.
 - **The chat**: never a card; its own ground, no shadow. The master's story in the serif, without bubbles, their work between calls small and muted; the player's at the end side. Out-of-game words differ by shape, never colour. The page draws the engine's marks from its data. An AI app is its name in text, never a logo.
-- **Playing cards**: 3:5, on a cloth alike in both themes; each flies in turn, named once turned.
+- **Playing cards**: 3:5, on a cloth alike in both themes; each flies in turn, named by its tip.
 - **Dice**: an outcome against a target says Success or Failure with a tick or cross.
 - **Dialogs and sheets**: `role="dialog"` named by its title; focus on its first control, and back on closing. On a phone, a sheet from the bottom (`PhoneSheet`). One with an action has a quiet button before it: Close where it informs, Cancel where it confirms a change; the X stays. A change to the rules confirms first, Cancel focused; elsewhere the quiet button never takes focus.
 - **Tooltips**: one for the page (`.page-tip`), in the top layer, reading `data-tip`; at a touch only for a mark that is not a control. For the eye alone: its words are also the control's name.

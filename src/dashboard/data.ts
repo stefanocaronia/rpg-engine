@@ -775,7 +775,7 @@ export interface ShownDeck
     back?: string;
     count: number;
     looked: SeenCard[];
-    table: { slot: string; cards: SeenCard[]; }[];
+    table: { slot: string; own?: true; cards: SeenCard[]; }[];
     hands: { who: string; own?: true; stranger?: true; cards: SeenCard[]; }[];
     discard: SeenCard[];
     /** Its cards, for the player to have fun with out of play (D-670 (2)); left out while they are a secret. */

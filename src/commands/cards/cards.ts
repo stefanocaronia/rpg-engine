@@ -29,6 +29,7 @@ export const cards = defineCommand({
     description: "Handle a deck of cards, for a game at an inn or a reading of tarots: it moves the cards and remembers where each is and who has seen it; the game's rules, its turns and who wins are yours. "
         + "A deck is an item with deck set to its kind; without a deck, cards lists the decks and the kinds there are. "
         + "The moves of a call are made in order, all or none: send together all that happens before the player's next choice. "
+        + "A card whose coming out tells or decides something for the player's character, as one of a reading of their fate, is the player's to draw: ask with pick, all of them at once, never drawn here. "
         + "A card drawn or laid is face down unless up is true. The hand of the player's character is theirs to see: you are told how many cards, never which, until one is shown or named. "
         + "To give a card away for good, or sell it, write an item in its new owner with card set to its name and deck to a link to its deck: the card leaves the deck by itself, and is back once the item is inside the deck. "
         + 'Example: deck "Worn Deck", moves [{do: "shuffle", from: "all"}, {do: "deal", to: ["Kira", "Varro"], count: 3}, {do: "move", to: "table", slot: "trump", up: true}].',

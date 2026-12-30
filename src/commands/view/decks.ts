@@ -3,7 +3,8 @@
 import { believed, type Card } from "../../cards/index.ts";
 import type { SeenCard } from "../../core/context.ts";
 import { type LogEntry, readLog } from "../../core/log.ts";
-import { isPlayerCharacter, type Page, pageNamed, pagesWithNameOrAlias, parsePageReference } from "../../pages/index.ts";
+import { comparableText } from "../../core/text.ts";
+import { isPlayerCharacter, type Page, pageNamed, pagesWithNameOrAlias, parsePageReference, playerCharacters, type World } from "../../pages/index.ts";
 import { deckInPlay } from "../cards/play.ts";
 import { deckPages } from "../shared/campaign/decks.ts";
 import { deckBack, handsSeen, seenCard, seenFace, shownDeckName } from "../shared/campaign/shown-cards.ts";
@@ -25,7 +26,8 @@ export interface ShownDeck
     /** How many cards it holds, and those of them the player has seen where they lie, from the top. */
     count: number;
     looked: SeenCard[];
-    table: { slot: string; cards: SeenCard[]; }[];
+    /** The slots of the table; own where their name is of a player's character, as the tricks of Kira. */
+    table: { slot: string; own?: true; cards: SeenCard[]; }[];
     hands: ShownHand[];
     /** The discards, the top first. */
     discard: SeenCard[];
@@ -88,12 +90,19 @@ function shownDeck(sight: PlaceSight, page: Page): ShownDeck
         ...(back !== undefined && { back }),
         count: there("deck").length,
         looked: shown(there("deck").filter((card) => card.seen?.includes("player"))),
-        table: [...new Set(table.map((card) => card.slot ?? ""))].map((slot) => ({ slot, cards: shown(table.filter((card) => (card.slot ?? "") === slot)) })),
+        table: [...new Set(table.map((card) => card.slot ?? ""))].map((slot) => ({ slot, ...(isOfPlayer(world, slot) && { own: true as const }), cards: shown(table.filter((card) => (card.slot ?? "") === slot)) })),
         hands: handsSeen(cards).map((hand) => ({ ...holder(sight, hand), cards: shown(there(hand)) })),
         discard: shown(there("discard")),
         ...(!kind.sealed && { faces: kind.cards.map((face) => ({ ...seenFace(face, kind), count: face.count })) }),
         ...(kind.reversible && { reversible: true as const }),
     };
+}
+
+/** Whether a slot's name holds that of a player's character, whole or a word of it. */
+function isOfPlayer(world: World, slot: string): boolean
+{
+    const words = comparableText(slot).split(/[^\p{L}\p{N}]+/u);
+    return playerCharacters(world).some((page) => comparableText(page.name).split(/[^\p{L}\p{N}]+/u).some((word) => word.length > 2 && words.includes(word)));
 }
 
 /** Who holds a hand, as the player knows them: by name, or by what is seen of them. */

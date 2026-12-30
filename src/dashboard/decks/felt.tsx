@@ -44,7 +44,7 @@ export function Felt({ deck, phone, touch, shuffles, controls }: { deck: ShownDe
     const how = deckAsked(deck, asked);
     const hasPile = how !== "fan" && (deck.count > 0 || how === "pile");
     const layout = room === undefined ? undefined : layCards(sprites.map((sprite) => sprite.lying), { pile: hasPile, empty: how === "fan" && asked?.toTable === true ? Math.min(asked.most, 5) : 0 }, room);
-    const home = layout?.pile ?? { x: (room?.width ?? 0) / 2, y: room?.height ?? 0, width: 80, turn: 0, named: false };
+    const home = layout?.pile ?? { x: (room?.width ?? 0) / 2, y: room?.height ?? 0, width: 80, turn: 0 };
     // The one stop of Tab: the card last reached, else the first that is a button.
     const isButton = ({ lying: { touch: asks, card } }: Sprite): boolean => asks !== undefined || card.title !== undefined;
     const stop = sprites[reached] !== undefined && isButton(sprites[reached]) ? reached : sprites.findIndex(isButton);
@@ -143,19 +143,7 @@ function TableCard({ sprite, at, spot, home, back, where, nthThere, count, isPic
     const known = card.title !== undefined;
     const name = known ? (open ? cardLabel(card) : t("{card}, face down", { card: card.title ?? "" })) : t("Card {n} of {count}, face down", { n: nthThere, count });
     const label = where === undefined ? name : `${where}: ${name}`;
-    const isNamed = spot.named && open && (card.picture !== undefined || card.reversed === true);
-    const drawn = (
-        <>
-            <Turning card={card} back={back} />
-            {/* A card still to be drawn has its name on it. */}
-            {known && isNamed && (
-                <span class="card-name" dir="auto" aria-hidden="true">
-                    {card.title}
-                    {card.reversed === true && <i>{t("upside down")}</i>}
-                </span>
-            )}
-        </>
-    );
+    const drawn = <Turning card={card} back={back} />;
 
     if (touch === undefined && !known) {
         return <span id={`deck-card-${sprite.key}`} class={classes} style={style} role="img" aria-label={label}>{drawn}</span>;
@@ -168,7 +156,7 @@ function TableCard({ sprite, at, spot, home, back, where, nthThere, count, isPic
             class={classes}
             style={style}
             data-at={at}
-            data-tip={known && !isNamed ? name : undefined}
+            data-tip={!known ? undefined : sprite.lying.zone === "table" ? label : name}
             aria-label={label}
             aria-pressed={touch === undefined ? undefined : isPicked}
             tabIndex={isStop ? 0 : -1}
@@ -209,32 +197,18 @@ function Pile({ spot, deck, shuffled, asked, picked, onDraw, children }: { spot:
                 ? <span class="pile-cards" role="img" aria-label={`${deck.name}: ${count}`}>{cards}</span>
                 : <button type="button" class="pile-cards" aria-label={t("Draw a card")} aria-description={count} onClick={onDraw}>{cards}</button>}
             {children}
-            <span class="pile-count num" aria-hidden="true">{asked && picked > 0 ? `+${picked}` : count}</span>
+            <span class="pile-count num" aria-hidden="true">{asked && picked > 0 ? `+${picked}` : deck.count}</span>
         </div>
     );
 }
 
-/** Whose hand it is or the discards, with how many cards, or the name of a slot of the table. */
+/** Whose hand it is, with how many cards, or how many the discards or a pile are: where each lies says the rest. */
 function GroupLabel({ label, deck, piled }: { label: Label; deck: ShownDeck; piled: number | undefined; })
 {
     const style = { left: `${label.x}px`, top: `${label.y}px`, width: `${label.width}px` };
 
-    if (label.zone === "table") {
-        return (
-            <span class="deck-label" style={style} dir="auto">
-                {slotName(label.group)}
-                {piled !== undefined && <span class="num">{` · ${piled}`}</span>}
-            </span>
-        );
-    }
-
-    if (label.zone === "discard") {
-        return (
-            <span class="deck-label" style={style}>
-                {t("Discards")}
-                <span class="num">{` · ${deck.discard.length}`}</span>
-            </span>
-        );
+    if (label.zone === "table" || label.zone === "discard") {
+        return <span class="deck-label num" style={style} aria-hidden="true">{piled ?? deck.discard.length}</span>;
     }
 
     const hand = deck.hands[Number(label.group)];

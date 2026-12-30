@@ -12,7 +12,6 @@ import { SmallRobot } from "../shell/master.tsx";
 import { PageHead } from "../shell/pages.tsx";
 import { PageTabs } from "../shell/tabs.tsx";
 import { t } from "../text.ts";
-import { cardLabel } from "./card.tsx";
 import { Felt } from "./felt.tsx";
 import { canPlayAlone, drawn, type Fun, shuffled, withFun } from "./fun.ts";
 import { deckAsked, deckOfQuestion, placesPicked } from "./lying.ts";
@@ -177,7 +176,6 @@ function AskedCards({ asked, answering, picked, who, ownWords, onDone }: { asked
     }
 
     const { least, most, cards } = pick;
-    const names = picked.flatMap((place) => (cards[place]?.title === undefined || pick.from === "deck" ? [] : [cardLabel(cards[place])]));
     const isSentByHand = least !== most || cards.some((card) => card.title !== undefined);
     return (
         <section class={answering.gone ? "asked asked-cards sent" : "asked asked-cards"} aria-labelledby={`asked-${asked.id}`}>
@@ -187,7 +185,6 @@ function AskedCards({ asked, answering, picked, who, ownWords, onDone }: { asked
                 <p id={`asked-${asked.id}`} class="asked-question" dir="auto" role="alert">{asked.question}</p>
                 <div class="asked-cards-line">
                     <span class="asked-cards-count" role="status">{least === most ? t("{count} of {most}", { count: picked.length, most }) : t("{count} of up to {most}", { count: picked.length, most })}</span>
-                    {names.length > 0 && <span class="asked-cards-names" dir="auto">{names.join(", ")}</span>}
                     {isSentByHand && (
                         <button type="button" class="button gold" disabled={answering.gone || picked.length < least} onClick={onDone}>
                             <Icon name="check" />

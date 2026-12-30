@@ -122,6 +122,11 @@ describe("what the player sees of a deck (VIEW-16, CRD-5)", () => {
         expect(decks()[0]).not.toHaveProperty("reversible");
     });
 
+    it("says which slots of the table are a player's character's, by their name", async () => {
+        await cards([{ do: "move", to: "table", slot: "prese di Kira", count: 2 }, { do: "move", to: "table", slot: "prese di Varro" }, { do: "move", to: "table", slot: "akiran" }]);
+        expect(decks()[0].table.map(({ slot, own }) => [slot, own])).toEqual([["prese di Kira", true], ["prese di Varro", undefined], ["akiran", undefined]]);
+    });
+
     it("has for its back the picture of its own page, before its kind's", async () => {
         await rpg("move", "Mazzo", "--to", "Kira");
         mkdirSync(join(folder, "inbox"), { recursive: true });

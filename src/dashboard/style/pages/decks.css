@@ -164,20 +164,6 @@
         line-height: 1.15;
     }
 
-    .card-name {
-        position: absolute;
-        top: calc(100% + 7px);
-        left: 50%;
-        width: calc(100% + 14px);
-        font-family: var(--serif);
-        font-size: var(--text-row);
-        font-weight: 600;
-        line-height: 1.15;
-        text-align: center;
-        translate: -50% 0;
-    }
-
-    .card-name i,
     .card-large-name i {
         display: block;
         color: var(--on-cloth-soft);
@@ -361,11 +347,6 @@
         font-weight: 700;
     }
 
-    .asked-cards-names {
-        font-family: var(--serif);
-        font-weight: 600;
-    }
-
     .deck-fun {
         display: flex;
         flex-wrap: wrap;
@@ -416,11 +397,6 @@
             transition: none;
         }
 
-        /* Its name comes once its face shows, never before. */
-        .deck-felt:not(.still) .deck-card.open .card-name {
-            animation: card-named var(--short) var(--ease) calc(max(var(--nth, 0) - 1, 0) * var(--turn-wait) + var(--flight)) backwards;
-        }
-
         /* A card that comes flies out of the deck, face down. */
         @starting-style {
             .deck-felt:not(.still) .deck-card:not(.gone) {
@@ -446,12 +422,6 @@
         pointer-events: none;
     }
 
-    @keyframes card-named {
-        from {
-            opacity: 0;
-        }
-    }
-
     @keyframes card-gone {
         to {
             opacity: 0;
@@ -467,10 +437,6 @@
     @media (max-width: 600px) {
         .deck-page {
             gap: 9px;
-        }
-
-        .card-name {
-            font-size: var(--text-small);
         }
 
         .deck-page .asked-robot {

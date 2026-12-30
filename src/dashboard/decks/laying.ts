@@ -1,5 +1,6 @@
 // Where the cards of a deck's page lie, in the pixels of its table: the others' hands at the top, the player's at the foot, or the fan the master asks to pick
-// from, the table between them, its cards as large as they fit, and the deck with the discards at its side. Pure: no drawing here.
+// from, the table between them, its cards as large as they fit, and at its side the deck with the discards; the piles no one plays with, as the tricks won,
+// come out of the edge by who has them, the player's at the foot. Pure: no drawing here.
 import { lookedGroup, type Lying } from "./lying.ts";
 
 /** How tall a card is for its width, the tarots' and the regional decks' alike. */
@@ -13,14 +14,13 @@ export interface Room
     phone: boolean;
 }
 
-/** A card's place: its centre, its width, how far it is turned, whether there is room for its name under it, and whether others of its pile cover it whole. */
+/** A card's place: its centre, its width, how far it is turned, and whether others of its pile cover it whole. */
 export interface Spot
 {
     x: number;
     y: number;
     width: number;
     turn: number;
-    named: boolean;
     covered?: true;
 }
 
@@ -31,7 +31,7 @@ export interface Around
     empty: number;
 }
 
-/** Words of the table: whose hand it is, the discards, or the name of a slot, over their middle. */
+/** Words of the table, over their middle: whose hand it is, or how many the discards or a pile are. */
 export interface Label
 {
     zone: "table" | "hand" | "other" | "discard";
@@ -57,16 +57,13 @@ interface Box
     bottom: number;
 }
 
-// The room between things, and under a card that of a name in two lines, of the words that say it lies upside down, and of a slot's name.
+// The room between things, and that of the words under them.
 const gapOf = (phone: boolean): number => (phone ? 10 : 16);
-const nameRoom = 38;
-const reversedRoom = 16;
-const slotRoom = 18;
 const labelRoom = 20;
-// Under this width a card has no name under it: its enlargement and its tip say it.
-const leastNamed = 62;
-// Under this one a slot of the table does not even say its own.
-const leastWords = 30;
+// How much of a pile at the edge is on the table.
+const pileShown = 0.6;
+// How narrow a few cards side by side may be, rather than larger in two lines.
+const leastAbreast = 62;
 // How far the edges of a pile show, whatever it holds.
 const pileEdge = 8;
 
@@ -79,30 +76,45 @@ export function layCards(lying: Lying[], { pile, empty }: Around, room: Room): L
     const labels: Label[] = [];
     const inZone = (zone: Lying["zone"]): Lying[] => lying.filter((card) => card.zone === zone);
     const [others, own, fan, table, discard] = [inZone("other"), inZone("hand"), inZone("fan"), inZone("table"), inZone("discard")];
-    const slots = grouped(table);
+    const slots = grouped(table).filter(({ cards }) => !isPiled(cards));
+    const piles = grouped(table).filter(({ cards }) => isPiled(cards));
+    const edge = layEdges(piles, room, spots);
+    labels.push(...edge.labels);
+    // A hand alone stays in the middle, clear of the piles in its corner; more hands share what the piles leave.
+    const beside = (groups: unknown[], width: number, side: "left" | "right"): Box => ({
+        ...box,
+        left: box.left + (groups.length === 1 || side === "left" ? width : 0),
+        right: box.right - (groups.length === 1 || side === "right" ? width : 0),
+    });
 
     // Alone, the deck stands in the middle, as large as it looks good.
     if (lying.length === 0 && empty === 0) {
         const width = Math.min(room.width / 2.4, (box.bottom - box.top - labelRoom) / cardRatio, 170);
-        return { cards: [], ...(pile ? { pile: { x: room.width / 2, y: room.height / 2 - labelRoom / 2, width, turn: 0, named: true } } : {}), empty: [], labels };
+        return { cards: [], ...(pile ? { pile: { x: room.width / 2, y: room.height / 2 - labelRoom / 2, width, turn: 0 } } : {}), empty: [], labels };
     }
 
     if (others.length > 0) {
         const width = Math.min(room.width / 9, 50);
         const groups = grouped(others);
-        layRow(groups, { ...box, bottom: box.top + width * cardRatio }, width, 0.4, 0, spots);
-        labels.push(...rowLabels("other", groups, box, box.top + width * cardRatio + labelRoom / 2));
-        box.top += width * cardRatio + labelRoom + gap;
+        const row = beside(groups, edge.top.width, "right");
+        layRow(groups, { ...row, bottom: box.top + width * cardRatio }, width, 0.4, 0, spots);
+        labels.push(...rowLabels("other", groups, row, box.top + width * cardRatio + labelRoom / 2));
+        box.top += Math.max(width * cardRatio + labelRoom + gap, edge.top.height);
+    } else {
+        box.top += edge.top.height;
     }
 
     if (own.length > 0) {
         const width = Math.min(room.width / 4.4, (room.height * 0.28) / cardRatio, 118);
         const groups = grouped(own);
         const names = groups.length > 1 ? labelRoom : 0;
-        const tall = layRow(groups, { ...box, bottom: box.bottom - names }, width, 1.06, 2.4, spots);
-        labels.push(...(names === 0 ? [] : rowLabels("hand", groups, box, box.bottom - labelRoom / 2)));
+        const row = beside(groups, edge.foot.width, "left");
+        const tall = layRow(groups, { ...row, bottom: box.bottom - names }, width, 1.06, 2.4, spots);
+        labels.push(...(names === 0 ? [] : rowLabels("hand", groups, row, box.bottom - labelRoom / 2)));
         // A card picked rises a little.
-        box.bottom -= names + tall + width * 0.2 + gap;
+        box.bottom -= Math.max(names + tall + width * 0.2 + gap, edge.foot.height);
+    } else {
+        box.bottom -= edge.foot.height;
     }
 
     if (fan.length > 0) {
@@ -110,40 +122,27 @@ export function layCards(lying: Lying[], { pile, empty }: Around, room: Room): L
         box.bottom -= layFan(fan, box, room, slots.length > 4 ? 0.24 : 0.36, spots) + gap;
     }
 
-    const side = pile || discard.length > 0 ? layPile(pile, discard, box, room, spots) : undefined;
-
-    if (side !== undefined && discard.length > 0) {
-        const { x, y, width } = spots.get(discard[0]) ?? { x: 0, y: 0, width: 0 };
-        labels.push({ zone: "discard", group: "", x, y: y + (width * cardRatio) / 2 + labelRoom / 2, width: width + 16 });
-    }
-
-    const middle: Box = side === undefined ? box : { ...box, right: side.left - gap };
-    const words = table.some((card) => card.open && card.card.reversed === true) ? nameRoom + reversedRoom : nameRoom;
-    const emptySpots = slots.length === 0 && empty > 0 ? laySlots(Array.from({ length: empty }, () => ({ count: 1, isNamed: false, isPile: false })), middle, room, 0).flatMap((slot) => slot.cards) : [];
-    laySlots(slots.map(({ group, cards }) => ({ count: cards.length, isNamed: isNamedSlot(group), isPile: isPiled(cards) })), middle, room, words).forEach((laid, index) => {
-        const { group, cards } = slots[index];
-        cards.forEach((card, at) => spots.set(card, laid.cards[at]));
-
-        if (laid.label !== undefined) {
-            labels.push({ zone: "table", group, ...laid.label });
-        }
-    });
+    const side = laySide(discard, pile, box, room, spots);
+    labels.push(...side.labels);
+    const middle: Box = { ...box, right: box.right - side.width };
+    const emptySpots = slots.length === 0 && empty > 0 ? laySlots(Array.from({ length: empty }, () => 1), middle, room).flat() : [];
+    laySlots(slots.map(({ cards }) => cards.length), middle, room).forEach((laid, index) => slots[index].cards.forEach((card, at) => spots.set(card, laid[at])));
 
     return {
-        cards: lying.map((card) => spots.get(card) ?? { x: room.width / 2, y: room.height / 2, width: 0, turn: 0, named: false }),
-        ...(side?.pile === undefined ? {} : { pile: side.pile }),
+        cards: lying.map((card) => spots.get(card) ?? { x: room.width / 2, y: room.height / 2, width: 0, turn: 0 }),
+        ...(side.pile === undefined ? {} : { pile: side.pile }),
         empty: emptySpots,
         labels,
     };
 }
 
-/** Whether the cards of a slot lie in a pile: more than one, all face down, none asked for, as the tricks won. */
+/** Whether the cards of a slot lie in a pile, at the edge: more than one, all face down, none asked for, as the tricks won. */
 export function isPiled(cards: Lying[]): boolean
 {
     return cards.length > 1 && cards.every((card) => !card.open && card.touch === undefined);
 }
 
-/** Whether a slot has a name of its own to show, not its number alone. */
+/** Whether a slot has a name of its own to say, not its number alone. */
 export function isNamedSlot(group: string): boolean
 {
     return group === lookedGroup || !/^\d*$/.test(group);
@@ -177,7 +176,7 @@ function layRow(groups: { group: string; cards: Lying[]; }[], { left, right, bot
         const apart = Math.min(width * step, most);
         cards.forEach((card, index) => {
             const off = index - outer;
-            spots.set(card, { x: middle + off * apart, y: bottom - deepest + Math.abs(off) * turned * 0.6, width, turn: off * turned, named: false });
+            spots.set(card, { x: middle + off * apart, y: bottom - deepest + Math.abs(off) * turned * 0.6, width, turn: off * turned });
         });
     });
     return deepest + tall / 2;
@@ -215,53 +214,82 @@ function layFan(cards: Lying[], { left, right, bottom }: Box, room: Room, most: 
     const middle = (left + right) / 2;
     cards.forEach((card, index) => {
         const angle = cards.length < 2 ? 0 : ((index / (cards.length - 1)) * 2 - 1) * half;
-        spots.set(card, { x: middle + radius * Math.sin(angle), y: bottom - low - sag + radius * (1 - Math.cos(angle)), width, turn: (angle * 180) / Math.PI, named: false });
+        spots.set(card, { x: middle + radius * Math.sin(angle), y: bottom - low - sag + radius * (1 - Math.cos(angle)), width, turn: (angle * 180) / Math.PI });
     });
     return low + sag + tall / 2 + width * 0.28;
 }
 
-/** The deck and the discards at the side of the table, one over the other; where their column begins. */
-function layPile(hasPile: boolean, discard: Lying[], { right, top, bottom }: Box, room: Room, spots: Map<Lying, Spot>): { left: number; pile?: Spot; }
+/** The deck at the side of the table, under the discards; how much of the table's width they take. */
+function laySide(discard: Lying[], hasDeck: boolean, { right, top, bottom }: Box, room: Room, spots: Map<Lying, Spot>): { width: number; pile?: Spot; labels: Label[]; }
 {
-    const many = (hasPile ? 1 : 0) + (discard.length > 0 ? 1 : 0);
+    const many = (discard.length > 0 ? 1 : 0) + (hasDeck ? 1 : 0);
+
+    if (many === 0) {
+        return { width: 0, labels: [] };
+    }
+
     const width = Math.max(24, Math.min(room.phone ? 54 : 78, ((bottom - top) / many - labelRoom - 8) / cardRatio));
-    const each = width * cardRatio + labelRoom + 8;
+    const tall = width * cardRatio;
+    const each = tall + labelRoom + 8;
+    const x = right - width / 2 - pileEdge / 2;
     const first = (top + bottom) / 2 - ((many - 1) * each) / 2 - labelRoom / 2;
-    const spot = (at: number): Spot => ({ x: right - width / 2 - 3, y: first + at * each, width, turn: 0, named: false });
-    discard.forEach((card) => spots.set(card, spot(0)));
-    return { left: right - width - 6, ...(hasPile ? { pile: spot(many - 1) } : {}) };
+    discard.forEach((card) => spots.set(card, { x, y: first, width, turn: 0 }));
+    return {
+        width: width + pileEdge + gapOf(room.phone),
+        ...(hasDeck ? { pile: { x, y: first + (many - 1) * each, width, turn: 0 } } : {}),
+        labels: discard.length === 0 ? [] : [{ zone: "discard", group: "", x, y: first + tall / 2 + labelRoom / 2, width: width + 16 }],
+    };
 }
 
-/** A slot to lay: how many cards, whether its name goes under them, and whether they lie in a pile. */
-interface ToLay
+/** The corner a side's piles take: how wide, and how far it comes in from the edge, words included. */
+interface Corner
 {
-    count: number;
-    isNamed: boolean;
-    isPile: boolean;
+    width: number;
+    height: number;
 }
 
-interface Slot
+/** The piles that come out of the table's edges: the player's own at the foot, from the left; the others' at the top, from the right. */
+function layEdges(piles: { group: string; cards: Lying[]; }[], room: Room, spots: Map<Lying, Spot>): { top: Corner; foot: Corner; labels: Label[]; }
 {
-    cards: Spot[];
-    label?: { x: number; y: number; width: number; };
+    const gap = gapOf(room.phone);
+    const labels: Label[] = [];
+
+    const lay = (some: typeof piles, isFoot: boolean): Corner => {
+        if (some.length === 0) {
+            return { width: 0, height: 0 };
+        }
+
+        const width = Math.min(room.phone ? 46 : 70, room.width / 3 / some.length - pileEdge);
+        const tall = width * cardRatio;
+        const shown = tall * pileShown;
+        const y = isFoot ? room.height - shown + tall / 2 : shown - tall / 2;
+        some.forEach(({ group, cards }, at) => {
+            const across = gap + (width + pileEdge) * (at + 0.5);
+            const x = isFoot ? across : room.width - across;
+            const step = Math.min(1.6, pileEdge / (cards.length - 1));
+            cards.forEach((card, index) => spots.set(card, { x: x + (index - (cards.length - 1) / 2) * step, y, width, turn: 0, ...(index < cards.length - 4 ? { covered: true as const } : {}) }));
+            labels.push({ zone: "table", group, x, y: isFoot ? room.height - shown - labelRoom / 2 : shown + labelRoom / 2, width: width + pileEdge });
+        });
+        return { width: some.length * (width + pileEdge) + gap, height: shown + labelRoom + gap / 2 };
+    };
+
+    return { top: lay(piles.filter(({ cards }) => cards[0].mine !== true), false), foot: lay(piles.filter(({ cards }) => cards[0].mine === true), true), labels };
 }
 
-/** The slots of the table in lines, as large as they fit the box, each one's cards over one another, its name and its slot's under them. */
-function laySlots(slots: ToLay[], box: Box, room: Room, names: number): Slot[]
+/** The slots of the table in lines, as large as they fit the box, each one's cards over one another; `slots`, how many cards each has. */
+function laySlots(slots: number[], box: Box, room: Room): Spot[][]
 {
     const gap = gapOf(room.phone);
     const across = box.right - box.left;
-    // Cards crowded to a mark leave no room for words.
-    const wordsOf = (width: number): number => (width >= leastWords && slots.some((slot) => slot.isNamed) ? slotRoom : 0);
-    const stepOf = ({ count, isPile }: ToLay, width: number): number => (count < 2 ? 0 : isPile ? Math.min(1.6, pileEdge / (count - 1)) : Math.min(width * (count < 4 ? 0.3 : 0.5), (across - width) / (count - 1)));
-    const widthOf = (slot: ToLay, width: number): number => width + stepOf(slot, width) * (slot.count - 1);
-    const tallOf = (width: number): number => width * cardRatio + (width < leastNamed ? 4 : names) + wordsOf(width);
+    const stepOf = (count: number, width: number): number => (count < 2 ? 0 : Math.min(width * (count < 4 ? 0.3 : 0.5), (across - width) / (count - 1)));
+    const widthOf = (count: number, width: number): number => width + stepOf(count, width) * (count - 1);
+    const tallOf = (width: number): number => width * cardRatio + 4;
 
     const linesOf = (width: number): number[][] => {
         const lines: number[][] = [[]];
         let used = 0;
-        slots.forEach((slot, index) => {
-            const wide = widthOf(slot, width);
+        slots.forEach((count, index) => {
+            const wide = widthOf(count, width);
 
             if (used > 0 && used + gap + wide > across + 0.5) {
                 lines.push([]);
@@ -275,8 +303,8 @@ function laySlots(slots: ToLay[], box: Box, room: Room, names: number): Slot[]
     };
 
     // A few cards side by side, as a hand of tarots is read, rather than larger in two lines.
-    const abreast = (across - gap * (slots.length - 1)) / slots.reduce((sum, slot) => sum + 1 + (slot.count < 2 || slot.isPile ? 0 : 0.3 * (slot.count - 1)), 0);
-    let width = Math.min(room.phone ? 118 : room.width > 900 ? 190 : 150, across, slots.length < 5 && abreast >= leastNamed ? abreast : Infinity);
+    const abreast = (across - gap * (slots.length - 1)) / slots.reduce((sum, count) => sum + 1 + (count < 2 ? 0 : 0.3 * (count - 1)), 0);
+    let width = Math.min(room.phone ? 118 : room.width > 900 ? 190 : 150, across, slots.length < 5 && abreast >= leastAbreast ? abreast : Infinity);
 
     while (width > 8 && linesOf(width).length * (tallOf(width) + gap) - gap > box.bottom - box.top) {
         width -= 2;
@@ -285,21 +313,17 @@ function laySlots(slots: ToLay[], box: Box, room: Room, names: number): Slot[]
     const lines = evened(linesOf(width), (line) => line.reduce((sum, index) => sum + widthOf(slots[index], width) + gap, -gap) <= across + 0.5);
     const tall = tallOf(width);
     const top = box.top + (box.bottom - box.top - (lines.length * (tall + gap) - gap)) / 2;
-    const laid: Slot[] = [];
+    const laid: Spot[][] = [];
     lines.forEach((line, row) => {
         const wide = line.reduce((sum, index) => sum + widthOf(slots[index], width) + gap, -gap);
         // In the middle of the table where the deck at its side lets it.
         let left = Math.max(box.left, Math.min(room.width / 2 - wide / 2, box.right - wide));
 
         for (const index of line) {
-            const { count, isNamed, isPile } = slots[index];
+            const own = widthOf(slots[index], width);
             const step = stepOf(slots[index], width);
             const y = top + row * (tall + gap) + (width * cardRatio) / 2;
-            const own = widthOf(slots[index], width);
-            laid[index] = {
-                cards: Array.from({ length: count }, (_, at) => ({ x: left + width / 2 + at * step, y, width, turn: 0, named: width >= leastNamed && at === count - 1, ...(isPile && at < count - 4 ? { covered: true as const } : {}) })),
-                ...(isNamed && width >= leastWords ? { label: { x: left + own / 2, y: y + (width * cardRatio) / 2 + tall - width * cardRatio - slotRoom / 2, width: own + gap - 4 } } : {}),
-            };
+            laid[index] = Array.from({ length: slots[index] }, (_, at) => ({ x: left + width / 2 + at * step, y, width, turn: 0 }));
             left += own + gap;
         }
     });
