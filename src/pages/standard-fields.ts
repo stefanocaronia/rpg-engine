@@ -25,7 +25,8 @@ const typeRules: Partial<Record<PageType, Record<string, Rule>>> = {
     character: { role: ["pc", "companion", "npc"], creature: "link", inventory: "list", equipped: "list", knows: "links", factions: "links", status: ["alive", "dead"], mood: moods, gender: ["male", "female", "other"] },
     place: { contains: "list", environment: "lines", stops: "stops", position: "position", radius: "length", map: "map", at: "list", hexes: "hexes", level: "level" },
     // A pack of the game system lists what it opens into, as stacks (STK-14).
-    item: { contains: "list", document: "text", opens: "list" },
+    // A deck names its kind in deck; a card kept as an item names itself in card, and in deck links the deck it is of (CRD-2, CRD-6).
+    item: { contains: "list", document: "text", opens: "list", deck: "text", card: "text" },
     creature: { creature: "link" },
     quest: { status: ["planned", "open", "done", "failed"] },
     event: { date: "text", place: "link", status: ["planned", "happened", "cancelled"], clock: "counter", when: "conditions", by: "linkOrLinks" },

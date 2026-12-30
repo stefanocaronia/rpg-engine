@@ -53,6 +53,7 @@ describe("the installed game systems", () => {
 
             it("has in its images folder every picture its pages link, and only those (D-267)", () => {
                 expect(checks.pictures).toEqual([]);
+                expect(checks.decks).toEqual([]);
             });
 
             it("says where it comes from", () => {
@@ -70,6 +71,8 @@ describe("the installed game systems", () => {
             "world/creatures/Wolf.md": '---\nstrength: twelve\nhowl: loud\nimage: "[[wolf.svg]]"\n---\n',
             "world/creatures/wolf’s Kin.md": '---\ncreature: "[[Bear]]"\nshield: +2\n---\n',
             "world/items/WOLF.md": "",
+            "world/items/Omens.md": "---\ndeck: lost\n---\n",
+            "decks/omens/deck.yaml": "title: Omens\n",
             "images/stray.svg": "<svg/>",
         });
         const checks = systemChecks(`${systems}/wrong`);
@@ -82,6 +85,7 @@ describe("the installed game systems", () => {
         expect(checks.values).toEqual(['Wolf: strength "twelve"', "wolf’s Kin: shield 2"]);
         expect(checks.undeclared).toEqual(["Wolf: howl"]);
         expect(checks.pictures).toEqual(["wolf.svg: linked, not in images/", "stray.svg: in images/, linked by no page"]);
+        expect(checks.decks).toEqual([expect.stringContaining("cards: Invalid input"), "Omens: no kind of deck lost"]);
         expect(checks.attribution).toBeUndefined();
     });
 });

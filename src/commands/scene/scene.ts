@@ -162,7 +162,7 @@ export const scene = defineCommand({
                     : `\n${turnText(result.turns)}`;
                 const left = result.left.map((member) => (Object.keys(member.counters).length === 0 ? member.name : `${member.name} (${countersText(member.counters)})`));
                 const acting = result.fightOver === true ? "" : actingText(result.acting);
-                return `${left.join(", ")} left the scene.${unactedText(result.unacted)}${turns}${acting}${endedText(result.ended)}`;
+                return `${left.join(", ")} left the scene.${unactedText(result.unacted)}${turns}${acting}${endedText(result.ended)}${(result.cards ?? []).map((line) => `\n${line}`).join("")}`;
             }
 
             case "order": {

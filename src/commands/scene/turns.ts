@@ -8,6 +8,7 @@ import { concernsPlayer, findPage, isPlayerCharacter, livingPlayers, type Page, 
 import { actedInRound, nextTurn, type Scene } from "../../scene/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { newStateChecks } from "../shared/campaign/checks.ts";
+import { discardHands } from "../shared/campaign/decks.ts";
 import { situationPart } from "../shared/campaign/parts.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld } from "../shared/campaign/world.ts";
 import { packagesTurnStarted } from "../shared/packages/hooks.ts";
@@ -67,6 +68,7 @@ export function leave(root: string, world: World, who: string[], context: Contex
 
     updateScene(root, changes);
     clearCopies(world, current, Object.keys(copies));
+    const cards = discardHands(root, context, world, Object.keys(copies));
     // The turn it moves to, as next logs it, so that the open scene's log reads the round (SCN-10).
     const moved = turns === undefined || (turns.turn === current.turn && turns.round === (current.round ?? 1)) ? {} : { round: turns.round, turn: turns.turn };
     appendLogEntry(root, newDatedLogEntry(root, context, "scene-changed", "hidden", { title: current.title, left: leaving, copies: Object.keys(copies).length === 0 ? undefined : copies, ...moved }));
@@ -81,10 +83,10 @@ export function leave(root: string, world: World, who: string[], context: Contex
     const unacted = leftBeforeTurn(world, campaignSystem(root, context), current, leaving);
 
     if (fightOver) {
-        return { action: "leave", left, noTurns: false, ended: [...ended, ...endFight(root, world, context)], fightOver: true, ...unacted };
+        return { action: "leave", left, noTurns: false, ended: [...ended, ...endFight(root, world, context)], cards, fightOver: true, ...unacted };
     }
 
-    return { action: "leave", left, turns, noTurns: current.order !== undefined && turns === undefined, ended, ...unacted };
+    return { action: "leave", left, turns, noTurns: current.order !== undefined && turns === undefined, ended, cards, ...unacted };
 }
 
 /**

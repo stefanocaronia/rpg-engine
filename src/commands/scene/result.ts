@@ -25,7 +25,7 @@ export interface SceneInput
 export type SceneResult =
     | ({ action: "open"; title: string; type: string; opened?: string; place?: string; members: Member[]; around: string; part: string; seen?: Record<string, string>; } & Brought)
     | ({ action: "add"; title: string; place?: string; members: Member[]; ordered: boolean; seen?: Record<string, string>; seenAs?: SeenAs; } & Brought)
-    | { action: "leave"; left: Member[]; turns?: Turns; noTurns: boolean; ended: string[]; acting?: string; fightOver?: true; unacted?: Unacted; }
+    | { action: "leave"; left: Member[]; turns?: Turns; noTurns: boolean; ended: string[]; cards?: string[]; acting?: string; fightOver?: true; unacted?: Unacted; }
     | ({ action: "order" | "next"; noTurn: string[]; ended: string[]; acting?: string; part?: string; atTable?: true; started?: true; noMap?: string; unmarked?: string[]; } & Turns)
     | { action: "order-ended"; title: string; hostile: string[]; ended: string[]; unacted?: Unacted; }
     | { action: "no-turns"; title: string; inScene: string; }
@@ -44,6 +44,8 @@ export type SceneResult =
         endless: string[];
         rewards?: string[];
         fallen?: string;
+        /** The cards the copies held, now in the discards (CRD-3). */
+        cards?: string[];
         afterPeak?: string;
         quests: string[];
         unacted?: Unacted;

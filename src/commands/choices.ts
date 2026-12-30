@@ -10,7 +10,7 @@ import type { GameSystem } from "../systems/index.ts";
 import { readOption } from "./shared/asking/options.ts";
 import { situationPart } from "./shared/campaign/parts.ts";
 import { campaignWorld } from "./shared/campaign/world.ts";
-import { textList, textsOf } from "./shared/inputs.ts";
+import { objectsInText, textList, textsOf } from "./shared/inputs.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 
 // How many choices a set holds, and how many options a choice: the whole list the rules allow, such as every spell a class may learn.
@@ -40,7 +40,7 @@ export const choices = defineCommand({
     input: z.object({
         title: z.string().describe("what the choices are for, in the player's language, such as the level they reach"),
         who: z.string().optional().describe("who chooses: the player's character, or a companion the player made; the only player character, if left out"),
-        items: z.preprocess(itemsInText, z.array(itemInput)).optional().describe(
+        items: z.preprocess(objectsInText, z.array(itemInput)).optional().describe(
             "the choices in order, each {question, options, pick}: pick is how many the player picks, 1 if left out, or a range such as 0-2 when some are optional",
         ),
         cancel: z.boolean().optional().describe("true to take away the set with this title and who"),
@@ -166,22 +166,6 @@ export function optionParts(option: string): { label: string; notation?: string;
     const read = readOption(option);
     const pages = [...option.matchAll(pageLink)].map((found) => linkTargetName(found[1]));
     return { label: read.label, ...(read.notation === undefined ? {} : { notation: read.notation }), pages };
-}
-
-// The items as JSON text too, as an MCP client or a command line sends them, alone or as a list of one; anything else is left to the input's own check.
-function itemsInText(value: unknown): unknown
-{
-    const text = typeof value === "string" ? value : Array.isArray(value) && value.length === 1 && typeof value[0] === "string" ? value[0] : undefined;
-
-    if (text === undefined) {
-        return value;
-    }
-
-    try {
-        return JSON.parse(text) as unknown;
-    } catch {
-        return value;
-    }
 }
 
 /** The character who chooses: one of the party, the player's own or a companion; the only living player character when none is named. */

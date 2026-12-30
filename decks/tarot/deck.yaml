@@ -1,0 +1,83 @@
+# The seventy-eight cards of the tarot: the names and the order of the tradition, the meanings our own words.
+title: Tarot
+about: Seventy-eight cards to read fate with, one or more laid in a spread; fits any world with fortune tellers.
+reversible: true
+cards:
+  - {name: The Fool, suit: Major Arcana, value: 0, meaning: "a leap into the unknown, innocence, freedom", reversed: "recklessness, a step not thought through"}
+  - {name: The Magician, suit: Major Arcana, value: 1, meaning: "skill, will, the means at hand", reversed: "trickery, talent wasted"}
+  - {name: The High Priestess, suit: Major Arcana, value: 2, meaning: "intuition, a secret kept, waiting", reversed: "a truth ignored, secrets that harm"}
+  - {name: The Empress, suit: Major Arcana, value: 3, meaning: "abundance, care, something that grows", reversed: "smothering, growth held back"}
+  - {name: The Emperor, suit: Major Arcana, value: 4, meaning: "order, authority, protection", reversed: "tyranny, a power that cracks"}
+  - {name: The Hierophant, suit: Major Arcana, value: 5, meaning: "tradition, a teacher, a vow", reversed: "dogma, breaking with custom"}
+  - {name: The Lovers, suit: Major Arcana, value: 6, meaning: "a bond, a choice of the heart", reversed: "discord, a choice avoided"}
+  - {name: The Chariot, suit: Major Arcana, value: 7, meaning: "victory by will, a journey under way", reversed: "loss of control, a road blocked"}
+  - {name: Strength, suit: Major Arcana, value: 8, meaning: "courage, patience, a gentle hand", reversed: "doubt, force without measure"}
+  - {name: The Hermit, suit: Major Arcana, value: 9, meaning: "solitude, search, a light for others", reversed: "isolation, advice refused"}
+  - {name: Wheel of Fortune, suit: Major Arcana, value: 10, meaning: "a turn of fate, a cycle", reversed: "bad luck, resisting change"}
+  - {name: Justice, suit: Major Arcana, value: 11, meaning: "fairness, a debt settled, cause and effect", reversed: "injustice, a fault unowned"}
+  - {name: The Hanged Man, suit: Major Arcana, value: 12, meaning: "a pause, sacrifice, another point of view", reversed: "a useless sacrifice, delay"}
+  - {name: Death, suit: Major Arcana, value: 13, meaning: "an end that makes room, transformation", reversed: clinging to what is over}
+  - {name: Temperance, suit: Major Arcana, value: 14, meaning: "balance, patience, things that blend", reversed: "excess, a quarrel of parts"}
+  - {name: The Devil, suit: Major Arcana, value: 15, meaning: "temptation, a bond that chains", reversed: "a chain broken, a vice faced"}
+  - {name: The Tower, suit: Major Arcana, value: 16, meaning: "sudden ruin, a truth that strikes", reversed: "a disaster put off, fear of the fall"}
+  - {name: The Star, suit: Major Arcana, value: 17, meaning: "hope, healing, a guide", reversed: "discouragement, faith lost"}
+  - {name: The Moon, suit: Major Arcana, value: 18, meaning: "illusion, dreams, fear in the dark", reversed: "a deceit uncovered, confusion that lifts"}
+  - {name: The Sun, suit: Major Arcana, value: 19, meaning: "joy, clarity, success", reversed: "joy delayed, too much pride"}
+  - {name: Judgement, suit: Major Arcana, value: 20, meaning: "a call, a reckoning, rebirth", reversed: "a call unheard, harsh self-judgement"}
+  - {name: The World, suit: Major Arcana, value: 21, meaning: "completion, a journey's end, wholeness", reversed: something left undone}
+  - {name: Ace of Wands, suit: Wands, value: 1, meaning: "a spark, a new venture", reversed: a false start}
+  - {name: Two of Wands, suit: Wands, value: 2, meaning: "plans, the world within reach", reversed: fear of the unknown}
+  - {name: Three of Wands, suit: Wands, value: 3, meaning: "ships on their way, foresight", reversed: "delays, plans too small"}
+  - {name: Four of Wands, suit: Wands, value: 4, meaning: "celebration, a home", reversed: tension under a roof}
+  - {name: Five of Wands, suit: Wands, value: 5, meaning: "rivalry, a scuffle", reversed: a quarrel settled}
+  - {name: Six of Wands, suit: Wands, value: 6, meaning: "triumph, public praise", reversed: a fall from favour}
+  - {name: Seven of Wands, suit: Wands, value: 7, meaning: "holding one's ground", reversed: "giving in, being overwhelmed"}
+  - {name: Eight of Wands, suit: Wands, value: 8, meaning: "swift news, haste", reversed: "waiting, words that miss"}
+  - {name: Nine of Wands, suit: Wands, value: 9, meaning: "the last defence, wariness", reversed: "exhaustion, stubbornness"}
+  - {name: Ten of Wands, suit: Wands, value: 10, meaning: a burden carried alone, reversed: a burden laid down}
+  - {name: Page of Wands, suit: Wands, value: 11, meaning: "an eager messenger, curiosity", reversed: "bad news, a whim"}
+  - {name: Knight of Wands, suit: Wands, value: 12, meaning: "a bold departure, passion", reversed: "haste, a promise not kept"}
+  - {name: Queen of Wands, suit: Wands, value: 13, meaning: "warmth, confidence", reversed: "jealousy, demands"}
+  - {name: King of Wands, suit: Wands, value: 14, meaning: a leader with a vision, reversed: "a despot, impatience"}
+  - {name: Ace of Cups, suit: Cups, value: 1, meaning: "new love, a full heart", reversed: a heart closed or emptied}
+  - {name: Two of Cups, suit: Cups, value: 2, meaning: "partnership, mutual trust", reversed: a rift between two}
+  - {name: Three of Cups, suit: Cups, value: 3, meaning: "friendship, a feast", reversed: "excess, gossip"}
+  - {name: Four of Cups, suit: Cups, value: 4, meaning: "boredom, an offer unseen", reversed: interest that wakes}
+  - {name: Five of Cups, suit: Cups, value: 5, meaning: "grief, what is lost", reversed: "acceptance, what remains"}
+  - {name: Six of Cups, suit: Cups, value: 6, meaning: "memories, childhood, a gift", reversed: living in the past}
+  - {name: Seven of Cups, suit: Cups, value: 7, meaning: "many choices, daydreams", reversed: a clear decision}
+  - {name: Eight of Cups, suit: Cups, value: 8, meaning: walking away in search of more, reversed: fear of leaving}
+  - {name: Nine of Cups, suit: Cups, value: 9, meaning: a wish granted, reversed: "smugness, a hollow wish"}
+  - {name: Ten of Cups, suit: Cups, value: 10, meaning: "harmony, a family at peace", reversed: a broken home}
+  - {name: Page of Cups, suit: Cups, value: 11, meaning: "a surprise of the heart, a dreamer", reversed: "moodiness, childishness"}
+  - {name: Knight of Cups, suit: Cups, value: 12, meaning: "a suitor, an invitation", reversed: a charmer who deceives}
+  - {name: Queen of Cups, suit: Cups, value: 13, meaning: "compassion, deep feeling", reversed: feeling that drowns}
+  - {name: King of Cups, suit: Cups, value: 14, meaning: calm in rough waters, reversed: "coldness, manipulation"}
+  - {name: Ace of Swords, suit: Swords, value: 1, meaning: "a clear truth, a cutting decision", reversed: "confusion, a cruel word"}
+  - {name: Two of Swords, suit: Swords, value: 2, meaning: "a stalemate, a choice refused", reversed: "the blindfold off, a lie seen"}
+  - {name: Three of Swords, suit: Swords, value: 3, meaning: "heartbreak, a painful truth", reversed: a wound that heals}
+  - {name: Four of Swords, suit: Swords, value: 4, meaning: "rest, a truce", reversed: "restlessness, forced to act"}
+  - {name: Five of Swords, suit: Swords, value: 5, meaning: "a victory that costs, humiliation", reversed: making amends}
+  - {name: Six of Swords, suit: Swords, value: 6, meaning: passage to calmer shores, reversed: "unable to leave, unfinished matters"}
+  - {name: Seven of Swords, suit: Swords, value: 7, meaning: "stealth, a theft, a plan apart", reversed: a scheme found out}
+  - {name: Eight of Swords, suit: Swords, value: 8, meaning: "feeling trapped, self-made bars", reversed: a way out}
+  - {name: Nine of Swords, suit: Swords, value: 9, meaning: "nightmares, guilt, worry", reversed: "dawn, help accepted"}
+  - {name: Ten of Swords, suit: Swords, value: 10, meaning: "a betrayal, the worst reached", reversed: slow recovery}
+  - {name: Page of Swords, suit: Swords, value: 11, meaning: "a sharp eye, a spy", reversed: "idle talk, threats without weight"}
+  - {name: Knight of Swords, suit: Swords, value: 12, meaning: a charge without a doubt, reversed: "recklessness, violence"}
+  - {name: Queen of Swords, suit: Swords, value: 13, meaning: a clear mind that has suffered, reversed: "bitterness, a cold tongue"}
+  - {name: King of Swords, suit: Swords, value: 14, meaning: "judgement, law, reason", reversed: "abuse of power, cruelty"}
+  - {name: Ace of Pentacles, suit: Pentacles, value: 1, meaning: "a chance to prosper, a seed", reversed: "a chance missed, greed"}
+  - {name: Two of Pentacles, suit: Pentacles, value: 2, meaning: "juggling, adapting", reversed: too many things at once}
+  - {name: Three of Pentacles, suit: Pentacles, value: 3, meaning: "craft, work done together", reversed: "poor work, no teamwork"}
+  - {name: Four of Pentacles, suit: Pentacles, value: 4, meaning: "thrift, holding tight", reversed: "letting go, or losing it"}
+  - {name: Five of Pentacles, suit: Pentacles, value: 5, meaning: "hardship, the door left closed", reversed: "help at last, recovery"}
+  - {name: Six of Pentacles, suit: Pentacles, value: 6, meaning: "generosity, a fair exchange", reversed: "gifts with strings, debt"}
+  - {name: Seven of Pentacles, suit: Pentacles, value: 7, meaning: "patience, a harvest awaited", reversed: toil without fruit}
+  - {name: Eight of Pentacles, suit: Pentacles, value: 8, meaning: "practice, a trade learned", reversed: "tedium, careless work"}
+  - {name: Nine of Pentacles, suit: Pentacles, value: 9, meaning: comfort earned alone, reversed: "a gilded cage, false wealth"}
+  - {name: Ten of Pentacles, suit: Pentacles, value: 10, meaning: "a legacy, lasting wealth", reversed: a family feud over money}
+  - {name: Page of Pentacles, suit: Pentacles, value: 11, meaning: "a diligent student, a good offer", reversed: "laziness, lessons unlearned"}
+  - {name: Knight of Pentacles, suit: Pentacles, value: 12, meaning: "steady work, reliability", reversed: "stagnation, stubborn routine"}
+  - {name: Queen of Pentacles, suit: Pentacles, value: 13, meaning: "a generous home, good sense", reversed: "neglect, worry over money"}
+  - {name: King of Pentacles, suit: Pentacles, value: 14, meaning: "wealth well ruled, security", reversed: "greed, corruption"}

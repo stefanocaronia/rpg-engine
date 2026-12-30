@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { parseDocument } from "yaml";
 import { z } from "zod";
 import { readChoices, requireCampaign, writeChoices } from "../campaign/index.ts";
+import { cardsFileName } from "../cards/index.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
 import { files } from "../core/store.ts";
@@ -64,6 +65,7 @@ export const rename = defineCommand({
         const plan = planRename(world, page, to);
 
         if (plan.kept === undefined) {
+            renameInFiles(root, ["state.yaml", cardsFileName], from, to);
             renameInState(root, from, to);
         }
 
@@ -108,26 +110,28 @@ function pageAtPath(world: World, given: string): Page | undefined
     return page;
 }
 
-/**
- * The present follows the new name: its links, whose the choices waiting are, and the open scene's names, as its order, its turn and who is hostile (D-415,
- * D-416). Refused, changing nothing, when the links renamed would leave state.yaml unreadable.
- */
+/** The links in these YAML files of the campaign follow the new name; refused, changing none, when they would leave one unreadable. */
+function renameInFiles(root: string, names: string[], from: string, to: string): void
+{
+    const changed = names.flatMap((name) => {
+        const path = join(root, name);
+        const text = files().fresh(path) ?? "";
+        const { renamed, count } = renamedLinks(text, from, to);
+
+        if (count > 0 && parseDocument(text).errors.length === 0 && parseDocument(renamed).errors.length > 0) {
+            throw new Error(
+                `Renaming ${from} to ${to} would leave ${name} unreadable, as a ' in a link written between '…' quotes: choose a name without ', or rewrite that line of ${name} by hand between "…" quotes, then rename again. Nothing changed.`,
+            );
+        }
+
+        return count === 0 ? [] : [{ path, renamed }];
+    });
+    changed.forEach(({ path, renamed }) => files().write(path, renamed));
+}
+
+/** The names the present keeps besides its links follow the new one: whose the choices waiting are, and the open scene's, as its order, its turn and who is hostile (D-415, D-416). */
 function renameInState(root: string, from: string, to: string): void
 {
-    const path = join(root, "state.yaml");
-    const text = files().fresh(path);
-    const { renamed, count } = renamedLinks(text ?? "", from, to);
-
-    if (count > 0 && parseDocument(text ?? "").errors.length === 0 && parseDocument(renamed).errors.length > 0) {
-        throw new Error(
-            `Renaming ${from} to ${to} would leave state.yaml unreadable, as a ' in a link written between '…' quotes: choose a name without ', or rewrite that line of state.yaml by hand between "…" quotes, then rename again. Nothing changed.`,
-        );
-    }
-
-    if (count > 0) {
-        files().write(path, renamed);
-    }
-
     // Whose the choices on the dashboard are (D-556).
     const sets = readChoices(root);
 

@@ -50,7 +50,7 @@ function inputIssue(tool: string, issue: z.core.$ZodIssue, given: Record<string,
 
     if (issue.code === "unrecognized_keys") {
         const keys = issue.keys.join(", ");
-        return path === "" ? `${tool} has no parameter ${keys}.` : `${path} has no ${keys}.`;
+        return path === "" ? `${tool} has no parameter ${keys}.` : `${path} takes no key ${keys}.`;
     }
 
     // A parameter left out, whatever zod calls it: a missing word of a list is an invalid option to it.

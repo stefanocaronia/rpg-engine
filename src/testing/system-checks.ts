@@ -3,6 +3,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { closedSettings } from "../campaign/index.ts";
+import { deckKindIds, deckKindProblems } from "../cards/index.ts";
+import { engineFolder } from "../core/context.ts";
 import { parseRollFormula } from "../core/formula/index.ts";
 import { FileStore, withFiles } from "../core/store.ts";
 import { comparableText, valueNamed } from "../core/text.ts";
@@ -42,6 +44,8 @@ export interface SystemChecks
     undeclared: string[];
     /** A picture its pages link that its images/ lacks, or one there no page links (D-267). */
     pictures: string[];
+    /** A kind of deck in its decks/ that does not read, or a page whose deck is of a kind neither it nor the engine has (CRD-1). */
+    decks: string[];
 }
 
 /** Checks the game system in this folder, the one with its system.yaml, as the engine reads it; it throws when its system.yaml does not read. */
@@ -72,6 +76,7 @@ export function systemChecks(folder: string): SystemChecks
         values: wrongValues(system, world.pages),
         undeclared: undeclaredFields(system, world.pages),
         pictures: pictureProblems(system.folder, world.pages),
+        decks: withFiles(new FileStore(), () => deckProblems(system.folder, world.pages)),
     };
 }
 
@@ -92,6 +97,13 @@ function systemName(folder: string): string
     }
 
     return basename(folder).replace(/^system-/, "");
+}
+
+function deckProblems(folder: string, pages: Pages): string[]
+{
+    const kinds = deckKindIds([folder, engineFolder]);
+    const lost = pages.filter((page) => page.fields.deck !== undefined && page.fields.card === undefined && !kinds.includes(String(page.fields.deck)));
+    return [...deckKindProblems(folder), ...lost.map((page) => `${page.name}: no kind of deck ${String(page.fields.deck)}`)];
 }
 
 /** The names given twice, without minding case and accents, and those with a curly apostrophe. */

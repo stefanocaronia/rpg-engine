@@ -8,11 +8,12 @@ A game system is the data of one game: fields, sheet, formulas, pages and rules 
 systems/<name>/
   system.yaml           what the system declares (section 2)
   LICENSE.md            license and attribution
-  world/                its pages (section 4)
-  rules/*.md            its rules, one chapter a file
+  world/                pages (section 4)
+  rules/*.md            rules, one chapter a file
   images/               pictures its pages link in `image`
+  decks/                see decks.md
   instructions/*.md     additions to the master's instructions (section 4)
-  words/<code>.yaml     its words in other languages (section 4)
+  words/<code>.yaml     words in other languages (section 4)
   translations/<code>/  its pages and rules in another language (section 4)
   versions/<name>/      a version of its rules (section 2)
   package.json          npm name, version, API, code (section 6)
@@ -269,4 +270,4 @@ Where data is not enough, a system brings code, with the contract of an extensio
 
 ## 7. Checks
 
-The test kit's `systemChecks(folder)` checks a system's pages, names, fields, rules, dice, coins and pictures, and returns its `attribution`. A system keeps its own tests on the kit ([extensions.md](extensions.md#6-tests)).
+The test kit's `systemChecks(folder)` checks a system's pages, names, fields, rules, dice, coins, pictures and decks, and returns its `attribution`. A system keeps its own tests on the kit ([extensions.md](extensions.md#6-tests)).

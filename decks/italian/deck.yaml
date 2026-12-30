@@ -1,0 +1,44 @@
+# The forty cards of the Italian regional decks, as briscola, scopa and tressette are played with.
+title: Italian cards
+about: Forty cards in four suits for tavern games such as briscola, scopa and tressette; fits any world with inns, ports and barracks.
+cards:
+  - {name: Ace of Coins, suit: Coins, value: 1}
+  - {name: Two of Coins, suit: Coins, value: 2}
+  - {name: Three of Coins, suit: Coins, value: 3}
+  - {name: Four of Coins, suit: Coins, value: 4}
+  - {name: Five of Coins, suit: Coins, value: 5}
+  - {name: Six of Coins, suit: Coins, value: 6}
+  - {name: Seven of Coins, suit: Coins, value: 7}
+  - {name: Knave of Coins, suit: Coins, value: 8}
+  - {name: Knight of Coins, suit: Coins, value: 9}
+  - {name: King of Coins, suit: Coins, value: 10}
+  - {name: Ace of Cups, suit: Cups, value: 1}
+  - {name: Two of Cups, suit: Cups, value: 2}
+  - {name: Three of Cups, suit: Cups, value: 3}
+  - {name: Four of Cups, suit: Cups, value: 4}
+  - {name: Five of Cups, suit: Cups, value: 5}
+  - {name: Six of Cups, suit: Cups, value: 6}
+  - {name: Seven of Cups, suit: Cups, value: 7}
+  - {name: Knave of Cups, suit: Cups, value: 8}
+  - {name: Knight of Cups, suit: Cups, value: 9}
+  - {name: King of Cups, suit: Cups, value: 10}
+  - {name: Ace of Swords, suit: Swords, value: 1}
+  - {name: Two of Swords, suit: Swords, value: 2}
+  - {name: Three of Swords, suit: Swords, value: 3}
+  - {name: Four of Swords, suit: Swords, value: 4}
+  - {name: Five of Swords, suit: Swords, value: 5}
+  - {name: Six of Swords, suit: Swords, value: 6}
+  - {name: Seven of Swords, suit: Swords, value: 7}
+  - {name: Knave of Swords, suit: Swords, value: 8}
+  - {name: Knight of Swords, suit: Swords, value: 9}
+  - {name: King of Swords, suit: Swords, value: 10}
+  - {name: Ace of Clubs, suit: Clubs, value: 1}
+  - {name: Two of Clubs, suit: Clubs, value: 2}
+  - {name: Three of Clubs, suit: Clubs, value: 3}
+  - {name: Four of Clubs, suit: Clubs, value: 4}
+  - {name: Five of Clubs, suit: Clubs, value: 5}
+  - {name: Six of Clubs, suit: Clubs, value: 6}
+  - {name: Seven of Clubs, suit: Clubs, value: 7}
+  - {name: Knave of Clubs, suit: Clubs, value: 8}
+  - {name: Knight of Clubs, suit: Clubs, value: 9}
+  - {name: King of Clubs, suit: Clubs, value: 10}

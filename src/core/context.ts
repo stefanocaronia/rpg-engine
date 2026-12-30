@@ -566,8 +566,11 @@ export function defaultContext(folder = process.cwd()): Context
     };
 }
 
-/** The folder of the game systems the engine ships, from src/core/ and from dist/core/ alike two levels up: those it brings without npm (D-171). */
-export const engineSystemsFolder = fileURLToPath(new URL("../../systems/", import.meta.url));
+/** The folder of the engine's own package, from src/core/ and from dist/core/ alike two levels up. */
+export const engineFolder = fileURLToPath(new URL("../../", import.meta.url));
+
+/** The folder of the game systems the engine ships: those it brings without npm (D-171). */
+export const engineSystemsFolder = join(engineFolder, "systems");
 
 /** Where the engine installs the packages, with npm, on this computer (D-436): the player's local data, beside the programs it installs (D-425). */
 export function packagesFolder(): string

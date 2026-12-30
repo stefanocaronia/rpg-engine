@@ -55,7 +55,7 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`), and an AI app tha
    Wrote ...\exports\The Drowned Mill.adventure.zip: 3 pages, from the world as it is, before play. Its opening is [[The River Rises]]. The player shares it as a file, and only what they have the right to share.
    ```
 
-   The export takes `world/`, `images/` and `rules/`, what came in with `package install` included, and writes `adventure.yaml` from the campaign's name, premise, language and `adventure` entries, with its `square-kinds` as they are now. Without a licence, all rights are reserved. A campaign made to play exports too, as it was at its start: the save of session zero if there is one, else the world as it is, if it has not been played, without the player characters and the adventures it installed.
+   The export takes `world/`, `images/`, `rules/` and `decks/`, what came in with `package install` included, and writes `adventure.yaml` from the campaign's name, premise, language and `adventure` entries, with its `square-kinds` as they are now. Without a licence, all rights are reserved. A campaign made to play exports too, as it was at its start: the save of session zero if there is one, else the world as it is, if it has not been played, without the player characters and the adventures it installed.
 
 6. Check `adventure.yaml`. Unzip the export into a folder outside the campaign, such as `the-drowned-mill` beside it; `adventure.yaml` is at its top. Only `attribution` is yours to add by hand:
 
@@ -96,7 +96,7 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`), and an AI app tha
 
    `rpg package list` then says `Its adventures: The Drowned Mill 1.0.0.`
 
-8. Publish it on GitHub. Put the folder's contents at the top of a public repository (`adventure.yaml` at the root of the default branch, with `world/`, `images/`, `rules/` beside it) and give the repository the topic `rpg-engine-adventure` (on GitHub: the gear beside **About**, then **Topics**). Or share the `.zip` as a file.
+8. Publish it on GitHub. Put the folder's contents at the top of a public repository (`adventure.yaml` at the root of the default branch, with `world/`, `images/`, `rules/`, `decks/` beside it) and give the repository the topic `rpg-engine-adventure` (on GitHub: the gear beside **About**, then **Topics**). Or share the `.zip` as a file.
 
 The dashboard's **Packages** page lists the repositories with the topic `rpg-engine-adventure`, with the title, author, levels, length and language from their `adventure.yaml`.
 

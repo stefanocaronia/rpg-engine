@@ -18,7 +18,7 @@ import { toolDescriptions } from "../src/server/mcp/tools.ts";
 import { makeTempFolder, readLogFile, removeFolder, tableChat, testContext } from "./support.ts";
 
 // The commands that play the game, which a campaign for writing has none of.
-const playing = ["roll", "choices", "scene", "advance", "travel", "change", "effect", "mood", "thoughts", "reveal", "trade", "mode", "book", "save"];
+const playing = ["roll", "choices", "cards", "scene", "advance", "travel", "change", "effect", "mood", "thoughts", "reveal", "trade", "mode", "book", "save"];
 
 // Short, stable fragments of the texts the co-author's files hold, whose wording is not the code's.
 const writingStart = "you are its co-author";

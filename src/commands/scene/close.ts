@@ -10,6 +10,7 @@ import { type Scene, sceneTypes } from "../../scene/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { formatGameDate } from "../../time/index.ts";
 import { chapterCraft, scenesPerChapter, scenesText, untoldScenes } from "../shared/campaign/book.ts";
+import { discardHands } from "../shared/campaign/decks.ts";
 import { firstInChat } from "../shared/campaign/parts.ts";
 import { isTickedOpenQuest, tickedQuestNote } from "../shared/campaign/quests.ts";
 import { isPlayerDead, makeSave, saveText } from "../shared/campaign/saves.ts";
@@ -62,6 +63,8 @@ export function close(root: string, world: World, summary: string, context: Cont
         clearCopies(campaignWorld(root, context), current, Object.keys(current.copies));
     }
 
+    const cards = current === undefined ? [] : discardHands(root, context, world, Object.keys(current.copies));
+
     saveScene(root, undefined);
 
     if (current === undefined) {
@@ -89,6 +92,7 @@ export function close(root: string, world: World, summary: string, context: Cont
         endless,
         ...(rewards.length === 0 ? {} : { rewards }),
         ...(fallen === "" ? {} : { fallen }),
+        cards,
         ...(peakEnded(current.type) && firstInChat(context, "after-peak") ? { afterPeak } : {}),
         quests,
         ...unacted,
@@ -216,6 +220,7 @@ export function closedText(
         endless: string[];
         rewards?: string[];
         fallen?: string;
+        cards?: string[];
         afterPeak?: string;
         quests: string[];
         unacted?: Unacted;
@@ -241,8 +246,9 @@ export function closedText(
         : `\nLeft during the scene: ${membersText(result.gone ?? [])}. A copy ends with its scene: if one may come back, give it a page now, with its wounds.`;
     const rewards = (result.rewards ?? []).map((line) => `\n${line}`).join("");
     const fallen = result.fallen === undefined ? "" : `\n${result.fallen}`;
+    const cards = (result.cards ?? []).map((line) => `\n${line}`).join("");
     const peak = result.afterPeak === undefined ? "" : `\n${result.afterPeak}`;
-    return `Scene closed${rounds}: ${result.title}.${gone} ${advance}${unactedText(result.unacted)}${ended}${left}${fallen}${rewards}${quests}${peak}${saved}`;
+    return `Scene closed${rounds}: ${result.title}.${gone} ${advance}${unactedText(result.unacted)}${ended}${left}${fallen}${cards}${rewards}${quests}${peak}${saved}`;
 }
 
 /** The scenes the book's next chapter waits for (T-227): written now where the story turns, and once they are many. */

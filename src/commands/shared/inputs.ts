@@ -21,6 +21,22 @@ export function textsOf(value: string | string[] | undefined): string[]
     return (value === undefined ? [] : typeof value === "string" ? [value] : value).filter((text) => text.trim() !== "");
 }
 
+/** A list of objects sent as JSON text, alone or as a list of one, as an MCP client or a command line sends it; anything else is left to the input's own check. */
+export function objectsInText(value: unknown): unknown
+{
+    const text = typeof value === "string" ? value : Array.isArray(value) && value.length === 1 && typeof value[0] === "string" ? value[0] : undefined;
+
+    if (text === undefined) {
+        return value;
+    }
+
+    try {
+        return JSON.parse(text) as unknown;
+    } catch {
+        return value;
+    }
+}
+
 /** The entries of a list written in one text, as JSON, as [Ettore, [[Lena]]] or as links between commas; undefined for any other text, a lone link included. */
 function listInText(text: string): string[] | undefined
 {

@@ -1,9 +1,10 @@
 // The adventures of a campaign (D-476, D-483): installed from a package whole or not at all, taken out while the story has not touched them, and exported as
 // they were at the start (ADV-1–ADV-7), with the campaign's layers over its game system as they are now (ADV-8).
-import { basename, join, relative, sep } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { parse, parseDocument, Scalar, stringify, visit } from "yaml";
-import { type AdventureFiles, adventureFolderName, type AdventureManifest, adventureTarget, manifestLine, packAdventure, readAdventureData } from "../../../adventures/index.ts";
+import { type AdventureFiles, adventureFolderName, adventureFolders, type AdventureManifest, adventureTarget, manifestLine, packAdventure, readAdventureData } from "../../../adventures/index.ts";
 import { campaignFileName, campaignKind, houseRulesFolderName, readOneSetting, readSettings } from "../../../campaign/index.ts";
+import { deckKindIds } from "../../../cards/index.ts";
 import type { Context } from "../../../core/context.ts";
 import { appendLogEntry, type LogEntry, logFileName, readLog } from "../../../core/log.ts";
 import { Refusal } from "../../../core/refusal.ts";
@@ -14,6 +15,7 @@ import { shortName } from "../../../extensions/index.ts";
 import { findImage, imageFileName, largestImage } from "../../../images/index.ts";
 import {
     candidatesText,
+    inheritedFields,
     linksIn,
     locate,
     namingListsOf,
@@ -33,7 +35,9 @@ import {
 } from "../../../pages/index.ts";
 import { readRuleBook, ruleSections } from "../../../rules/index.ts";
 import { unpackFiles } from "../../../saves/index.ts";
+import { type GameSystem, systemContentFolders } from "../../../systems/index.ts";
 import { formatGameDate, readGameDate } from "../../../time/index.ts";
+import { deckPages } from "../campaign/decks.ts";
 import { adventureGaps, taggedOpening } from "../campaign/gaps.ts";
 import { campaignMode } from "../campaign/mode.ts";
 import { campaignSaves, exportsFolderName, resetSave, savesFolderName, savesWhy } from "../campaign/saves.ts";
@@ -355,7 +359,7 @@ export function exportAdventureTo(root: string, context: Context, credits: { aut
 
     for (const [path, bytes] of Object.entries(held)) {
         const top = path.split("/")[0];
-        const out = !["world", "images", "rules"].includes(top) || installed.has(path) || players.some((page) => page.path === path)
+        const out = !adventureFolders.some((one) => one === top) || installed.has(path) || players.some((page) => page.path === path)
             || (top === "images" && playerImages.has(basename(path).toLowerCase()));
 
         if (!out) {
@@ -388,7 +392,7 @@ export function exportAdventureTo(root: string, context: Context, credits: { aut
     const kinds = kindsToExport(root, context, others.map((adventure) => adventure.kinds), drawnKinds(going));
     // The system is needed, with its credits, only where a page uses it (D-489 (6)), and always with layers over its pages (ADV-8); pages from the player's documents
     // keep it to the player unless they say otherwise.
-    const usesSystem = settings.system !== undefined && (layered || systemUsed(kept, world, system?.fields ?? {}));
+    const usesSystem = settings.system !== undefined && (layered || systemUsed(kept, world, system));
     const sourced = [...pages.filter((page) => kept[page.path] !== undefined && isSourced(page.fields)).map((page) => basename(page.path, ".md")), ...layers.sourced];
     // What the campaign keeps for whoever runs it (D-627); the export's own credits win, and levels only for a game system that has them (D-163).
     const data = readAdventureData(readOneSetting(root, "adventure"));
@@ -447,9 +451,11 @@ function refuseUnplayable(root: string, context: Context): void
     }
 }
 
-/** Whether the pages kept use the game system: a link to one of its pages, or a number in a field it declares. */
-function systemUsed(kept: Record<string, Uint8Array>, world: World, fields: Record<string, string>): boolean
+/** Whether the pages kept use the game system: a link to one of its pages, a number in a field it declares, or a deck of a kind that only it has. */
+function systemUsed(kept: Record<string, Uint8Array>, world: World, system: GameSystem | undefined): boolean
 {
+    const decks = system === undefined ? [] : deckKindIds(systemContentFolders(system)).filter((id) => kept[`decks/${id}/deck.yaml`] === undefined);
+
     return Object.entries(kept).some(([path, bytes]) => {
         if (!path.startsWith(`${worldFolderName}/`) || !path.endsWith(".md")) {
             return false;
@@ -457,7 +463,8 @@ function systemUsed(kept: Record<string, Uint8Array>, world: World, fields: Reco
 
         const text = new TextDecoder().decode(bytes);
         const linked = [...text.matchAll(/\[\[([^\]]+)\]\]/g)].some((link) => pageNamedQuietly(world, linkTargetName(link[1] ?? ""))?.system !== undefined);
-        return linked || holdsSystemNumbers(fieldsOf(path, bytes), fields);
+        const fields = fieldsOf(path, bytes);
+        return linked || holdsSystemNumbers(fields, system?.fields ?? {}) || decks.includes(String(fields.deck));
     });
 }
 
@@ -587,6 +594,9 @@ function planInstall(root: string, context: Context, adventure: AdventureFiles, 
     const system = campaignSystem(root, context);
     const systemTitles = new Map((system === undefined ? [] : systemRuleBook(system)).map((section) => [comparableText(section.path.at(-1) ?? ""), section.path.at(-1) ?? ""]));
 
+    const targets = Object.keys(adventure.files).map((path) => adventureTarget(path, folder));
+    const decks = deckPages(world).filter((page) => !targets.includes(page.path));
+
     plan.problems.push(...ownNamesShared(adventure.files));
 
     for (const [path, original] of Object.entries(adventure.files)) {
@@ -617,7 +627,7 @@ function planInstall(root: string, context: Context, adventure: AdventureFiles, 
                     plan.covers.push(systemTitles.get(comparableText(title)) ?? title);
                 }
             }
-        } else {
+        } else if (path.startsWith("images/")) {
             const image = findImage([root], basename(path));
             const imageBytes = image === undefined ? undefined : files().bytes(image);
 
@@ -631,9 +641,16 @@ function planInstall(root: string, context: Context, adventure: AdventureFiles, 
             if (imageBytes !== undefined && image !== join(root, ...target.split("/"))) {
                 continue;
             }
+        } else if (path.endsWith("/deck.yaml") && existing === undefined) {
+            // The nearest kind of an id wins (CRD-1): the cards of a deck in play would change under it.
+            const using = decks.filter((page) => inheritedFields(world, page).deck === path.split("/")[1]).map((page) => page.name);
+
+            if (using.length > 0) {
+                plan.problems.push(`${dirname(path)} is a kind of deck that ${using.join(", ")} already has from elsewhere: give the adventure's folder, and the items that name it, another id`);
+            }
         }
 
-        if (existing !== undefined && !same && path.startsWith("rules/")) {
+        if (existing !== undefined && !same && /^(rules|decks)\//.test(path)) {
             plan.problems.push(`${target} is already in the campaign`);
         }
 
@@ -713,7 +730,7 @@ function startingFiles(root: string, context: Context): { held: Record<string, U
     const held: Record<string, Uint8Array> = {};
     const log = files().bytes(join(root, "log.jsonl"));
 
-    for (const file of ["world", "images", "rules"].flatMap((top) => files().files(join(root, top), () => true))) {
+    for (const file of adventureFolders.flatMap((top) => files().files(join(root, top), () => true))) {
         held[relative(root, file).split(sep).join("/")] = files().bytes(file) ?? new Uint8Array();
     }
 

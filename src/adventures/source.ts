@@ -8,8 +8,8 @@ import { files } from "../core/store.ts";
 import { comparableText } from "../core/text.ts";
 import { type AdventureManifest, manifestFileName, readManifest, writeManifest } from "./manifest.ts";
 
-/** The folders an adventure has, as a campaign has them (D-372). */
-const adventureFolders = ["world", "images", "rules"] as const;
+/** The folders an adventure has, as a campaign has them (D-372): its pages, pictures, rules and kinds of deck (CRD-1). */
+export const adventureFolders = ["world", "images", "rules", "decks"] as const;
 
 // The folder of its layers over the pages of the game system it needs, as a campaign has it (ADV-8).
 const layersFolder = "layers";
@@ -30,7 +30,13 @@ export interface AdventureFiles
 export const largestAdventure = 512 * 1024 * 1024;
 
 // What each folder may hold: pages and rules are markdown, pictures as the engine shows them.
-const allowed: Record<(typeof adventureFolders)[number], RegExp> = { world: /\.md$/i, images: /\.(png|jpg|webp|svg)$/i, rules: /\.md$/i };
+const markdown = { files: /\.md$/i, says: "markdown files" };
+const allowed: Record<(typeof adventureFolders)[number], { files: RegExp; says: string; }> = {
+    world: markdown,
+    images: { files: /\.(png|jpg|webp|svg)$/i, says: "pictures in .png, .jpg, .webp or .svg" },
+    rules: markdown,
+    decks: { files: /\.(yaml|png|jpg|webp|svg)$/i, says: ".yaml files and pictures in .png, .jpg, .webp or .svg" },
+};
 // The time every file of an exported zip carries, so that the same adventure gives the same bytes.
 const fixedTime = new Date(1980, 0, 1);
 
@@ -109,9 +115,9 @@ export function readAdventureEntries(label: string, inner: PackageEntry[]): Adve
             continue;
         }
 
-        if (!allowed[folder].test(path)) {
+        if (!allowed[folder].files.test(path)) {
             throw new Refusal(
-                `${label} holds ${path}, and ${folder}/ holds only ${folder === "images" ? "pictures in .png, .jpg, .webp or .svg" : "markdown files"}: it is refused whole. `
+                `${label} holds ${path}, and ${folder}/ holds only ${allowed[folder].says}: it is refused whole. `
                     + "Take it out, or convert it, and give it again.",
                 "adventure-file",
                 { name: label, file: path },

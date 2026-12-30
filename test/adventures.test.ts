@@ -149,6 +149,23 @@ describe("package install of an adventure (ADV-1–ADV-5)", () => {
         expect((await rpg("package", "install", adventureFolder(fixed))).exitCode).toBe(0);
     });
 
+    it("brings its kinds of deck where its items name them, refused when the campaign has another by that id, and exports the campaign's (CRD-1)", async () => {
+        const other = "title: Altro\nabout: Another.\nlanguage: en\nversion: 1.0.0\n";
+        const deck = { "decks/omens/deck.yaml": "title: Omens\ncards: [{name: The Crow}]\n", "world/items/Omens.md": "---\ndeck: omens\n---\n" };
+        await rpg("package", "install", adventureFolder(deck));
+        expect((await rpg("cards", "Omens")).output).toContain("Shuffled: 1 card in the deck.");
+        const again = adventureFolder(
+            { ...Object.fromEntries(Object.keys(pages).map((path) => [path, null])), "decks/omens/deck.yaml": "title: Omens\ncards: [{name: The Owl}]\n" },
+            other,
+        );
+        expect((await rpg("package", "install", again)).output).toContain("decks/omens/deck.yaml is already in the campaign");
+        await rpg("write", "Arcani", "--type", "item", "--set", "deck=tarot");
+        const near = adventureFolder({ ...Object.fromEntries(Object.keys(pages).map((path) => [path, null])), "decks/tarot/deck.yaml": "title: Tarot\ncards: [{name: The Owl}]\n" }, other);
+        expect((await rpg("package", "install", near)).output).toContain("decks/tarot is a kind of deck that Arcani already has from elsewhere");
+        const wrong = adventureFolder({ "decks/omens/run.js": "" });
+        expect((await rpg("package", "install", wrong)).output).toContain("decks/ holds only .yaml files and pictures");
+    });
+
     it("tells a document from a package: one without adventure.yaml is the master's to import (D-483 (10))", async () => {
         const result = await rpg("package", "install", join(folder, "Il pozzo.pdf"));
         expect(result.output).toContain("is a document, not a package: make an adventure from it with import");
@@ -241,6 +258,8 @@ describe("package export (ADV-7)", () => {
     it("writes the world as it was before session zero, without the player characters and their pictures, the same bytes each time", async () => {
         await rpg("write", "Borgo", "--type", "place");
         await rpg("write", "Inizio", "--type", "topic", "--set", "tags=[opening]", "--set", "start=[[Borgo]]");
+        mkdirSync(join(folder, "decks", "omens"), { recursive: true });
+        writeFileSync(join(folder, "decks", "omens", "deck.yaml"), "title: Omens\ncards: [{name: The Crow}]\n");
         makeSave(folder, context, undefined, "session zero");
         await rpg("write", "Ettore", "--type", "character", "--set", "role=pc");
         const result = await rpg("package", "export", "--author", "Ada");
@@ -249,7 +268,7 @@ describe("package export (ADV-7)", () => {
         const file = join(folder, "exports", "Prova.adventure.zip");
         const first = readFileSync(file);
         const read = readAdventureZip(first, "Prova.adventure.zip");
-        expect(Object.keys(read.files).sort()).toEqual(["world/places/Borgo.md", "world/topics/Inizio.md"]);
+        expect(Object.keys(read.files).sort()).toEqual(["decks/omens/deck.yaml", "world/places/Borgo.md", "world/topics/Inizio.md"]);
         expect(read.manifest).toMatchObject({ title: "Prova", author: "Ada", opening: "Inizio", start: "Borgo" });
         // No page uses the game system: the adventure needs none, nor its credits (D-489 (6)).
         expect(read.manifest.needs.system).toBeUndefined();

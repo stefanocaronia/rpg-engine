@@ -18,6 +18,7 @@ import { limitProblems } from "../sheet/limits.ts";
 import { listValueProblems } from "../sheet/list-values.ts";
 import { eventProblems } from "../time/events.ts";
 import { readPresent, timeProblems } from "../time/time.ts";
+import { deckProblems } from "./decks.ts";
 import { imageProblems } from "./images.ts";
 import { modeProblems } from "./mode.ts";
 import { moneyProblems } from "./money.ts";
@@ -60,6 +61,7 @@ export function campaignProblems(root: string, world: World, context: Context): 
         ...capacityProblems(world),
         ...experienceProblems(world),
         ...imageProblems(root, context, world),
+        ...deckProblems(root, world, context),
         ...roadProblems(world, campaignSystem(root, context)),
         ...passageProblems(world, campaignSystem(root, context)),
         ...mapProblems(world),

@@ -9,6 +9,7 @@ Where things are in the repository, what each module depends on, and where new c
 | [src/](../src/) | The engine: core, modules, commands, CLI, MCP server, the dashboard's server and page |
 | [systems/](../systems/) | [free](../systems/free/), the one game system the engine ships; the others are packages of their own, as the [5e](https://github.com/stefanocaronia/rpg-engine-5e) |
 | [avatars/](../avatars/) | [robot](../avatars/robot/), the engine's own avatar of the game master, read as any avatar is |
+| [decks/](../decks/) | The engine's own kinds of deck of cards: [tarot](../decks/tarot/) and [italian](../decks/italian/) |
 | [instructions/](../instructions/) | The game master's instructions, installed into each campaign |
 | [plugins/](../plugins/) | The engine's plugin for OpenCode, installed into each campaign as `.opencode/plugins/rpg.js`; it runs the doorbell on OpenCode's events |
 | [test/](../test/) | The tests, with the fake game system ([systems/fake](../test/systems/fake/)), the test theme ([themes/ledger](../test/themes/ledger/)), the test extensions ([extensions/](../test/extensions/)), the demo campaign and the look at the page ([demo/](../test/demo/)), betasim's flows ([betasim/](../test/betasim/)), the fake hosts and recorded flows of the master's drivers ([master/](../test/master/)), the packages' tests against this engine ([downstream/](../test/downstream/)) and the site's build ([site/](../test/site/)) |
@@ -49,6 +50,7 @@ Where things are in the repository, what each module depends on, and where new c
 | `themes` | Dashboard themes, packages installed on their own: read, checked, written as CSS; a new theme's template |
 | `avatars` | The game master's avatars, packages installed on their own: read and checked, a living drawing held to an allow-list and sent as data ([drawing/](../src/avatars/drawing/)); the robot; a new avatar's template |
 | `dice` | Dice notation, digital or physical faces, proofs for hidden rolls, random tables, the yes/no oracle, a target to reach |
+| `cards` | Decks of cards: their kinds, read from `decks/`, where each card is in `cards.yaml`, and the moves that take it elsewhere; no rule of any game |
 | `counters` | Counters such as `5/12` |
 | `money` | Coins and amounts, paying with change |
 | `effects` | Effect lines: name, keeper, values, end |

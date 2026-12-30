@@ -26,6 +26,7 @@ state.yaml      the present: mode, date, open scene, journey, the master's mood
 log.jsonl       one JSON line per change
 world/          the pages, one folder per type
 rules/ images/  house rules and pictures (optional)
+decks/ cards.yaml   kinds of deck, where each card is
 .saves/         saves, one zip each
 .imports/       documents being made adventures
 .trials/        trials of the adventure
@@ -33,7 +34,7 @@ inbox/          files the player attached, for the master
 layers/<system>/   the campaign's changes to the system's pages
 extensions/<name>/state.yaml   a package's own state
 .dashboard-port the dashboard's port
-exports/ sessions/ book/   exported adventures, chats, the story as a book (not saved)
+exports/ sessions/ book/   adventures, chats, the story as a book (not saved)
 .player/        the player's notes
 AGENTS.md, CLAUDE.md, .mcp.json, .claude/, .codex/, .agents/, opencode.json, .opencode/   host files
 ```
@@ -48,7 +49,7 @@ A page is a markdown file under `world/` ([pages/world/](../src/pages/world/)): 
 
 ### An adventure
 
-A folder or `.zip` with `adventure.yaml` and only `world/`, `images/`, `rules/` and `layers/<system>/world/` ([adventures/](../src/adventures/)).
+A folder or `.zip` with `adventure.yaml` and only `world/`, `images/`, `rules/`, `decks/` and `layers/<system>/world/` ([adventures/](../src/adventures/)).
 
 - `package install` copies it all or nothing, logged, so a save undoes it; `package export` writes the starting world ([commands/shared/books/adventures.ts](../src/commands/shared/books/adventures.ts)).
 - `import` makes a document an adventure, with the player's yes: the engine reads it ([documents/](../src/documents/)), keeps pieces in `.imports/` ([importer/](../src/importer/)), and a fenced helper outside the chat sets the world ([commands/shared/imports/run.ts](../src/commands/shared/imports/run.ts)).
@@ -79,19 +80,20 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 | World | Campaign and system pages in a frozen `World`; system pages read-only, with version, translation and the campaign's layer merged over them; only `write` with `layer` writes a layer | [pages/world/](../src/pages/world/), [pages/layers.ts](../src/pages/layers.ts) |
 | Inheritance | A character derives from its `creature`, an item from its `item`; a page keeps only its differences | [pages/inheritance.ts](../src/pages/inheritance.ts) |
 | Containers | A page never records where it is: its container lists it; `locate` climbs the chain; `inventory`, `contains` and `equipped` list only pages that exist | [pages/containers.ts](../src/pages/containers.ts), [pages/things.ts](../src/pages/things.ts) |
-| Stacks | Goods counted where they are held, `[[Torch]] 7` | [pages/stacks/](../src/pages/stacks/) |
+| Stacks | Goods counted where held, `[[Torch]] 7` | [pages/stacks/](../src/pages/stacks/) |
 | Links | Links in fields and text, backlinks, `rename` that follows them | [pages/markdown.ts](../src/pages/markdown.ts) |
 | Secrets | Only characters know, in `knows`; `reveal` adds | [commands/reveal.ts](../src/commands/reveal.ts) |
 | Counters and money | `current/max` within limits; coins with change | [counters/](../src/counters/), [money/](../src/money/) |
 | Effects | Lines in `effects` over a page's fields, ending at a date, turn, scene or rest | [effects/](../src/effects/) |
 | Formulas and sheet | Computed fields and limits; the character sheet as data, the same in chat and dashboard | [core/formula/](../src/core/formula/), [commands/shared/sheet/](../src/commands/shared/sheet/) |
 | Progression | Levels, features, uses a rest refills, experience | [progression/](../src/progression/) |
+| Cards | Decks as items, their cards moved: [decks.md](decks.md) | [cards/](../src/cards/), [commands/cards/](../src/commands/cards/) |
 | Rolls and asking | Dice, hidden rolls with proofs, tables, the oracle; questions with buttons | [dice/](../src/dice/), [commands/roll/](../src/commands/roll/), [commands/ask/](../src/commands/ask/) |
 | Scenes | The open scene in `state.yaml`: who, turns, hostility | [scene/](../src/scene/) |
 | Saves | A zip at each scene's end; load as the campaign allows | [saves/](../src/saves/) |
-| Git | Where the campaign asks: commits at start, save, load and scene end, pull with rebase, push; never asks for credentials or keeps a token; a conflict pushes nothing | [git/](../src/git/) |
+| Git | Where the campaign asks: commits at start, save, load and scene end, pull with rebase, push; keeps no credentials; a conflict pushes nothing | [git/](../src/git/) |
 | Pictures | A page's `image`, by the chat, Codex, `agy`, ElevenLabs or the master's own tool (`pictures-by`), else one the player picks | [images/](../src/images/), [helpers/](../src/helpers/) |
-| Inbox | The player's files in `inbox/`, listed and read by `inbox`; only files really in the folder | [commands/inbox.ts](../src/commands/inbox.ts) |
+| Inbox | The player's files in `inbox/`, listed and read by `inbox` | [commands/inbox.ts](../src/commands/inbox.ts) |
 | Themes, avatars | Data packages a system may name: the page's look as CSS, the master's as an SVG sent as a tree | [themes/](../src/themes/), [avatars/](../src/avatars/) |
 | Moods, diaries | Moods from a closed list; a character's thoughts kept in the log, never on their page | [core/mood.ts](../src/core/mood.ts), [commands/thoughts.ts](../src/commands/thoughts.ts) |
 | The player's view | What the player sees: no secret, nor unrevealed sections of non-party characters; `as`, another character's; authors see all | [commands/view/](../src/commands/view/) |
@@ -103,9 +105,9 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 | Problems and checks | What `validate` lists, mostly blocking nothing; contradictions in party and scene told to the master | [commands/shared/campaign/problems.ts](../src/commands/shared/campaign/problems.ts), [commands/shared/campaign/checks.ts](../src/commands/shared/campaign/checks.ts) |
 | Instructions | `core.md` at every chat, then parts per mode and situation, with the system's and extensions'; the character agent may call only `view` with `as` | [instructions/](../instructions/), [commands/shared/campaign/parts.ts](../src/commands/shared/campaign/parts.ts) |
 | Extensions | The packages `campaign.yaml` lists: parts, calendar, additions to the system, commands, widgets, words | [extensions/](../src/extensions/), [packages/](../src/packages/), [commands/package/](../src/commands/package/) |
-| Languages and translation | Hand-made translations as packages; what lacks one is translated outside the chat by a helper with every tool denied | [languages/](../src/languages/), [commands/translate.ts](../src/commands/translate.ts) |
+| Languages and translation | Hand-made translations as packages; the rest translated outside the chat by a helper without tools | [languages/](../src/languages/), [commands/translate.ts](../src/commands/translate.ts) |
 | Consent | The player's yes, and the folder picker, in a window of the operating system | [confirm/](../src/confirm/) |
-| Last choices | The player's last setup choices, suggested to a new campaign, never chosen | [campaign/last-choices.ts](../src/campaign/last-choices.ts) |
+| Last choices | The player's last setup choices, suggested to a new campaign | [campaign/last-choices.ts](../src/campaign/last-choices.ts) |
 
 **The character agent's fence.** Where a host gives the character agent every tool, the server refuses its calls but `view` ([server/subagent.ts](../src/server/subagent.ts)) and a hook refuses the host's tools ([server/approver.ts](../src/server/approver.ts)). Codex's hook must be trusted (by the table, or in `config.toml`) or the role goes ([campaign/codex.ts](../src/campaign/codex.ts)).
 

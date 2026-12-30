@@ -329,6 +329,16 @@ Read-only: no.
 - `items` (`object[]`, optional): the choices in order, each {question, options, pick}: pick is how many the player picks, 1 if left out, or a range such as 0-2 when some are optional
 - `cancel` (`boolean`, optional): true to take away the set with this title and who
 
+### cards
+
+Handle a deck of cards, for a game at an inn or a reading of tarots: it moves the cards and remembers where each is and who has seen it; the game's rules, its turns and who wins are yours.
+
+Read-only: no. Positional parameters: `deck`.
+
+- `deck` (`string`, optional): the deck's page
+- `moves` (`object[]`, optional): in order, each {do, cards, count, from, to, slot, up}. Places: deck (its top), bottom (of the deck), table, discard, away (out of play: lost, burnt, up a sleeve), or a character's name for their hand. do: shuffle the deck, with from what goes back into it first, all for everything but what is away; deal count cards to each in to; move from (deck if left out) to a place; turn cards on the table, up true or false; look at cards where they lie, as whoever is in to, or you alone. cards names them, or a slot of the table; else count takes the first ones, from a hand at random; with neither, the top card of the deck, all of any other place. slot names a spot of the table, a number each if left out
+- `secret` (`boolean`, optional): true for what the player must not know happened, such as a card palmed by a cheat: the log keeps it hidden
+
 ### change
 
 Change a counter, money or a stack of goods on a page: hit points, uses, a progress track, an event's clock, coins, torches.

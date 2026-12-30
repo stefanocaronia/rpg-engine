@@ -2,6 +2,7 @@ import type { Command } from "../core/registry.ts";
 import { advance } from "./advance.ts";
 import { ask } from "./ask/ask.ts";
 import { book } from "./book.ts";
+import { cards } from "./cards/cards.ts";
 import { change } from "./change/change.ts";
 import { chats } from "./chats.ts";
 import { choices } from "./choices.ts";
@@ -63,6 +64,7 @@ export const commands: Command<any, any>[] = ([
     roll,
     ask,
     choices,
+    cards,
     change,
     effect,
     mood,

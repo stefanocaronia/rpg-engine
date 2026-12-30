@@ -3,4 +3,4 @@
 export { type AdventureData, adventureDataFix, adventureDataNames, adventureDataProblems, checkAdventureData, readAdventureData } from "./data.ts";
 export { type AdventureManifest, manifestFileName, manifestLine, readManifest } from "./manifest.ts";
 export { adventureFolderName, adventureTarget } from "./placement.ts";
-export { type AdventureFiles, isAdventureFolder, largestAdventure, packAdventure, readAdventureEntries, readAdventureFolder, readAdventureZip } from "./source.ts";
+export { type AdventureFiles, adventureFolders, isAdventureFolder, largestAdventure, packAdventure, readAdventureEntries, readAdventureFolder, readAdventureZip } from "./source.ts";

@@ -13,9 +13,10 @@ rpg-engine-<name>/
   extension.yaml     what it is (section 2)
   instructions/*.md  its parts of the master's instructions
   words/<code>.yaml  its words in other languages (section 4)
-  images/            pictures its widgets show
+  images/            its widgets' pictures
+  decks/             see decks.md
   src/, dist/        its TypeScript code, built to dist/
-  test/              its tests, not shipped
+  test/              not shipped
 ```
 
 | `"rpg-engine"` key | Meaning |
