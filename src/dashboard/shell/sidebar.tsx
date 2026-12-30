@@ -1,5 +1,5 @@
 // The sections (D-276, D-309, D-654): out of a phone a bar at the window's side, the game's sections at its top with the chat's while it has its tab and
-// the packages' pages that are tabs after them, the other pages at its foot with the packages' others (D-512), narrowed to their icons by the button at its top, never by itself; at the start of the way the
+// the packages' pages that are tabs after them, the other pages at its foot with the packages' others (D-512), narrowed to their icons by the handle on its edge, never by itself; at the start of the way the
 // page is written or, as the player chooses in Settings, at its end, drawn as in a mirror. On a phone the sections in a bar at the window's foot,
 // the other pages in the top's menu.
 import type { ComponentChildren } from "preact";
@@ -42,7 +42,7 @@ export interface SidebarOf
     rail: boolean;
     /** The player opens or narrows it. */
     onOpen(open: boolean): void;
-    /** Out of a phone, at its top over the button that narrows it: the robot, which leads home (top.tsx). */
+    /** Out of a phone, at its top: the robot, which leads home (top.tsx). */
     home?: ComponentChildren;
     /** At the end of the way the page is written, as the player keeps it (Settings). */
     end?: boolean | undefined;
@@ -63,16 +63,10 @@ export function Sidebar(side: SidebarOf)
     // At the end it is drawn as in a mirror, its icons and robot at the window's edge, its names toward the page: written the other way round.
     const direction = pageDirection();
     const mirrored = !phone && side.end === true;
-    return (
-        <nav class={narrow ? "side-nav rail" : "side-nav"} dir={mirrored ? (direction === "ltr" ? "rtl" : "ltr") : undefined} aria-label={t("Sections")}>
-            {!phone && (
-                <div class="side-top">
-                    {side.home}
-                    <button type="button" class="side-fold tip-end" aria-expanded={!narrow} aria-label={name} data-tip={name} onClick={fold}>
-                        <Icon name={narrow ? "sideOpen" : "sideShut"} />
-                    </button>
-                </div>
-            )}
+    const written = mirrored ? (direction === "ltr" ? "rtl" : "ltr") : undefined;
+    const bar = (
+        <nav id="side-nav" class={narrow ? "side-nav rail" : "side-nav"} dir={written} aria-label={t("Sections")}>
+            {!phone && <div class="side-top">{side.home}</div>}
             <div class="sections main-nav">
                 {tabs.map((tab) => {
                     if (typeof tab !== "string") {
@@ -122,6 +116,17 @@ export function Sidebar(side: SidebarOf)
             {/* The dice in the page's own way, never in the mirror: their buttons read as everywhere else. */}
             {!phone && <div class="side-dice" id="side-dice" dir={mirrored ? direction : undefined} />}
         </nav>
+    );
+    // Its handle beside it and not in it, as the bar scrolls and would cut it: the column's own, mirrored (table.tsx).
+    return (
+        <>
+            {bar}
+            {!phone && (
+                <button type="button" class="side-handle tip-end" dir={written} aria-expanded={!narrow} aria-controls="side-nav" aria-label={name} data-tip={name} onClick={fold}>
+                    <Icon name="fold" />
+                </button>
+            )}
+        </>
     );
 }
 

@@ -69,7 +69,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 
 ## 2. Parts
 
-- **Frame** (`shell/frame.ts`): past a phone the window never scrolls: the side bar full height (master, sections, the rest below, dice last; folded to icons by its button; at the start or end, per Settings), a two-line bar beside it (campaign; place, time, weather), the pane and the column (a handle hides it, its edge resizes it). Each pane scrolls alone under a fixed head: name, then tabs.
+- **Frame** (`shell/frame.ts`): past a phone the window never scrolls: the side bar full height (master, sections, the rest below, dice last; folded to icons by its handle; at the start or end, per Settings), a two-line bar beside it (campaign; place, time, weather), the pane and the column (a handle hides it, its edge resizes it). Each pane scrolls alone under a fixed head: name, then tabs.
 - **Page**: a `.page-stack` of cards under a `PageHead`, heard, not seen, past a phone. The page never changes section by itself. A long section: tabs, then open cards.
 - **Tabs** (`PageTabs`): muted words, the chosen one in the accent with a bar; never wrap or widen the page: they scroll. The tab and an opened item are in the address. One Tab stop, arrows, Home, End. A `.tab-mark` carries a count or a lack, with tip and name.
 - **Card**: `<details class="group">` with `CardHeader`, keeping the player's open state; on a phone all but the first start closed. Always open: `<section class="card">` with `CardHead`. Never a card inside a card. A theme changes all kinds by `cards` and `--card-*`, never a class.
