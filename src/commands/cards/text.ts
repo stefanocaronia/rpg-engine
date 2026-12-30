@@ -1,5 +1,5 @@
 // What the master is told of the cards: never one they have not seen (CRD-5).
-import { type Card, type DeckKind, isHand, type Moved, placeText } from "../../cards/index.ts";
+import { type Card, type DeckKind, isHand, isPile, type Moved, placeText } from "../../cards/index.ts";
 import { cardNamed } from "../shared/campaign/decks.ts";
 
 /** A move as the master may know it. */
@@ -38,14 +38,21 @@ function shownText(shown: Card[], kind: DeckKind): string
 /** Where every card is now, a line a place. */
 export function stateLines(all: Card[], kind: DeckKind): string[]
 {
-    const hands = [...new Set(all.map((card) => card.place).filter(isHand))];
+    const held = [...new Set(all.map((card) => card.place))];
 
     const line = (place: string): string[] => {
         const there = all.filter((card) => card.place === place);
-        return there.length === 0 ? [] : [`${placeText(place)}: ${place === "deck" ? countText(there.length) : cardsText(there, kind)}`];
+        return there.length === 0 ? [] : [`${placeText(place)}: ${place === "deck" ? deckText(there, kind) : cardsText(there, kind)}`];
     };
 
-    return ["deck", ...hands, "table", "discard", "away"].flatMap(line);
+    return ["deck", ...held.filter(isHand), ...held.filter(isPile), "table", "discard", "away"].flatMap(line);
+}
+
+/** The deck: how many cards, and those that lie face up across under it. */
+function deckText(there: Card[], kind: DeckKind): string
+{
+    const across = there.filter((card) => card.up);
+    return `${countText(there.length)}${across.length === 0 ? "" : `, with ${cardsText(across, kind)} across under it`}`;
 }
 
 /** Cards as the master may know them: by name those they have seen, the others counted, on the table each by its slot. */
@@ -62,7 +69,7 @@ function cardsText(shown: Card[], kind: DeckKind): string
 
 function cardText(card: Card, kind: DeckKind): string
 {
-    const marks = [...(card.reversed ? ["reversed"] : []), ...(card.place === "table" && !card.up ? ["face down"] : [])];
+    const marks = [...(card.reversed ? ["reversed"] : []), ...(card.place === "table" && !card.up ? ["face down"] : []), ...(card.up && isPile(card.place) ? ["face up, across"] : [])];
     return `${cardNamed(kind, card.card)?.title ?? card.card}${marks.length === 0 ? "" : ` (${marks.join(", ")})`}`;
 }
 

@@ -30,10 +30,10 @@ export function seenCard({ card, slot, up, reversed, seen }: Card, kind: DeckKin
     };
 }
 
-/** The hands that hold cards, in the order the player's page has them. */
+/** The hands that hold cards, for a player who believes the cards there: in the order their page has them, the same whatever card moves. */
 export function handsSeen(cards: Card[]): string[]
 {
-    return [...new Set(cards.map((card) => card.place).filter(isHand))];
+    return [...new Set(cards.map((card) => card.place).filter(isHand))].sort();
 }
 
 /** What is on the face of a card. */

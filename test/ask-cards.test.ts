@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readDecks } from "../src/cards/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { ask } from "../src/commands/ask/ask.ts";
+import type { ShownDeck } from "../src/commands/view/decks.ts";
+import type { ViewResult } from "../src/commands/view/result.ts";
+import { view } from "../src/commands/view/view.ts";
 import type { CardsAsked, Context, PickedCards, Player, Said } from "../src/core/context.ts";
 import { inPlay, makeTempFolder, readLogFile, removeFolder, testContext } from "./support.ts";
 
@@ -127,6 +130,25 @@ describe("a card the player plays from their hand (ASK-19)", () => {
 });
 
 describe("the other cards the player picks (ASK-19)", () => {
+    it("points at the hand their page has there, after a card swapped in secret too (CRD-8)", async () => {
+        await cards({ do: "deal", to: ["Varro", "Kira"], count: 2 });
+        await rpg("cards", "Mazzo", "--secret", "--moves", JSON.stringify([{ do: "move", from: "Varro", cards: "Ace", to: "away" }, { do: "move", cards: "King", to: "Varro" }]));
+        await cards({ do: "move", from: "Varro", cards: "Three", to: "table", up: true });
+        await asked({ from: "Kira", to: "table", up: true }, 0);
+        const handsNow = (): ShownDeck["hands"] => (view.run({ decks: true }, context) as Extract<ViewResult, { kind: "decks"; }>).decks[0].hands;
+        expect(handsNow()[shown[0].pick.hand ?? -1]).toMatchObject({ who: "Kira", own: true, cards: shown[0].pick.cards });
+        // Whichever card moves, each hand keeps its place on the page.
+        await cards({ do: "move", from: "Kira", count: 1, to: "table" }, { do: "move", to: "Kira" });
+        expect(handsNow().map((hand) => hand.own)).toEqual([true, undefined]);
+    });
+
+    it("know who picks from a pile by whose it is", async () => {
+        await rpg("write", "Bruna", "--type", "character", "--set", "role=pc");
+        await cards({ do: "move", to: "pile of Bruna", count: 2 });
+        await asked({ from: "pile of Bruna", to: "table" }, 0);
+        expect(shown[0]).toMatchObject({ who: "Bruna", pick: { from: "pile", cards: [{}, {}] } });
+    });
+
     it("shows a place as it is to who picks from it, whatever was done there in secret (CRD-8)", async () => {
         await cards({ do: "deal", to: "Varro", count: 2 });
         await rpg("cards", "Mazzo", "--secret", "--moves", JSON.stringify([{ do: "move", cards: "King", to: "Varro" }, { do: "move", cards: "Knave", to: "Kira" }]));
@@ -136,7 +158,7 @@ describe("the other cards the player picks (ASK-19)", () => {
         expect(namesIn("[[Kira]]")).toEqual(["Knave", "King"]);
         // A hand the player believed empty, with a card slipped in.
         await asked({ from: "Kira", to: "table" }, { cards: [0] });
-        expect(shown[1].pick).toMatchObject({ from: "hand", hand: 1, cards: [{ title: "Knave" }, { title: "King" }] });
+        expect(shown[1].pick).toMatchObject({ from: "hand", hand: 0, cards: [{ title: "Knave" }, { title: "King" }] });
     });
 
     it("refuses cards put away, out of play for the player", async () => {
@@ -226,7 +248,7 @@ describe("what the player and the master may not learn by a question (ASK-19)", 
 
 describe("what ask refuses before the player sees any card (ASK-19)", () => {
     it.each([
-        [{ to: "Kira", up: true }, {}, "A card lies face up on the table or in the discards"],
+        [{ to: "Kira", up: true }, {}, "A card lies face up on the table, in the discards"],
         [{ to: "Kira", count: 2, most: 3 }, {}, "Give count or most, not both"],
         [{ to: "Kira", count: 7 }, {}, "The player would pick 7 of 6 cards from the deck."],
         [{ from: "Kira", to: "table" }, {}, "The player would pick 1 of 0 cards from Kira's hand."],

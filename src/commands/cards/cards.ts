@@ -30,19 +30,20 @@ export const cards = defineCommand({
         + "A deck is an item with deck set to its kind; without a deck, cards lists the decks and the kinds there are. "
         + "The moves of a call are made in order, all or none: send together all that happens before the player's next choice. "
         + "A card whose coming out tells or decides something for the player's character, as one of a reading of their fate, is the player's to draw: ask with pick, all of them at once, never drawn here. "
-        + "A card drawn or laid is face down unless up is true. The hand of the player's character is theirs to see: you are told how many cards, never which, until one is shown or named. "
+        + "A card drawn or laid is face down unless up is true, but in the discards, face up unless up is false. "
+        + "A pile of cards won is face down too, up left out; up true, there or at the bottom of the deck, lays a card across under the others for all to see: the trump, which comes out the last, or the one card that marks a sweep. The hand of the player's character is theirs to see: you are told how many cards, never which, until one is shown or named. "
         + "To give a card away for good, or sell it, write an item in its new owner with card set to its name and deck to a link to its deck: the card leaves the deck by itself, and is back once the item is inside the deck. "
-        + 'Example: deck "Worn Deck", moves [{do: "shuffle", from: "all"}, {do: "deal", to: ["Kira", "Varro"], count: 3}, {do: "move", to: "table", slot: "trump", up: true}].',
+        + 'Example: deck "Worn Deck", moves [{do: "shuffle", from: "all"}, {do: "deal", to: ["Kira", "Varro"], count: 3}, {do: "move", to: "bottom", up: true}].',
     group: "game",
     playOnly: true,
     positionals: ["deck"],
     input: z.object({
         deck: z.string().optional().describe("the deck's page"),
         moves: z.preprocess(objectsInText, z.array(moveInput)).optional().describe(
-            "in order, each {do, cards, count, from, to, slot, up}. Places: deck (its top), bottom (of the deck), table, discard, away (out of play: lost, burnt, up a sleeve), or a character's name for their hand. "
+            "in order, each {do, cards, count, from, to, slot, up}. Places: deck (its top), bottom (of the deck), table, discard, away (out of play: lost, burnt, up a sleeve), a character's name for their hand, or pile of Kira for the cards they won, kept by them. "
                 + "do: shuffle the deck, with from what goes back into it first, all for everything but what is away; deal count cards to each in to; move from (deck if left out) to a place; "
                 + "turn cards on the table, up true or false; look at cards where they lie, as whoever is in to, or you alone. "
-                + "cards names them, or a slot of the table; count takes the first ones, of a slot too, from a hand at random; with neither, the top card of the deck, all of any other place. slot names a spot of the table, a number each if left out",
+                + "cards names them, or a slot of the table; count takes the first ones, of a slot too, from a hand at random; with neither, the top card of the deck, all of any other place. slot names a spot of the table that has a meaning, as past, a number each if left out",
         ),
         secret: z.boolean().optional().describe("true for what the player must not know happened, such as a card palmed by a cheat: the log keeps it hidden"),
     }),

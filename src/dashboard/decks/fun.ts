@@ -11,7 +11,7 @@ export interface Fun
 /** Whether a deck is out of play, all its cards in it: the player may have fun with it, unless its cards are a secret. */
 export function canPlayAlone(deck: ShownDeck): boolean
 {
-    return deck.faces !== undefined && deck.table.length + deck.hands.length + deck.discard.length === 0;
+    return deck.faces !== undefined && deck.table.length + deck.hands.length + deck.piles.length + deck.discard.length + deck.across.length === 0;
 }
 
 /** All the cards of a deck, shuffled, some upside down where they come so; `random` gives a number from 0 up to 1. */

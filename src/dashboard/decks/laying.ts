@@ -1,6 +1,6 @@
 // Where the cards of a deck's page lie, in the pixels of its table: the others' hands at the top, the player's at the foot, or the fan the master asks to pick
-// from, the table between them, its cards as large as they fit, and at its side the deck with the discards; the piles no one plays with, as the tricks won,
-// come out of the edge by who has them, the player's at the foot. Pure: no drawing here.
+// from, the table between them, its cards as large as they fit, and at its side the deck with the discards; the pile each one won comes out of
+// the edge on their side, the player's at the foot; a card face up under the deck or a pile lies across. Pure: no drawing here.
 import { lookedGroup, type Lying } from "./lying.ts";
 
 /** How tall a card is for its width, the tarots' and the regional decks' alike. */
@@ -34,7 +34,7 @@ export interface Around
 /** Words of the table, over their middle: whose hand it is, or how many the discards or a pile are. */
 export interface Label
 {
-    zone: "table" | "hand" | "other" | "discard";
+    zone: "pile" | "hand" | "other" | "discard";
     group: string;
     x: number;
     y: number;
@@ -61,9 +61,16 @@ interface Box
 const gapOf = (phone: boolean): number => (phone ? 10 : 16);
 const labelRoom = 20;
 // How much of a pile at the edge is on the table.
-const pileShown = 0.6;
+const pileShown = 0.38;
+// How far a card across comes out from under, for its width, and how much further each one more.
+const acrossOut = 0.75;
+const acrossMore = 0.24;
 // How narrow a few cards side by side may be, rather than larger in two lines.
 const leastAbreast = 62;
+// The room of a name over a hand alone.
+const leastName = 130;
+// Under this width the discards lie beside the deck, not over it.
+const leastSide = 48;
 // How far the edges of a pile show, whatever it holds.
 const pileEdge = 8;
 
@@ -76,16 +83,17 @@ export function layCards(lying: Lying[], { pile, empty }: Around, room: Room): L
     const labels: Label[] = [];
     const inZone = (zone: Lying["zone"]): Lying[] => lying.filter((card) => card.zone === zone);
     const [others, own, fan, table, discard] = [inZone("other"), inZone("hand"), inZone("fan"), inZone("table"), inZone("discard")];
-    const slots = grouped(table).filter(({ cards }) => !isPiled(cards));
-    const piles = grouped(table).filter(({ cards }) => isPiled(cards));
-    const edge = layEdges(piles, room, spots);
+    const slots = grouped(table);
+    const across = inZone("across");
+    const edge = layEdges(inZone("pile"), across, room, spots);
     labels.push(...edge.labels);
-    // A hand alone stays in the middle, clear of the piles in its corner; more hands share what the piles leave.
-    const beside = (groups: unknown[], width: number, side: "left" | "right"): Box => ({
-        ...box,
-        left: box.left + (groups.length === 1 || side === "left" ? width : 0),
-        right: box.right - (groups.length === 1 || side === "right" ? width : 0),
-    });
+
+    // Clear of the piles in the corner, a hand alone stays in the middle, or as near as it lies whole; more hands share what the piles leave.
+    const beside = (groups: { cards: Lying[]; }[], corner: number, side: "left" | "right", wideOf: (count: number) => number): Box => {
+        const most = room.width - 2 * gap;
+        const taken = groups.length > 1 ? most - corner : Math.max(most - 2 * corner, Math.min(Math.max(wideOf(groups[0].cards.length), leastName), most - corner));
+        return side === "left" ? { ...box, left: box.left + corner, right: box.left + corner + taken } : { ...box, left: box.right - corner - taken, right: box.right - corner };
+    };
 
     // Alone, the deck stands in the middle, as large as it looks good.
     if (lying.length === 0 && empty === 0) {
@@ -94,9 +102,9 @@ export function layCards(lying: Lying[], { pile, empty }: Around, room: Room): L
     }
 
     if (others.length > 0) {
-        const width = Math.min(room.width / 9, 50);
+        const width = Math.min(room.width / 9, 50, (room.height * 0.16) / cardRatio);
         const groups = grouped(others);
-        const row = beside(groups, edge.top.width, "right");
+        const row = beside(groups, edge.top.width, "right", (count) => width * (1 + 0.4 * (count - 1)));
         layRow(groups, { ...row, bottom: box.top + width * cardRatio }, width, 0.4, 0, spots);
         labels.push(...rowLabels("other", groups, row, box.top + width * cardRatio + labelRoom / 2));
         box.top += Math.max(width * cardRatio + labelRoom + gap, edge.top.height);
@@ -108,25 +116,26 @@ export function layCards(lying: Lying[], { pile, empty }: Around, room: Room): L
         const width = Math.min(room.width / 4.4, (room.height * 0.28) / cardRatio, 118);
         const groups = grouped(own);
         const names = groups.length > 1 ? labelRoom : 0;
-        const row = beside(groups, edge.foot.width, "left");
+        // A long hand, that beside the pile would show less than half of each card, goes over it, as wide as the table.
+        const isOver = groups.length === 1 && own.length > 3 && edge.foot.width > 0 && (box.right - box.left - edge.foot.width - width * 1.5) / (own.length - 1) < width * 0.45;
+        box.bottom -= isOver ? edge.foot.height - gap : 0;
+        const row = isOver ? box : beside(groups, edge.foot.width, "left", (count) => width * (1.4 + 1.06 * (count - 1)));
         const tall = layRow(groups, { ...row, bottom: box.bottom - names }, width, 1.06, 2.4, spots);
         labels.push(...(names === 0 ? [] : rowLabels("hand", groups, row, box.bottom - labelRoom / 2)));
         // A card picked rises a little.
-        box.bottom -= Math.max(names + tall + width * 0.2 + gap, edge.foot.height);
+        box.bottom -= Math.max(names + tall + width * 0.2 + gap, isOver ? 0 : edge.foot.height);
+    } else if (fan.length > 0) {
+        // Many cards on the table are being read: the fan leaves them the room.
+        box.bottom -= Math.max(layFan(fan, beside([{ cards: fan }], edge.foot.width, "left", () => 0), room, slots.length > 4 ? 0.24 : 0.36, spots) + gap, edge.foot.height);
     } else {
         box.bottom -= edge.foot.height;
     }
 
-    if (fan.length > 0) {
-        // Many cards on the table are being read: the fan leaves them the room.
-        box.bottom -= layFan(fan, box, room, slots.length > 4 ? 0.24 : 0.36, spots) + gap;
-    }
-
-    const side = laySide(discard, pile, box, room, spots);
+    const side = laySide(discard, pile, across.filter((card) => card.group === "deck"), box, room, spots);
     labels.push(...side.labels);
     const middle: Box = { ...box, right: box.right - side.width };
-    const emptySpots = slots.length === 0 && empty > 0 ? laySlots(Array.from({ length: empty }, () => 1), middle, room).flat() : [];
-    laySlots(slots.map(({ cards }) => cards.length), middle, room).forEach((laid, index) => slots[index].cards.forEach((card, at) => spots.set(card, laid[at])));
+    const emptySpots = slots.length === 0 && empty > 0 ? laySlots(Array.from({ length: empty }, () => ({ count: 1, isPile: false })), middle, room).flat() : [];
+    laySlots(slots.map(({ cards }) => ({ count: cards.length, isPile: isPiled(cards) })), middle, room).forEach((laid, index) => slots[index].cards.forEach((card, at) => spots.set(card, laid[at])));
 
     return {
         cards: lying.map((card) => spots.get(card) ?? { x: room.width / 2, y: room.height / 2, width: 0, turn: 0 }),
@@ -136,8 +145,8 @@ export function layCards(lying: Lying[], { pile, empty }: Around, room: Room): L
     };
 }
 
-/** Whether the cards of a slot lie in a pile, at the edge: more than one, all face down, none asked for, as the tricks won. */
-export function isPiled(cards: Lying[]): boolean
+/** Whether the cards of a slot lie one on the other: more than one, all face down, none asked for. */
+function isPiled(cards: Lying[]): boolean
 {
     return cards.length > 1 && cards.every((card) => !card.open && card.touch === undefined);
 }
@@ -219,24 +228,34 @@ function layFan(cards: Lying[], { left, right, bottom }: Box, room: Room, most: 
     return low + sag + tall / 2 + width * 0.28;
 }
 
-/** The deck at the side of the table, under the discards; how much of the table's width they take. */
-function laySide(discard: Lying[], hasDeck: boolean, { right, top, bottom }: Box, room: Room, spots: Map<Lying, Spot>): { width: number; pile?: Spot; labels: Label[]; }
+/** The deck at the side of the table, under the discards or, in a low room, beside them; how much of the table's width they take. */
+function laySide(discard: Lying[], hasPile: boolean, across: Lying[], { right, top, bottom }: Box, room: Room, spots: Map<Lying, Spot>): { width: number; pile?: Spot; labels: Label[]; }
 {
+    // The last card of a deck may be the one across: its place stays the deck's.
+    const hasDeck = hasPile || across.length > 0;
     const many = (discard.length > 0 ? 1 : 0) + (hasDeck ? 1 : 0);
 
     if (many === 0) {
         return { width: 0, labels: [] };
     }
 
-    const width = Math.max(24, Math.min(room.phone ? 54 : 78, ((bottom - top) / many - labelRoom - 8) / cardRatio));
+    const widthOf = (lines: number): number => Math.max(24, Math.min(room.phone ? 54 : 78, ((bottom - top) / lines - labelRoom - 8) / cardRatio));
+    const isBeside = many === 2 && !room.phone && widthOf(2) < leastSide;
+    const lines = isBeside ? 1 : many;
+    const width = widthOf(lines);
     const tall = width * cardRatio;
     const each = tall + labelRoom + 8;
     const x = right - width / 2 - pileEdge / 2;
-    const first = (top + bottom) / 2 - ((many - 1) * each) / 2 - labelRoom / 2;
+    const first = (top + bottom) / 2 - ((lines - 1) * each) / 2 - labelRoom / 2;
+    const by = isBeside ? width + pileEdge + gapOf(room.phone) : 0;
+    const deck: Spot = { x: x - by, y: first + (lines - 1) * each, width, turn: 0 };
     discard.forEach((card) => spots.set(card, { x, y: first, width, turn: 0 }));
+    across.forEach((card, index) => spots.set(card, { ...deck, x: deck.x - outOf(index) * width, turn: -90 }));
+    // From the middle of the deck, a card across ends half its height further.
+    const out = across.length === 0 ? 0 : width * (outOf(across.length - 1) + cardRatio / 2 - 0.5);
     return {
-        width: width + pileEdge + gapOf(room.phone),
-        ...(hasDeck ? { pile: { x, y: first + (many - 1) * each, width, turn: 0 } } : {}),
+        width: width + pileEdge + gapOf(room.phone) + out + by,
+        ...(hasPile ? { pile: deck } : {}),
         labels: discard.length === 0 ? [] : [{ zone: "discard", group: "", x, y: first + tall / 2 + labelRoom / 2, width: width + 16 }],
     };
 }
@@ -248,48 +267,76 @@ interface Corner
     height: number;
 }
 
-/** The piles that come out of the table's edges: the player's own at the foot, from the left; the others' at the top, from the right. */
-function layEdges(piles: { group: string; cards: Lying[]; }[], room: Room, spots: Map<Lying, Spot>): { top: Corner; foot: Corner; labels: Label[]; }
+/** The piles that come out of the table's edges, each with the cards across under it: the player's own at the foot, from the left; the others' at the top, from the right. */
+function layEdges(piled: Lying[], across: Lying[], room: Room, spots: Map<Lying, Spot>): { top: Corner; foot: Corner; labels: Label[]; }
 {
     const gap = gapOf(room.phone);
     const labels: Label[] = [];
+    const piles = grouped([...piled, ...across.filter((card) => card.group !== "deck")]);
 
     const lay = (some: typeof piles, isFoot: boolean): Corner => {
         if (some.length === 0) {
             return { width: 0, height: 0 };
         }
 
-        const width = Math.min(room.phone ? 46 : 70, room.width / 3 / some.length - pileEdge);
-        const tall = width * cardRatio;
-        const shown = tall * pileShown;
-        const y = isFoot ? room.height - shown + tall / 2 : shown - tall / 2;
+        const outs = some.map(({ cards }) => cards.filter((card) => card.zone === "across").length).map((many) => (many === 0 ? 0 : outOf(many - 1) + cardRatio / 2 - 0.5));
+        const width = Math.min(room.phone ? 46 : 70, (room.height * 0.22) / cardRatio, (room.width / 3 - some.length * pileEdge) / outs.reduce((sum, out) => sum + 1 + out, 0));
+        const shown = width * cardRatio * pileShown;
+        const inwards = isFoot ? 1 : -1;
+        // From its edge of the table, inwards: where a card that much on it has its middle.
+        const place = (from: number, deep: number): Pick<Spot, "x" | "y"> => (isFoot ? { x: from, y: room.height - deep } : { x: room.width - from, y: deep });
+        let from = gap;
         some.forEach(({ group, cards }, at) => {
-            const across = gap + (width + pileEdge) * (at + 0.5);
-            const x = isFoot ? across : room.width - across;
-            const step = Math.min(1.6, pileEdge / (cards.length - 1));
-            cards.forEach((card, index) => spots.set(card, { x: x + (index - (cards.length - 1) / 2) * step, y, width, turn: 0, ...(index < cards.length - 4 ? { covered: true as const } : {}) }));
-            labels.push({ zone: "table", group, x, y: isFoot ? room.height - shown - labelRoom / 2 : shown + labelRoom / 2, width: width + pileEdge });
+            const middle = place(from + (width + pileEdge) / 2, shown - (width * cardRatio) / 2);
+            const down = cards.filter((card) => card.zone === "pile");
+            const step = down.length < 2 ? 0 : Math.min(1.6, pileEdge / (down.length - 1));
+            down.forEach((card, index) => spots.set(card, { ...middle, x: middle.x + (index - (down.length - 1) / 2) * step, width, turn: 0, ...covered(true, index, down.length) }));
+            // Across under it, its edge just inside the pile's.
+            const { y } = place(0, shown - width / 2 - 3);
+            cards.filter((card) => card.zone === "across").forEach((card, index) => spots.set(card, { x: middle.x + inwards * outOf(index) * width, y, width, turn: 90 * inwards }));
+            labels.push({ zone: "pile", group, x: middle.x, y: place(0, shown + labelRoom / 2).y, width: width + pileEdge });
+            from += width + pileEdge + outs[at] * width;
         });
-        return { width: some.length * (width + pileEdge) + gap, height: shown + labelRoom + gap / 2 };
+        return { width: from, height: shown + labelRoom + gap / 2 };
     };
 
-    return { top: lay(piles.filter(({ cards }) => cards[0].mine !== true), false), foot: lay(piles.filter(({ cards }) => cards[0].mine === true), true), labels };
+    // The others' from left to right as their hands are.
+    return { top: lay(piles.filter(({ cards }) => cards[0].mine !== true).toReversed(), false), foot: lay(piles.filter(({ cards }) => cards[0].mine === true), true), labels };
 }
 
-/** The slots of the table in lines, as large as they fit the box, each one's cards over one another; `slots`, how many cards each has. */
-function laySlots(slots: number[], box: Box, room: Room): Spot[][]
+/** How far from the middle of what covers it the middle of a card across is, for its width: the first few each a little further, the rest over the last. */
+function outOf(index: number): number
+{
+    return acrossOut + Math.min(index, 4) * acrossMore;
+}
+
+/** Whether others of a pile cover a card whole: all but the last few. */
+function covered(isPile: boolean, at: number, count: number): { covered?: true; }
+{
+    return isPile && at < count - 4 ? { covered: true } : {};
+}
+
+/** A slot of the table to lay: how many cards, and whether they lie one on the other. */
+interface ToLay
+{
+    count: number;
+    isPile: boolean;
+}
+
+/** The slots of the table in lines, as large as they fit the box, each one's cards over one another. */
+function laySlots(slots: ToLay[], box: Box, room: Room): Spot[][]
 {
     const gap = gapOf(room.phone);
     const across = box.right - box.left;
-    const stepOf = (count: number, width: number): number => (count < 2 ? 0 : Math.min(width * (count < 4 ? 0.3 : 0.5), (across - width) / (count - 1)));
-    const widthOf = (count: number, width: number): number => width + stepOf(count, width) * (count - 1);
+    const stepOf = ({ count, isPile }: ToLay, width: number): number => (count < 2 ? 0 : isPile ? pileEdge / (count - 1) : Math.min(width * (count < 4 ? 0.3 : 0.5), (across - width) / (count - 1)));
+    const widthOf = (slot: ToLay, width: number): number => width + stepOf(slot, width) * (slot.count - 1);
     const tallOf = (width: number): number => width * cardRatio + 4;
 
     const linesOf = (width: number): number[][] => {
         const lines: number[][] = [[]];
         let used = 0;
-        slots.forEach((count, index) => {
-            const wide = widthOf(count, width);
+        slots.forEach((slot, index) => {
+            const wide = widthOf(slot, width);
 
             if (used > 0 && used + gap + wide > across + 0.5) {
                 lines.push([]);
@@ -303,7 +350,7 @@ function laySlots(slots: number[], box: Box, room: Room): Spot[][]
     };
 
     // A few cards side by side, as a hand of tarots is read, rather than larger in two lines.
-    const abreast = (across - gap * (slots.length - 1)) / slots.reduce((sum, count) => sum + 1 + (count < 2 ? 0 : 0.3 * (count - 1)), 0);
+    const abreast = (across - gap * (slots.length - 1)) / slots.reduce((sum, { count, isPile }) => sum + 1 + (count < 2 || isPile ? 0 : 0.3 * (count - 1)), 0);
     let width = Math.min(room.phone ? 118 : room.width > 900 ? 190 : 150, across, slots.length < 5 && abreast >= leastAbreast ? abreast : Infinity);
 
     while (width > 8 && linesOf(width).length * (tallOf(width) + gap) - gap > box.bottom - box.top) {
@@ -323,7 +370,7 @@ function laySlots(slots: number[], box: Box, room: Room): Spot[][]
             const own = widthOf(slots[index], width);
             const step = stepOf(slots[index], width);
             const y = top + row * (tall + gap) + (width * cardRatio) / 2;
-            laid[index] = Array.from({ length: slots[index] }, (_, at) => ({ x: left + width / 2 + at * step, y, width, turn: 0 }));
+            laid[index] = Array.from({ length: slots[index].count }, (_, at) => ({ x: left + width / 2 + at * step, y, width, turn: 0, ...covered(slots[index].isPile, at, slots[index].count) }));
             left += own + gap;
         }
     });

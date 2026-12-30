@@ -18,7 +18,7 @@ export function believed({ cards, told }: Deck): Card[]
 /** Makes the moves of a deck, all or none, kept from the player when `secret`. */
 export function playMoves(deck: Deck, orders: MoveOrder[], table: Table, secret = false): { deck: Deck; moved: Moved[]; }
 {
-    const { cards, moved, steps } = makeMoves(deck.cards, orders, table);
+    const { cards, moved, steps } = makeMoves(deck.cards, orders, { ...table, secret });
     return { deck: together(cards, secret ? believed(deck) : deck.told === undefined ? undefined : steps.reduce(afterStep, deck.told)), moved };
 }
 
@@ -83,17 +83,20 @@ function afterChange(told: Card[], { before, after }: Step["changes"][number]): 
     }
 
     const isThere = (card: Card): boolean => card.place === before.place && card.slot === before.slot;
-    const found = [(card: Card) => isThere(card) && card.card === after.card, (card: Card) => isThere(card) && !isKnown(card), isThere].map((isIt) => told.findIndex(isIt)).find((at) => at !== -1);
+    const found = [(card: Card) => isThere(card) && card.card === after.card && card.up === before.up, (card: Card) => isThere(card) && !isKnown(card), isThere].map((isIt) => told.findIndex(isIt)).find((at) => at !== -1);
     const at = found ?? placeOf(told, after.card);
-    const was = placeOf(told, after.card);
-    const now = told.map((card, index) => (index === was && told[at].card !== after.card ? back(card, told[at].card) : card));
+    // A back that moves is, for them, one of those they believed there.
+    const lying = isKnown(after) ? after : { ...after, card: told[at].card };
+    const was = placeOf(told, lying.card);
+    const now = told.map((card, index) => (index === was && told[at].card !== lying.card ? back(card, told[at].card) : card));
 
     if (isSameSpot) {
-        return now.with(at, after);
+        return now.with(at, lying);
     }
 
     const rest = now.toSpliced(at, 1);
-    return isFromDeck(after.place) || after.place === "discard" ? [after, ...rest] : [...rest, after];
+    // On top of the deck, unless it lies across under it.
+    return (isFromDeck(after.place) && !after.up) || after.place === "discard" ? [lying, ...rest] : [...rest, lying];
 }
 
 /** Where a card is among those the player believes, one they have not seen first. */

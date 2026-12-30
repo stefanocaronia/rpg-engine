@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type Card, cardsToPick, fromOf, isFromDeck, isHand, makeMoves, type MoveOrder, placeText } from "../../cards/index.ts";
+import { believed, type Card, cardsToPick, fromOf, holderOf, isFromDeck, isHand, isPile, makeMoves, type MoveOrder, placeText } from "../../cards/index.ts";
 import type { CardsAsked, Context } from "../../core/context.ts";
 import { livingPlayers } from "../../pages/index.ts";
 import { type DeckInPlay, openDeck, playDeck, playedText, readMoves, showPlace } from "../cards/play.ts";
@@ -149,21 +149,22 @@ function offered(root: string, deck: DeckInPlay, pick: CardsPick, given: string 
     return { deck, who, order, there: isFromDeck(from) ? there.slice(0, most) : there, most };
 }
 
-/** The living player's character whose hand the move names, when it names one alone. */
+/** The living player's character whose hand or pile the move names, when it names one alone. */
 function handHolder({ world }: DeckInPlay, { from, to }: MoveOrder): string | undefined
 {
-    const holders = livingPlayers(world).filter((page) => [...from, ...to].includes(`[[${page.name}]]`));
+    const holders = livingPlayers(world).filter((page) => [...from, ...to].some((place) => holderOf(place) === page.name));
     return holders.length === 1 ? holders[0].name : undefined;
 }
 
 /** The deck and the place as the player may know them: never the name of a deck or of someone the player has not learned (VIEW-4). */
-function shownPlace(root: string, context: Context, { world, page, kind, cards }: DeckInPlay, from: string, who: string): Pick<CardsAsked, "id" | "deck" | "back" | "from" | "hand">
+function shownPlace(root: string, context: Context, deck: DeckInPlay, from: string, who: string): Pick<CardsAsked, "id" | "deck" | "back" | "from" | "hand">
 {
+    const { world, page, kind } = deck;
     const knowledge = playerKnowledge(root, world, who);
     const { id, name } = shownDeckName(knowledge, page, kind);
     const back = deckBack(root, context, world, knowledge, page, kind);
     const shown = { id, deck: name, ...(back !== undefined && { back }) };
-    return isHand(from) ? { ...shown, from: from === `[[${who}]]` ? "hand" : "other hand", hand: handsSeen(cards).indexOf(from) } : { ...shown, from };
+    return isHand(from) ? { ...shown, from: from === `[[${who}]]` ? "hand" : "other hand", hand: handsSeen(believed(deck)).indexOf(from) } : { ...shown, from: isPile(from) ? "pile" : from };
 }
 
 /** A card the player may pick, on the table with its place among those of its slot, where they touch it. */

@@ -494,7 +494,7 @@ export interface SeenCard
 
 /**
  * The cards the player picks from (ASK-19): their deck, by its mark and by its name, its kind's when the player does not know its page; where they are, a place,
- * "hand" for the player's own or "other hand", and which of the hands the player sees; whether they go to the table; how many they pick; and each as the player
+ * "hand" for the player's own, "other hand" or "pile", and which of the hands the player sees; whether they go to the table; how many they pick; and each as the player
  * may see it, on the table with its place among those of its slot.
  */
 export interface CardsAsked

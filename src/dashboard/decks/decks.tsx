@@ -220,7 +220,7 @@ function useKeptFocus(): { ref: { current: HTMLDivElement | null; }; onFocusIn(e
 
         // Left on the table while the answer went, the focus follows the card once it comes.
         if (document.activeElement === document.body ? isGone : document.activeElement === felt) {
-            (ref.current?.querySelector<HTMLElement>("button.deck-card.came, .deck-fun .button.gold") ?? felt)?.focus({ preventScroll: true });
+            (ref.current?.querySelector<HTMLElement>(".deck-card.came:enabled, .deck-fun .button.gold") ?? felt)?.focus({ preventScroll: true });
         }
     });
 
@@ -262,7 +262,7 @@ function rank(deck: ShownDeck, asked: Asked | undefined): number
 
 function isInPlay(deck: ShownDeck): boolean
 {
-    return deck.table.length + deck.hands.length + deck.discard.length > 0;
+    return deck.table.length + deck.hands.length + deck.piles.length + deck.discard.length + deck.across.length > 0;
 }
 
 /** The mark of a deck in play on its tab, and its words. */

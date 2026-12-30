@@ -1,45 +1,46 @@
 # The forty cards of the Italian regional decks, as briscola, scopa and tressette are played with.
+# A pattern of our own, like no printed deck: four houses, the magpie of coins, the goat of cups, the rooster of swords and the boar of clubs.
 title: Italian cards
 about: Forty cards in four suits for tavern games such as briscola, scopa and tressette; fits any world with inns, ports and barracks.
-back: images/back.svg
+back: images/back.webp
 cards:
-  - {name: Ace of Coins, suit: Coins, value: 1, image: images/ace-of-coins.svg}
-  - {name: Two of Coins, suit: Coins, value: 2, image: images/two-of-coins.svg}
-  - {name: Three of Coins, suit: Coins, value: 3, image: images/three-of-coins.svg}
-  - {name: Four of Coins, suit: Coins, value: 4, image: images/four-of-coins.svg}
-  - {name: Five of Coins, suit: Coins, value: 5, image: images/five-of-coins.svg}
-  - {name: Six of Coins, suit: Coins, value: 6, image: images/six-of-coins.svg}
-  - {name: Seven of Coins, suit: Coins, value: 7, image: images/seven-of-coins.svg}
-  - {name: Knave of Coins, suit: Coins, value: 8, image: images/knave-of-coins.svg}
-  - {name: Knight of Coins, suit: Coins, value: 9, image: images/knight-of-coins.svg}
-  - {name: King of Coins, suit: Coins, value: 10, image: images/king-of-coins.svg}
-  - {name: Ace of Cups, suit: Cups, value: 1, image: images/ace-of-cups.svg}
-  - {name: Two of Cups, suit: Cups, value: 2, image: images/two-of-cups.svg}
-  - {name: Three of Cups, suit: Cups, value: 3, image: images/three-of-cups.svg}
-  - {name: Four of Cups, suit: Cups, value: 4, image: images/four-of-cups.svg}
-  - {name: Five of Cups, suit: Cups, value: 5, image: images/five-of-cups.svg}
-  - {name: Six of Cups, suit: Cups, value: 6, image: images/six-of-cups.svg}
-  - {name: Seven of Cups, suit: Cups, value: 7, image: images/seven-of-cups.svg}
-  - {name: Knave of Cups, suit: Cups, value: 8, image: images/knave-of-cups.svg}
-  - {name: Knight of Cups, suit: Cups, value: 9, image: images/knight-of-cups.svg}
-  - {name: King of Cups, suit: Cups, value: 10, image: images/king-of-cups.svg}
-  - {name: Ace of Swords, suit: Swords, value: 1, image: images/ace-of-swords.svg}
-  - {name: Two of Swords, suit: Swords, value: 2, image: images/two-of-swords.svg}
-  - {name: Three of Swords, suit: Swords, value: 3, image: images/three-of-swords.svg}
-  - {name: Four of Swords, suit: Swords, value: 4, image: images/four-of-swords.svg}
-  - {name: Five of Swords, suit: Swords, value: 5, image: images/five-of-swords.svg}
-  - {name: Six of Swords, suit: Swords, value: 6, image: images/six-of-swords.svg}
-  - {name: Seven of Swords, suit: Swords, value: 7, image: images/seven-of-swords.svg}
-  - {name: Knave of Swords, suit: Swords, value: 8, image: images/knave-of-swords.svg}
-  - {name: Knight of Swords, suit: Swords, value: 9, image: images/knight-of-swords.svg}
-  - {name: King of Swords, suit: Swords, value: 10, image: images/king-of-swords.svg}
-  - {name: Ace of Clubs, suit: Clubs, value: 1, image: images/ace-of-clubs.svg}
-  - {name: Two of Clubs, suit: Clubs, value: 2, image: images/two-of-clubs.svg}
-  - {name: Three of Clubs, suit: Clubs, value: 3, image: images/three-of-clubs.svg}
-  - {name: Four of Clubs, suit: Clubs, value: 4, image: images/four-of-clubs.svg}
-  - {name: Five of Clubs, suit: Clubs, value: 5, image: images/five-of-clubs.svg}
-  - {name: Six of Clubs, suit: Clubs, value: 6, image: images/six-of-clubs.svg}
-  - {name: Seven of Clubs, suit: Clubs, value: 7, image: images/seven-of-clubs.svg}
-  - {name: Knave of Clubs, suit: Clubs, value: 8, image: images/knave-of-clubs.svg}
-  - {name: Knight of Clubs, suit: Clubs, value: 9, image: images/knight-of-clubs.svg}
-  - {name: King of Clubs, suit: Clubs, value: 10, image: images/king-of-clubs.svg}
+  - {name: Ace of Coins, suit: Coins, value: 1, image: images/ace-of-coins.webp}
+  - {name: Two of Coins, suit: Coins, value: 2, image: images/two-of-coins.webp}
+  - {name: Three of Coins, suit: Coins, value: 3, image: images/three-of-coins.webp}
+  - {name: Four of Coins, suit: Coins, value: 4, image: images/four-of-coins.webp}
+  - {name: Five of Coins, suit: Coins, value: 5, image: images/five-of-coins.webp}
+  - {name: Six of Coins, suit: Coins, value: 6, image: images/six-of-coins.webp}
+  - {name: Seven of Coins, suit: Coins, value: 7, image: images/seven-of-coins.webp}
+  - {name: Knave of Coins, suit: Coins, value: 8, image: images/knave-of-coins.webp}
+  - {name: Knight of Coins, suit: Coins, value: 9, image: images/knight-of-coins.webp}
+  - {name: King of Coins, suit: Coins, value: 10, image: images/king-of-coins.webp}
+  - {name: Ace of Cups, suit: Cups, value: 1, image: images/ace-of-cups.webp}
+  - {name: Two of Cups, suit: Cups, value: 2, image: images/two-of-cups.webp}
+  - {name: Three of Cups, suit: Cups, value: 3, image: images/three-of-cups.webp}
+  - {name: Four of Cups, suit: Cups, value: 4, image: images/four-of-cups.webp}
+  - {name: Five of Cups, suit: Cups, value: 5, image: images/five-of-cups.webp}
+  - {name: Six of Cups, suit: Cups, value: 6, image: images/six-of-cups.webp}
+  - {name: Seven of Cups, suit: Cups, value: 7, image: images/seven-of-cups.webp}
+  - {name: Knave of Cups, suit: Cups, value: 8, image: images/knave-of-cups.webp}
+  - {name: Knight of Cups, suit: Cups, value: 9, image: images/knight-of-cups.webp}
+  - {name: King of Cups, suit: Cups, value: 10, image: images/king-of-cups.webp}
+  - {name: Ace of Swords, suit: Swords, value: 1, image: images/ace-of-swords.webp}
+  - {name: Two of Swords, suit: Swords, value: 2, image: images/two-of-swords.webp}
+  - {name: Three of Swords, suit: Swords, value: 3, image: images/three-of-swords.webp}
+  - {name: Four of Swords, suit: Swords, value: 4, image: images/four-of-swords.webp}
+  - {name: Five of Swords, suit: Swords, value: 5, image: images/five-of-swords.webp}
+  - {name: Six of Swords, suit: Swords, value: 6, image: images/six-of-swords.webp}
+  - {name: Seven of Swords, suit: Swords, value: 7, image: images/seven-of-swords.webp}
+  - {name: Knave of Swords, suit: Swords, value: 8, image: images/knave-of-swords.webp}
+  - {name: Knight of Swords, suit: Swords, value: 9, image: images/knight-of-swords.webp}
+  - {name: King of Swords, suit: Swords, value: 10, image: images/king-of-swords.webp}
+  - {name: Ace of Clubs, suit: Clubs, value: 1, image: images/ace-of-clubs.webp}
+  - {name: Two of Clubs, suit: Clubs, value: 2, image: images/two-of-clubs.webp}
+  - {name: Three of Clubs, suit: Clubs, value: 3, image: images/three-of-clubs.webp}
+  - {name: Four of Clubs, suit: Clubs, value: 4, image: images/four-of-clubs.webp}
+  - {name: Five of Clubs, suit: Clubs, value: 5, image: images/five-of-clubs.webp}
+  - {name: Six of Clubs, suit: Clubs, value: 6, image: images/six-of-clubs.webp}
+  - {name: Seven of Clubs, suit: Clubs, value: 7, image: images/seven-of-clubs.webp}
+  - {name: Knave of Clubs, suit: Clubs, value: 8, image: images/knave-of-clubs.webp}
+  - {name: Knight of Clubs, suit: Clubs, value: 9, image: images/knight-of-clubs.webp}
+  - {name: King of Clubs, suit: Clubs, value: 10, image: images/king-of-clubs.webp}

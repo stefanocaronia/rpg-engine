@@ -76,7 +76,7 @@
         perspective: 900px;
     }
 
-    button.deck-card,
+    .deck-card:enabled,
     button.pile-cards {
         cursor: pointer;
     }
@@ -209,7 +209,7 @@
     }
 
     @media (hover: hover) {
-        button.deck-card:not(.picked):hover .card-sides,
+        .deck-card:enabled:not(.picked):hover .card-sides,
         button.pile-cards:hover {
             translate: 0 -6px;
         }
@@ -228,6 +228,11 @@
     .deck-empty.taken {
         border-color: var(--gold);
         color: var(--gold);
+    }
+
+    /* Over the cards that lie across under it. */
+    .deck-pile {
+        z-index: 5;
     }
 
     /* The deck: its back, and the edges of the cards under it. */
@@ -261,8 +266,19 @@
 
     .deck-label {
         overflow: hidden;
-        text-overflow: ellipsis;
         translate: -50% -50%;
+    }
+
+    /* A long name is cut before its number. */
+    .deck-label.named {
+        display: flex;
+        justify-content: center;
+        white-space: pre;
+    }
+
+    .deck-label.named > :first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .card-large {

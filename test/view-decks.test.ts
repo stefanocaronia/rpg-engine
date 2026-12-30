@@ -85,7 +85,7 @@ describe("which decks the player sees (VIEW-16)", () => {
 
 describe("what the player sees of a deck (VIEW-16, CRD-5)", () => {
     it("is every card where it lies, by its face only once they have seen it", async () => {
-        await cards([{ do: "deal", to: ["Kira", "Varro"], count: 1 }, { do: "move", to: "table", slot: "past", up: true }, { do: "move", to: "table", slot: "past" }, { do: "move", to: "discard" }]);
+        await cards([{ do: "deal", to: ["Kira", "Varro"], count: 1 }, { do: "move", to: "table", slot: "past", up: true }, { do: "move", to: "table", slot: "past" }, { do: "move", to: "discard", up: false }]);
         const [deck] = decks();
         expect(deck).toMatchObject({
             count: 1,
@@ -122,9 +122,21 @@ describe("what the player sees of a deck (VIEW-16, CRD-5)", () => {
         expect(decks()[0]).not.toHaveProperty("reversible");
     });
 
-    it("says which slots of the table are a player's character's, by their name", async () => {
-        await cards([{ do: "move", to: "table", slot: "prese di Kira", count: 2 }, { do: "move", to: "table", slot: "prese di Varro" }, { do: "move", to: "table", slot: "akiran" }]);
-        expect(decks()[0].table.map(({ slot, own }) => [slot, own])).toEqual([["prese di Kira", true], ["prese di Varro", undefined], ["akiran", undefined]]);
+    it("has the cards across under the deck, and the pile of each one, by who won it", async () => {
+        await cards([
+            { do: "move", to: "bottom", up: true },
+            { do: "move", to: "table", up: true, count: 2 },
+            { do: "move", from: "table", cards: "1", to: "pile of Kira" },
+            { do: "move", from: "table", to: "pile of Kira", up: true },
+            { do: "move", to: "pile of Varro" },
+        ]);
+        expect(decks()[0]).toMatchObject({
+            count: 3,
+            looked: [],
+            across: [{ title: "Ace", up: true }],
+            piles: [{ who: "Kira", own: true, cards: [{ title: "Two" }, { title: "Three", up: true }] }, { who: "someone", stranger: true, cards: [{}] }],
+        });
+        expect(await rpg("view", "--decks")).toBe("Mazzetto: 3 in the deck, across under it Ace; Kira won 2; someone won 1");
     });
 
     it("has for its back the picture of its own page, before its kind's", async () => {

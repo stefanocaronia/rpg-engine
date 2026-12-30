@@ -4,7 +4,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { CardsAsked, ShownDeck } from "../src/dashboard/data.ts";
 import { canPlayAlone, drawn, shuffled, withFun } from "../src/dashboard/decks/fun.ts";
-import { cardRatio, isPiled, layCards, type Spot } from "../src/dashboard/decks/laying.ts";
+import { cardRatio, layCards, type Spot } from "../src/dashboard/decks/laying.ts";
 import { deckAsked, deckOfQuestion, type Lying, lyingCards, placesPicked } from "../src/dashboard/decks/lying.ts";
 import { matched, type Sprite } from "../src/dashboard/decks/sprites.ts";
 
@@ -15,10 +15,12 @@ const deck: ShownDeck = {
     looked: [],
     table: [{ slot: "briscola", cards: [{ title: "Tre", up: true }] }, { slot: "1", cards: [{}, {}] }],
     hands: [{ who: "Varro", cards: [{}, {}] }, { who: "Kira", own: true, cards: [{ title: "Asso" }, { title: "Re" }] }],
+    across: [{ title: "Sette", up: true }],
+    piles: [{ who: "Kira", own: true, cards: [{ title: "Sei", up: true }, { title: "Cinque" }] }],
     discard: [{ title: "Due", up: true }, { title: "Quattro", up: true }],
 };
 
-const alone: ShownDeck = { id: "d2", name: "Arcani", count: 3, looked: [], table: [], hands: [], discard: [], faces: [{ title: "Il Sole", count: 1 }, { title: "La Luna", count: 2 }], reversible: true };
+const alone: ShownDeck = { id: "d2", name: "Arcani", count: 3, looked: [], across: [], table: [], hands: [], piles: [], discard: [], faces: [{ title: "Il Sole", count: 1 }, { title: "La Luna", count: 2 }], reversible: true };
 
 function asks(more: Partial<CardsAsked>): CardsAsked
 {
@@ -31,8 +33,11 @@ function lies(cards: Lying[]): string[]
 }
 
 describe("the cards on the table of a deck's page", () => {
-    it("are those of the slots, the hands and the top of the discards, open where the player reads them", () => {
+    it("are those of the slots, the hands, the piles, across under them and the top of the discards, open where the player reads them", () => {
         expect(lies(lyingCards(deck, undefined, 21))).toEqual([
+            "across deck Sette open",
+            "across 0 Sei open",
+            "pile 0 Cinque shut",
             "table briscola Tre open",
             "table 1 - shut",
             "table 1 - shut",
@@ -50,7 +55,9 @@ describe("the cards on the table of a deck's page", () => {
         const table = lyingCards(deck, asks({ from: "table", cards: [{ slot: "1", at: 1 }, { slot: "nuova", at: 0 }] }), 21);
         expect(lies(table).filter((line) => /\d$/.test(line) && line.startsWith("table"))).toEqual(["table 1 - shut 0", "table nuova - shut 1"]);
         const discards = lyingCards(deck, asks({ from: "discard", cards: [{ title: "Due", up: true }, { title: "Quattro", up: true }] }), 21);
-        expect(lies(discards).filter((line) => line.includes("discard"))).toEqual(["table discard Due open 0", "table discard Quattro open 1"]);
+        expect(lies(discards).filter((line) => /\d$/.test(line) && line.includes("open"))).toEqual(["table \0asked Due open 0", "table \0asked Quattro open 1"]);
+        const won = lyingCards(deck, asks({ from: "pile", cards: [{ title: "Cinque" }, {}] }), 21);
+        expect(lies(won).filter((line) => line.startsWith("table \0asked"))).toEqual(["table \0asked Cinque open 0", "table \0asked - shut 1"]);
     });
 
     it("are a fan of the deck's backs when the master asks from it, the deck itself for who holds cards already", () => {
@@ -64,7 +71,7 @@ describe("the cards on the table of a deck's page", () => {
     });
 
     it("can be answered from the question alone, whatever it asks, before the deck is read", () => {
-        const from: Partial<CardsAsked>[] = [{ from: "deck" }, { from: "bottom" }, { from: "hand", hand: 0 }, { from: "other hand", hand: 2 }, { from: "table" }, { from: "discard" }];
+        const from: Partial<CardsAsked>[] = [{ from: "deck" }, { from: "bottom" }, { from: "hand", hand: 0 }, { from: "other hand", hand: 2 }, { from: "table" }, { from: "discard" }, { from: "pile" }];
 
         for (const place of from) {
             const pick = asks({ ...place, cards: [{ slot: "x", at: 0 }, { slot: "x", at: 1 }], most: 2 });
@@ -99,7 +106,12 @@ describe("a card from one reading of the deck to the next", () => {
     });
 
     it("keeps a key for one card alone, whatever comes and goes", async () => {
-        const card = fc.record({ zone: fc.constantFrom("table", "hand", "other", "discard", "fan"), group: fc.constantFrom("0", "1"), title: fc.option(fc.constantFrom("A", "B", "C"), { nil: undefined }), open: fc.boolean() })
+        const card = fc.record({
+            zone: fc.constantFrom("table", "hand", "other", "discard", "fan", "pile", "across"),
+            group: fc.constantFrom("0", "1"),
+            title: fc.option(fc.constantFrom("A", "B", "C"), { nil: undefined }),
+            open: fc.boolean(),
+        })
             .map(({ zone, group, title, open }): Lying => ({ zone: zone as Lying["zone"], group, card: title === undefined ? {} : { title }, open }));
 
         await fc.assert(fc.property(fc.array(fc.array(card, { maxLength: 8 }), { maxLength: 6 }), (readings) => {
@@ -135,6 +147,8 @@ describe("the cards laid in the room there is", () => {
                     others: fc.array(fc.integer({ min: 1, max: 10 }), { maxLength: 4 }),
                     own: fc.array(fc.integer({ min: 1, max: 12 }), { maxLength: 2 }),
                     fan: fc.constantFrom(0, 0, 1, 13, 21),
+                    piles: fc.array(fc.record({ mine: fc.boolean(), many: fc.integer({ min: 0, max: 30 }), across: fc.integer({ min: 0, max: 12 }) }), { maxLength: 4 }),
+                    trumps: fc.integer({ min: 0, max: 2 }),
                     discard: fc.boolean(),
                     pile: fc.boolean(),
                     room: fc.constantFrom({ width: 616, height: 690, phone: false }, { width: 616, height: 420, phone: false }, { width: 1100, height: 700, phone: false }, { width: 343, height: 560, phone: true }, {
@@ -143,19 +157,22 @@ describe("the cards laid in the room there is", () => {
                         phone: true,
                     }),
                 }),
-                ({ slots, others, own, fan, discard, pile, room }) => {
+                ({ slots, others, own, piles, trumps, fan, discard, pile, room }) => {
                     const cards = [
                         ...slots.flatMap((slot, index) => lying("table", `${slot.name}${index}`, slot.many)),
                         ...others.flatMap((many, index) => lying("other", `o${index}`, many)),
                         ...(fan > 0 ? [] : own.flatMap((many, index) => lying("hand", `h${index}`, many))),
                         ...lying("fan", "", fan),
                         ...lying("discard", "", discard ? 1 : 0),
+                        ...lying("across", "deck", trumps),
+                        ...piles.flatMap(({ mine, many, across }, index) => [...lying("across", `${index}`, across), ...lying("pile", `${index}`, many)].map((card) => ({ ...card, ...(mine && { mine: true as const }) }))),
                     ];
                     const laid = layCards(cards, { pile: pile && fan === 0, empty: 0 }, room);
                     expect(laid.cards).toHaveLength(cards.length);
 
-                    const isPile = (card: Lying): boolean => isPiled(cards.filter((other) => other.zone === card.zone && other.group === card.group));
-                    const played = laid.cards.filter((_, index) => !isPile(cards[index]));
+                    // Those won come out of the edge, with what lies across under them.
+                    const isWon = ({ zone, group }: Lying): boolean => zone === "pile" || (zone === "across" && group !== "deck");
+                    const played = laid.cards.filter((_, index) => !isWon(cards[index]));
 
                     for (const spot of [...played, ...(laid.pile === undefined ? [] : [laid.pile])]) {
                         for (const corner of corners(spot)) {
@@ -167,14 +184,26 @@ describe("the cards laid in the room there is", () => {
                     }
 
                     const boxes = (zone: Lying["zone"]): { x: number; y: number; }[] => cards.flatMap((card, index) => (card.zone === zone ? corners(laid.cards[index]) : []));
-                    const table = cards.flatMap((card, index) => (card.zone === "table" && !isPile(card) ? corners(laid.cards[index]) : []));
+                    const table = boxes("table");
+                    const won = cards.flatMap((card, index) => (isWon(card) ? [corners(laid.cards[index])] : []));
                     const [top, foot] = [Math.max(0, ...boxes("other").map((at) => at.y)), Math.min(room.height, ...boxes("hand").map((at) => at.y), ...boxes("fan").map((at) => at.y))];
-                    const side = Math.min(room.width, ...boxes("discard").map((at) => at.x), ...(laid.pile === undefined || cards.length === 0 ? [] : corners(laid.pile).map((at) => at.x)));
+                    const side = Math.min(
+                        room.width,
+                        ...boxes("discard").map((at) => at.x),
+                        ...cards.flatMap((card, index) => (card.zone === "across" && card.group === "deck" ? corners(laid.cards[index]).map((at) => at.x) : [])),
+                        ...(laid.pile === undefined || cards.length === 0 ? [] : corners(laid.pile).map((at) => at.x)),
+                    );
 
                     for (const at of table) {
                         expect(at.y).toBeGreaterThanOrEqual(top - 1);
                         expect(at.y).toBeLessThanOrEqual(foot + 1);
                         expect(at.x).toBeLessThanOrEqual(side + 1);
+                    }
+
+                    for (const box of won) {
+                        const [low, high] = [Math.min(...box.map((at) => at.y)), Math.max(...box.map((at) => at.y))];
+                        expect(low < 0 || high > room.height || (low >= 0 && high <= room.height)).toBe(true);
+                        expect(table.every((at) => at.y >= high - 1 || at.y <= low + 1)).toBe(true);
                     }
                 },
             ),
@@ -193,23 +222,59 @@ describe("the cards laid in the room there is", () => {
         expect(layCards(lying("fan", "", 21), { pile: false, empty: 3 }, room).empty).toHaveLength(3);
     });
 
-    it("come out of the edge in a pile where they are face down and none is asked for, as the tricks won, the player's at the foot", () => {
+    it("come out of the edge where someone won them, the player's at the foot, and lie across under what covers them", () => {
         const room = { width: 616, height: 560, phone: false };
         const open = (group: string): Lying => ({ zone: "table", group, card: { title: group }, open: true });
-        const tricks = lying("table", "prese di Varro", 24);
-        const mine = lying("table", "prese di Kira", 4).map((card): Lying => ({ ...card, mine: true }));
         const around = { pile: true, empty: 0 };
-        const { cards } = layCards([open("briscola"), ...tricks, ...mine, open("presa")], around, room);
-        const [theirs, own] = [cards[24], cards[28]];
-        expect(cards.slice(1, 25).filter((card) => card.covered === true)).toHaveLength(20);
-        // The others' at the top right, the player's at the foot left, more than half on the table; the middle is of the cards in play.
-        expect([theirs.x > room.width * 0.8, theirs.y > 0, theirs.y < theirs.width]).toEqual([true, true, true]);
-        expect([own.x < room.width * 0.2, own.y < room.height, own.y > room.height - own.width]).toEqual([true, true, true]);
-        const alone = layCards([open("briscola"), open("presa")], around, room);
-        expect(cards[0].width).toBeGreaterThan(alone.cards[0].width - 1);
-        // To pick from them, they are spread.
-        const asked = layCards(tricks.map((card, touch) => ({ ...card, touch })), { pile: true, empty: 0 }, room);
-        expect(asked.cards[23].x - asked.cards[0].x).toBeGreaterThan(300);
+        const theirs = lying("pile", "0", 24);
+        const mine = [...lying("across", "1", 1), ...lying("pile", "1", 4)].map((card): Lying => ({ ...card, mine: true }));
+        const laid = layCards([open("x"), ...theirs, ...mine, ...lying("across", "deck", 1)], around, room);
+        const [their, sweep, own, trump] = [laid.cards[24], laid.cards[25], laid.cards[29], laid.cards[30]];
+        expect(laid.cards.slice(1, 25).filter((card) => card.covered === true)).toHaveLength(20);
+        // The others' at the top right, the player's at the foot left, less than half of each on the table.
+        expect([their.x > room.width * 0.8, their.y < 0, own.x < room.width * 0.2, own.y > room.height]).toEqual([true, true, true, true]);
+        expect([Math.abs(sweep.turn), sweep.x > own.x, Math.abs(trump.turn), trump.x < (laid.pile?.x ?? 0), trump.y === laid.pile?.y]).toEqual([90, true, 90, true, true]);
+    });
+
+    it("keep a long hand as wide as with no pile, the others' piles in the order of their hands, and a trump that can be read in a low room", () => {
+        const phone = { width: 343, height: 560, phone: true };
+        const around = { pile: true, empty: 0 };
+        const mine = lying("pile", "0", 6).map((card): Lying => ({ ...card, mine: true }));
+
+        const apart = (cards: Lying[]): number => {
+            const laid = layCards(cards, around, phone).cards;
+            return laid[1].x - laid[0].x;
+        };
+
+        expect(apart([...lying("hand", "0", 10), ...mine])).toBeCloseTo(apart(lying("hand", "0", 10)));
+        const low = layCards([...lying("pile", "1", 4), ...lying("pile", "2", 4), ...lying("discard", "", 1), ...lying("across", "deck", 1), ...lying("hand", "0", 3), ...lying("other", "1", 3)], around, {
+            width: 616,
+            height: 400,
+            phone: false,
+        });
+        expect(low.cards[0].x).toBeLessThan(low.cards[4].x);
+        expect(low.cards[8].x).toBeGreaterThan(low.pile?.x ?? Infinity);
+        expect(low.cards[9].width).toBeGreaterThan(45);
+    });
+
+    it("leave a hand its room beside the player's pile, on a phone too", () => {
+        const pile = [...lying("across", "0", 1), ...lying("pile", "0", 4)].map((card): Lying => ({ ...card, mine: true }));
+        const { cards } = layCards([...lying("hand", "0", 3), ...pile], { pile: true, empty: 0 }, { width: 343, height: 400, phone: true });
+        expect(cards[1].x - cards[0].x).toBeGreaterThan(cards[0].width * 0.6);
+        expect(cards[0].x - cards[0].width / 2).toBeGreaterThan(cards[3].x);
+    });
+
+    it("lie one on the other on the table where all are face down, and spread to be picked from", () => {
+        const room = { width: 616, height: 560, phone: false };
+
+        const widthOf = (cards: Lying[]): number => {
+            const { cards: spots } = layCards(cards, { pile: true, empty: 0 }, room);
+            return spots[23].x - spots[0].x;
+        };
+
+        const pot = lying("table", "pot", 24);
+        expect(widthOf(pot)).toBeLessThan(12);
+        expect(widthOf(pot.map((card, touch) => ({ ...card, touch })))).toBeGreaterThan(300);
     });
 });
 
@@ -218,6 +283,7 @@ describe("the deck out of play (D-670)", () => {
         expect(canPlayAlone(alone)).toBe(true);
         expect(canPlayAlone({ ...deck, faces: alone.faces })).toBe(false);
         expect(canPlayAlone({ ...alone, faces: undefined })).toBe(false);
+        expect(canPlayAlone({ ...alone, piles: deck.piles })).toBe(false);
     });
 
     it("gives every card once, some upside down only where they come so, and never more than there are", () => {

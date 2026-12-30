@@ -1,10 +1,9 @@
 // The decks of cards as the player sees them (VIEW-16), for the dashboard: those their character knows or that were played with before them, each with its table,
 // the hands, the discards and its back; every card where the player believes it is (CRD-8).
-import { believed, type Card } from "../../cards/index.ts";
+import { believed, type Card, holderOf, isPile } from "../../cards/index.ts";
 import type { SeenCard } from "../../core/context.ts";
 import { type LogEntry, readLog } from "../../core/log.ts";
-import { comparableText } from "../../core/text.ts";
-import { isPlayerCharacter, type Page, pageNamed, pagesWithNameOrAlias, parsePageReference, playerCharacters, type World } from "../../pages/index.ts";
+import { isPlayerCharacter, type Page, pageNamed, pagesWithNameOrAlias } from "../../pages/index.ts";
 import { deckInPlay } from "../cards/play.ts";
 import { deckPages } from "../shared/campaign/decks.ts";
 import { deckBack, handsSeen, seenCard, seenFace, shownDeckName } from "../shared/campaign/shown-cards.ts";
@@ -26,9 +25,12 @@ export interface ShownDeck
     /** How many cards it holds, and those of them the player has seen where they lie, from the top. */
     count: number;
     looked: SeenCard[];
-    /** The slots of the table; own where their name is of a player's character, as the tricks of Kira. */
-    table: { slot: string; own?: true; cards: SeenCard[]; }[];
+    /** Those of them that lie face up across under it, as a trump. */
+    across: SeenCard[];
+    table: { slot: string; cards: SeenCard[]; }[];
     hands: ShownHand[];
+    /** The cards each one won, those face up across under the others. */
+    piles: ShownHand[];
     /** The discards, the top first. */
     discard: SeenCard[];
     /** Its cards, for the player to have fun with them out of play, unless they are a secret; and whether they come upside down. */
@@ -36,7 +38,7 @@ export interface ShownDeck
     reversible?: true;
 }
 
-/** The cards someone holds; own for a player's character; a stranger by what is seen of them. */
+/** The cards someone holds or won; own for a player's character; a stranger by what is seen of them. */
 export interface ShownHand
 {
     who: string;
@@ -89,26 +91,21 @@ function shownDeck(sight: PlaceSight, page: Page): ShownDeck
         ...(known && { page: page.name }),
         ...(back !== undefined && { back }),
         count: there("deck").length,
-        looked: shown(there("deck").filter((card) => card.seen?.includes("player"))),
-        table: [...new Set(table.map((card) => card.slot ?? ""))].map((slot) => ({ slot, ...(isOfPlayer(world, slot) && { own: true as const }), cards: shown(table.filter((card) => (card.slot ?? "") === slot)) })),
+        looked: shown(there("deck").filter((card) => !card.up && card.seen?.includes("player"))),
+        across: shown(there("deck").filter((card) => card.up)),
+        table: [...new Set(table.map((card) => card.slot ?? ""))].map((slot) => ({ slot, cards: shown(table.filter((card) => (card.slot ?? "") === slot)) })),
         hands: handsSeen(cards).map((hand) => ({ ...holder(sight, hand), cards: shown(there(hand)) })),
+        piles: [...new Set(cards.map((card) => card.place).filter(isPile))].sort().map((pile) => ({ ...holder(sight, pile), cards: shown(there(pile)) })),
         discard: shown(there("discard")),
         ...(!kind.sealed && { faces: kind.cards.map((face) => ({ ...seenFace(face, kind), count: face.count })) }),
         ...(kind.reversible && { reversible: true as const }),
     };
 }
 
-/** Whether a slot's name holds that of a player's character, whole or a word of it. */
-function isOfPlayer(world: World, slot: string): boolean
+/** Who has a hand or a pile, as the player knows them: by name, or by what is seen of them. */
+function holder(sight: PlaceSight, place: string): Omit<ShownHand, "cards">
 {
-    const words = comparableText(slot).split(/[^\p{L}\p{N}]+/u);
-    return playerCharacters(world).some((page) => comparableText(page.name).split(/[^\p{L}\p{N}]+/u).some((word) => word.length > 2 && words.includes(word)));
-}
-
-/** Who holds a hand, as the player knows them: by name, or by what is seen of them. */
-function holder(sight: PlaceSight, hand: string): Omit<ShownHand, "cards">
-{
-    const { name } = parsePageReference(hand);
+    const name = holderOf(place) ?? "";
     const page = pageNamed(sight.world, name);
 
     if (page !== undefined && isPlayerCharacter(page)) {
@@ -121,13 +118,14 @@ function holder(sight: PlaceSight, hand: string): Omit<ShownHand, "cards">
 }
 
 /** A deck in a line, for the chat. */
-export function deckText({ name, count, table, hands, discard }: ShownDeck): string
+export function deckText({ name, count, across, table, hands, piles, discard }: ShownDeck): string
 {
     const named = (cards: SeenCard[]): string => cards.map((card) => (card.title === undefined ? "a card face down" : `${card.title}${card.reversed ? " (reversed)" : ""}`)).join(", ");
     const parts = [
-        `${count} in the deck`,
+        `${count} in the deck${across.length === 0 ? "" : `, across under it ${named(across)}`}`,
         ...table.map(({ slot, cards }) => `${slot === "" ? "table" : slot}: ${named(cards)}`),
         ...hands.map((hand) => `${hand.who} holds ${hand.own ? named(hand.cards) : hand.cards.length}`),
+        ...piles.map((pile) => `${pile.who} won ${pile.cards.length}`),
         ...(discard.length === 0 ? [] : [`${discard.length} discarded`]),
     ];
     return `${name}: ${parts.join("; ")}`;

@@ -79,12 +79,12 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 - **Rows**: a list to open is a column of full-width buttons: name bold, meta muted, number at the end. Sentences are lines, not chips.
 - **Changed mark**: a page the campaign changed has a small six-armed asterisk after its name (`ChangedMark`), muted, never inside a control.
 - **List and reader**: a list with a reader beside it from 900 px, in its place below; the open row is a `.list-row` with `aria-current`, the bar at its start; focus goes to the reader's title, Back returns it.
-- **Widgets and package drawings**: draw only with the page's parts and the kit `rpg-engine/page`, in a shadow root that takes this sheet. Good marks: circles in `--ally`; bad: squares in `--low`.
-- **Backdrop card**: a package's card filled by its lead's figure (`backdrop`), the words over it on the veil. For a state a picture tells at a glance, as the weather; the rest keep the plain card.
+- **Widgets and package drawings**: draw only with the page's parts and the kit `rpg-engine/page`, in a shadow root that takes this sheet. Good marks: `--ally` circles; bad: `--low` squares.
+- **Backdrop card**: a package's card filled by its lead's figure (`backdrop`), the words over it on the veil. For what a picture tells at a glance, as the weather.
 - **Notices** (`.notice`): the page's own messages, `.problem` in `--low`, away in `--warn`, info in the accent, each with its icon. Never the master's words.
 - **The master's question**: stays in sight over the page, in the serif; only a card that belongs to it uses its frame.
 - **The chat**: never a card; its own ground, no shadow. The master's story in the serif, without bubbles, their work between calls small and muted; the player's at the end side. Out-of-game words differ by shape, never colour. The page draws the engine's marks from its data. An AI app is its name in text, never a logo.
-- **Playing cards**: 3:5, on a cloth alike in both themes; each flies in turn, named by its tip.
+- **Playing cards**: 3:5, on a cloth alike in both themes; each flies in turn, named by its tip alone; piles won come out of the edge.
 - **Dice**: an outcome against a target says Success or Failure with a tick or cross.
 - **Dialogs and sheets**: `role="dialog"` named by its title; focus on its first control, and back on closing. On a phone, a sheet from the bottom (`PhoneSheet`). One with an action has a quiet button before it: Close where it informs, Cancel where it confirms a change; the X stays. A change to the rules confirms first, Cancel focused; elsewhere the quiet button never takes focus.
 - **Tooltips**: one for the page (`.page-tip`), in the top layer, reading `data-tip`; at a touch only for a mark that is not a control. For the eye alone: its words are also the control's name.

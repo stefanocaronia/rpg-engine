@@ -1,7 +1,25 @@
 // The decks of cards of a campaign as its pages hold them (CRD-1, CRD-2, CRD-6): the items that are a deck, their kind, the cards that are items of their own, and
 // the log of their moves.
 import { readTextSetting } from "../../../campaign/index.ts";
-import { believed, type CardFace, type CardItem, type DeckKind, deckKindIds, deckKindProblems, findDeckKind, isHand, type Moved, placeShown, playMoves, readDecks, type Table, type Viewer, writeDecks } from "../../../cards/index.ts";
+import {
+    believed,
+    type CardFace,
+    type CardItem,
+    type DeckKind,
+    deckKindIds,
+    deckKindProblems,
+    findDeckKind,
+    holderOf,
+    isPile,
+    type Moved,
+    pilePlace,
+    placeShown,
+    playMoves,
+    readDecks,
+    type Table,
+    type Viewer,
+    writeDecks,
+} from "../../../cards/index.ts";
 import { type Context, engineFolder } from "../../../core/context.ts";
 import { appendLogEntry } from "../../../core/log.ts";
 import type { Problem } from "../../../core/problem.ts";
@@ -94,16 +112,16 @@ export function logMoves(root: string, context: Context, deck: string, moved: Mo
     appendLogEntry(root, newDatedLogEntry(root, context, "cards-moved", visibility, { deck, moves: moved.map((move) => loggedMove(move, viewer)) }));
 }
 
-/** The cards in the hands of copies that go out of the scene lie face down in the discards (CRD-3), as no one holds them any more; what the master hears of it. */
+/** The cards that copies gone out of the scene held or won lie face down in the discards (CRD-3), as no one has them any more; what the master hears of it. */
 export function discardHands(root: string, context: Context, world: World, copies: string[]): string[]
 {
-    const hands = copies.map((copy) => `[[${copy}]]`);
+    const hands = copies.flatMap((copy) => [`[[${copy}]]`, pilePlace(`[[${copy}]]`)]);
     const decks = decksInPlay(root);
     const left = Object.entries(decks).filter(([, deck]) => [...deck.cards, ...believed(deck)].some((card) => hands.includes(card.place))).map(([link, held]) => {
         // As they go, the player sees what they truly held (CRD-8).
         const shown = hands.reduce(placeShown, held);
         const holding = hands.filter((hand) => shown.cards.some((card) => card.place === hand));
-        return { link, holding, ...playMoves(shown, holding.map((hand) => ({ do: "move", cards: [], from: [hand], to: ["discard"] })), cardTable(world, context, false, (name) => name)) };
+        return { link, holding, ...playMoves(shown, holding.map((hand) => ({ do: "move", cards: [], from: [hand], to: ["discard"], up: false })), cardTable(world, context, false, (name) => name)) };
     });
 
     if (left.length > 0) {
@@ -113,7 +131,7 @@ export function discardHands(root: string, context: Context, world: World, copie
     return left.filter(({ holding }) => holding.length > 0).map(({ link, holding, moved }) => {
         const deck = parsePageReference(link).name;
         logMoves(root, context, deck, moved);
-        return `The cards of ${deck} that ${holding.map((hand) => parsePageReference(hand).name).join(", ")} held are in its discards.`;
+        return `The cards of ${deck} that ${[...new Set(holding.map(holderOf))].join(", ")} held are in its discards.`;
     });
 }
 
@@ -140,11 +158,14 @@ function handsOfNoOne(root: string, world: World): Problem[]
 {
     const { scene } = readOpenScene(root);
     return Object.entries(decksInPlay(root)).flatMap(([link, deck]) => {
-        const holders = [...new Set([...deck.cards, ...believed(deck)].map((card) => card.place).filter(isHand))].map((hand) => parsePageReference(hand).name);
-        return holders.filter((name) => copyName(world, scene, name) === undefined && pageNamed(world, name) === undefined).map((name) => ({
+        const held = [...new Set([...deck.cards, ...believed(deck)].map((card) => card.place))].flatMap((place) => {
+            const name = holderOf(place);
+            return name === undefined ? [] : [{ name, from: isPile(place) ? `pile of ${name}` : name }];
+        });
+        return held.filter(({ name }) => copyName(world, scene, name) === undefined && pageNamed(world, name) === undefined).map(({ name, from }) => ({
             path: "cards.yaml",
-            message: `${name} holds cards of ${parsePageReference(link).name} and is no longer in the campaign.`,
-            fix: `move them with cards, from ${name} to discard`,
+            message: `${name} ${from === name ? "holds" : "won"} cards of ${parsePageReference(link).name} and is no longer in the campaign.`,
+            fix: `move them with cards, from ${from} to discard`,
         }));
     });
 }

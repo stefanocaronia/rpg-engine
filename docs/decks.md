@@ -58,6 +58,10 @@ cards:
   The Lantern: La Lanterna
 ```
 
+## Where a card lies
+
+The places are those of any game, with no rule of one: the deck, a hand, the table with its slots, the discards, someone's pile, and away, out of play. A pile is the cards a character won, kept by them. A card laid face up at the bottom of the deck or in a pile lies across under it, seen by all: a trump, a sweep.
+
 ## Its pictures
 
 All cards are 3:5, upright; PNG, JPEG, WebP or SVG. A card without a picture shows its value and its name. The player plays on the dashboard's Decks page, which gets from `view` with `decks` only the cards they have seen; a move with `secret`, as a cheat's, leaves each card where they last saw it.

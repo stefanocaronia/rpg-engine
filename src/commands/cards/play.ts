@@ -1,6 +1,6 @@
 // A deck of the campaign in play, for the commands that move its cards: read from its page and cards.yaml, its moves made, written and logged, and told to the
 // master (CRD-3–CRD-7).
-import { type Card, type Deck, type DeckKind, isHand, type Moved, type MoveOrder, places, placeShown, playMoves, readDecks, settled, type Table, writeDecks } from "../../cards/index.ts";
+import { type Card, type Deck, type DeckKind, holderOf, type Moved, type MoveOrder, pilePlace, places, placeShown, playMoves, readDecks, settled, type Table, writeDecks } from "../../cards/index.ts";
 import type { Context } from "../../core/context.ts";
 import { sameName } from "../../core/text.ts";
 import { type Page, pageNamed, parsePageReference, type World } from "../../pages/index.ts";
@@ -162,29 +162,32 @@ function orderOf(move: GivenMove, placeOf: (name: string, side: "from" | "to") =
 }
 
 /**
- * Reads a place as a move names it: one of the fixed ones, or the hand of a character or of a copy in the open scene, as the link to it; cards are taken from any
- * hand that `held` them, of someone gone from the campaign too.
+ * Reads a place as a move names it: one of the fixed ones, the hand of a character or of a copy in the open scene, as the link to it, or their pile, as "pile of
+ * Kira"; cards are taken from any hand or pile that `held` them, of someone gone from the campaign too.
  */
 function placeReader(root: string, world: World, held: string[]): (name: string, side: "from" | "to") => string
 {
     const { scene } = readOpenScene(root);
 
     return (given, side) => {
-        const name = parsePageReference(given).name;
-        const fixed = given.includes("[[") ? undefined : sameName([...places, "bottom", "all"], name);
+        const [, piled] = /^\s*pile of\s+(.+)$/i.exec(given) ?? /^\s*(.+)['’]s pile\s*$/i.exec(given) ?? [];
+        const name = parsePageReference(piled ?? given).name;
+        const fixed = given.includes("[[") || piled !== undefined ? undefined : sameName([...places, "bottom", "all"], name);
 
         if (fixed !== undefined) {
             return fixed;
         }
 
-        const gone = side === "from" ? sameName(held.filter(isHand).map((hand) => parsePageReference(hand).name), name) : undefined;
+        const gone = side === "from" ? sameName(held.flatMap((place) => holderOf(place) ?? []), name) : undefined;
         const holder = copyName(world, scene, name) ?? characterNamed(world, name)?.name ?? gone;
 
         if (holder === undefined) {
-            throw new Error(`${name} is no place for a card: give ${places.join(", ")}, bottom, or the name of a character or of a copy in the open scene for their hand. Nothing changed.`);
+            throw new Error(
+                `${name} is no place for a card: give ${places.join(", ")}, bottom, the name of a character or of a copy in the open scene for their hand, or pile of that name for the cards they won. Nothing changed.`,
+            );
         }
 
-        return `[[${holder}]]`;
+        return piled === undefined ? `[[${holder}]]` : pilePlace(`[[${holder}]]`);
     };
 }
 

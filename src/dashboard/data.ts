@@ -751,7 +751,7 @@ export interface SeenCard
     up?: true;
 }
 
-/** The cards the player picks from (ASK-19): their deck, the place, "hand" or "other hand" with which of the deck's hands, how many, and each card, at its place in its slot. */
+/** The cards the player picks from (ASK-19): their deck, the place, as "pile", or "hand" or "other hand" with which of the deck's hands, how many, and each card, at its place in its slot. */
 export interface CardsAsked
 {
     id: string;
@@ -765,6 +765,15 @@ export interface CardsAsked
     cards: (SeenCard & { at?: number; })[];
 }
 
+/** The cards someone holds or won; own for a player's character; a stranger by what is seen of them. */
+export interface ShownHand
+{
+    who: string;
+    own?: true;
+    stranger?: true;
+    cards: SeenCard[];
+}
+
 /** A deck of cards as the player sees it (VIEW-16). */
 export interface ShownDeck
 {
@@ -775,8 +784,12 @@ export interface ShownDeck
     back?: string;
     count: number;
     looked: SeenCard[];
-    table: { slot: string; own?: true; cards: SeenCard[]; }[];
-    hands: { who: string; own?: true; stranger?: true; cards: SeenCard[]; }[];
+    /** Those of them that lie face up across under it, as a trump. */
+    across: SeenCard[];
+    table: { slot: string; cards: SeenCard[]; }[];
+    hands: ShownHand[];
+    /** The cards each one won, those face up across under the others. */
+    piles: ShownHand[];
     discard: SeenCard[];
     /** Its cards, for the player to have fun with out of play (D-670 (2)); left out while they are a secret. */
     faces?: (Pick<SeenCard, "title" | "value" | "picture"> & { count: number; })[];

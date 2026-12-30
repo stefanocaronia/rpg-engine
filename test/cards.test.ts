@@ -201,7 +201,7 @@ describe("the moves (CRD-3, CRD-4)", () => {
 
     it("refuses a place that is none, a face shown in a hand, a card that is not there, a deal of named cards", async () => {
         expect(await refusedPlay({ do: "move", to: "Nessuno" })).toContain("Nessuno is no place for a card");
-        expect(await refusedPlay({ do: "move", to: "Varro", up: true })).toContain("lies face up on the table or in the discards");
+        expect(await refusedPlay({ do: "move", to: "Varro", up: true })).toContain("lies face up on the table, in the discards, at the bottom of the deck or in a pile, not in Varro's hand");
         expect(await refusedPlay({ do: "move", from: "Varro", cards: "Ace", to: "table" })).toContain("There is no Ace in Varro's hand");
         expect(await refusedPlay({ do: "deal", cards: "Ace", to: "Varro" })).toContain("take a card by its name with move");
         expect(await refusedPlay({ do: "move" })).toContain("takes one place in to");
@@ -222,7 +222,7 @@ describe("the moves (CRD-3, CRD-4)", () => {
 
     it("takes a slot before a card of that name, and tells no card by it", async () => {
         await play({ do: "move", to: "deck", cards: "King" }, { do: "shuffle" }, { do: "move", to: "table", slot: "Asso" });
-        expect(await play({ do: "move", from: "table", cards: "Asso", to: "discard" })).toContain("1 card you have not seen");
+        expect(await play({ do: "move", from: "table", cards: "Asso", to: "discard", up: false })).toContain("1 card you have not seen");
     });
 
     it("leaves a card that lies face up as it lies, unless it is laid face down", async () => {
@@ -239,7 +239,7 @@ describe("the moves (CRD-3, CRD-4)", () => {
     });
 
     it("never loses, doubles or shows a card by any moves", async () => {
-        const place = fc.constantFrom("deck", "bottom", "table", "discard", "away", "all", "[[Kira]]", "[[Varro]]");
+        const place = fc.constantFrom("deck", "bottom", "table", "discard", "away", "all", "[[Kira]]", "[[Varro]]", "pile of [[Kira]]", "pile of [[Varro]]");
         const order: fc.Arbitrary<MoveOrder> = fc.record({
             do: fc.constantFrom(...cardMoves),
             cards: fc.array(fc.constantFrom("A", "B", "C", "1", "x"), { maxLength: 2 }),
@@ -269,7 +269,7 @@ describe("the moves (CRD-3, CRD-4)", () => {
                 }
 
                 expect(cards.map((card) => card.card).sort()).toEqual(["A", "A", "B", "C", "D"]);
-                expect(cards.every((card) => ["deck", "table", "discard", "away", "[[Kira]]", "[[Varro]]"].includes(card.place))).toBe(true);
+                expect(cards.every((card) => ["deck", "table", "discard", "away", "[[Kira]]", "[[Varro]]", "pile of [[Kira]]", "pile of [[Varro]]"].includes(card.place))).toBe(true);
                 expect(cards.every((card) => !card.up || card.seen?.length === 2)).toBe(true);
                 expect(cards.every((card) => (card.place === "table") === (card.slot !== undefined))).toBe(true);
             }
@@ -296,7 +296,7 @@ describe("a move kept from the player (CRD-8)", () => {
         return { deck: cards.filter((card) => card.place === "deck").length, known: cards.filter((card) => card.place === "deck" && "card" in card), others: cards.filter((card) => card.place !== "deck") };
     };
 
-    const place = fc.constantFrom("deck", "bottom", "table", "discard", "away", "all", "[[Kira]]", "[[Varro]]");
+    const place = fc.constantFrom("deck", "bottom", "table", "discard", "away", "all", "[[Kira]]", "[[Varro]]", "pile of [[Kira]]", "pile of [[Varro]]");
     const any: fc.Arbitrary<MoveOrder> = fc.record({
         do: fc.constantFrom(...cardMoves),
         cards: fc.array(fc.constantFrom("A", "B", "C", "1", "x"), { maxLength: 1 }),
@@ -333,6 +333,23 @@ describe("a move kept from the player (CRD-8)", () => {
         );
     });
 
+    it("is not given away by the back it moves before them later, wherever the card lay for them", () => {
+        const known = (deck: Deck): string[] => believed(deck).filter((card) => card.seen?.includes("player")).map(({ card, place, up }) => `${card} ${place}${up ? " up" : ""}`);
+        const trump = playMoves(start, [order({ do: "move", to: ["bottom"], up: true })], table).deck;
+        // The trump swapped, then played face down: for them it still lies there.
+        const swapped = playMoves(trump, [order({ do: "move", from: ["bottom"], to: ["[[Varro]]"] }), order({ do: "move", to: ["bottom"], up: true })], table, true).deck;
+        expect(known(playMoves(swapped, [order({ do: "move", from: ["[[Varro]]"], to: ["table"] })], table).deck)).toEqual(["A deck up"]);
+        // Slipped on top of the deck, then dealt: a back like the others, for the log too.
+        const slipped = playMoves(trump, [order({ do: "move", from: ["bottom"], to: ["deck"] })], table, true).deck;
+        const dealt = playMoves(slipped, [order({ do: "deal", to: ["[[Varro]]"] })], table);
+        expect(known(dealt.deck)).toEqual(["A deck up"]);
+        expect(dealt.moved[0].cards[0].seen).toEqual(["master"]);
+        // Won before them, taken back and played again: still in the pile.
+        const won = playMoves(start, [order({ do: "move", to: ["table"], up: true }), order({ do: "move", from: ["table"], to: ["pile of [[Varro]]"] })], table).deck;
+        const back = playMoves(won, [order({ do: "move", from: ["pile of [[Varro]]"], to: ["[[Varro]]"] })], table, true).deck;
+        expect(known(playMoves(back, [order({ do: "move", from: ["[[Varro]]"], to: ["table"] })], table).deck)).toEqual(["A pile of [[Varro]]"]);
+    });
+
     it("shows a card seen to go before them, and the place it leaves with one card less", async () => {
         await fc.assert(
             fc.property(fc.array(fc.tuple(any, fc.boolean()), { maxLength: 10 }), fc.constantFrom("table", "discard"), (moves, to) => {
@@ -354,7 +371,7 @@ describe("a move kept from the player (CRD-8)", () => {
 
     it("comes to light in a place the player looks at to pick from it, there alone", async () => {
         await fc.assert(
-            fc.property(fc.array(fc.tuple(any, fc.boolean()), { maxLength: 10 }), fc.constantFrom("table", "discard", "[[Kira]]", "[[Varro]]"), (moves, where) => {
+            fc.property(fc.array(fc.tuple(any, fc.boolean()), { maxLength: 10 }), fc.constantFrom("table", "discard", "[[Kira]]", "[[Varro]]", "pile of [[Varro]]"), (moves, where) => {
                 const deck = moves.reduce((now, [one, secret]) => played(now, one, secret), start);
                 const shown = placeShown(deck, where);
                 const there = (cards: Card[]): Card[] => cards.filter((card) => card.place === where);
@@ -364,6 +381,45 @@ describe("a move kept from the player (CRD-8)", () => {
             }),
             { numRuns: 2000 },
         );
+    });
+});
+
+describe("the places of any game (CRD-10)", () => {
+    it("lay a card face up across under the deck, where all see it, and it comes out the last", async () => {
+        expect(await play({ do: "move", to: "bottom", up: true })).toContain("the deck: 6 cards, with Asso across under it");
+        expect(deck().at(-1)).toEqual({ card: "Ace", place: "deck", up: true, seen: ["master", "player"] });
+        await play({ do: "deal", to: "Kira", count: 5 });
+        expect(await play({ do: "deal", to: "Varro" })).toContain("Varro's hand: Asso");
+        expect(deck().at(-1)).not.toHaveProperty("up");
+    });
+
+    it("keep a card across the last to come out, whatever goes to the bottom of the deck after it", async () => {
+        await play({ do: "move", to: "bottom", up: true }, { do: "deal", to: "Varro" }, { do: "move", from: "Varro", to: "bottom" });
+        expect(deck().map((card) => card.card).slice(-2)).toEqual(["Two", "Ace"]);
+    });
+
+    it("keep the cards someone won in their pile, beside their hand, and one of them across", async () => {
+        const won = await play({ do: "deal", to: "Varro" }, { do: "move", to: "table", up: true, count: 3 }, { do: "move", from: "table", cards: ["1", "2"], to: "pile of Varro" }, {
+            do: "move",
+            from: "table",
+            to: "Varro's pile",
+            up: true,
+        });
+        expect(won).toMatch(/Varro's hand: Asso\n[^]*Varro's pile: Two, Three, Four \(face up, across\)/);
+        expect(deck().filter((card) => card.place === "pile of [[Varro]]").map((card) => card.up)).toEqual([undefined, undefined, true]);
+        expect(await refusedPlay({ do: "move", to: "pile of Nessuno" })).toContain("Nessuno is no place for a card");
+        await play({ do: "shuffle", from: "pile of Varro" });
+        expect(deck().filter((card) => card.place === "deck")).toHaveLength(5);
+    });
+
+    it("lose of two copies the one in the pile of who has its item", () => {
+        const cards: Card[] = [{ card: "A", place: "[[Varro]]" }, { card: "A", place: "pile of [[Kira]]" }];
+        expect(settled(cards, ["A"], [{ card: "A", hands: ["[[Kira]]"] }]).cards).toEqual([cards[0]]);
+    });
+
+    it("lay the discards face up, unless told otherwise", async () => {
+        await play({ do: "deal", to: "Kira", count: 2 }, { do: "move", from: "Kira", count: 1, to: "discard" }, { do: "move", from: "Kira", to: "discard", up: false });
+        expect(deck().filter((card) => card.place === "discard").map((card) => card.up)).toEqual([undefined, true]);
     });
 });
 
@@ -411,7 +467,7 @@ describe("the master's texts (CRD-5)", () => {
     const names = ["Ace", "Two", "Three", "Four", "Knave", "King"];
     const kind: DeckKind = { id: "small", folder: "", title: "Small", reversible: false, sealed: false, cards: names.map((name) => ({ name, title: name, count: 1 })) };
     const hand = fc.constantFrom("[[Kira]]", "[[Varro]]");
-    const place = fc.oneof(hand, fc.constantFrom("deck", "bottom", "table", "discard", "away"));
+    const place = fc.oneof(hand, fc.constantFrom("deck", "bottom", "table", "discard", "away", "pile of [[Kira]]", "pile of [[Varro]]"));
     const one = (value: fc.Arbitrary<string>): fc.Arbitrary<string[]> => value.map((given) => [given]);
     const count = fc.integer({ min: 1, max: 2 });
     const none = fc.constant<string[]>([]);
@@ -645,7 +701,7 @@ describe("the log and the campaign (CRD-3, CRD-7)", () => {
 
     it("says where cards.yaml does not read", async () => {
         writeFileSync(join(folder, "cards.yaml"), '"[[Mazzo]]":\n  - {card: Ace, place: tabel}\n');
-        expect(await refused("cards", "Mazzo")).toContain("cards.yaml cannot be read: [[Mazzo]].cards.0.place: is none of deck, table, discard, away, nor a link to who holds the card");
+        expect(await refused("cards", "Mazzo")).toContain("cards.yaml cannot be read: [[Mazzo]].cards.0.place: is none of deck, table, discard, away, nor a link to who holds the card, nor pile of that link");
     });
 
     it("comes back with a save", async () => {

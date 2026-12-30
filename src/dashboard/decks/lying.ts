@@ -5,13 +5,13 @@ import type { CardsAsked, SeenCard, ShownDeck } from "../data.ts";
 /** A card on the table of the page: where it is, and its place among those there; open, its face shows; touch, its place in what the master asks. */
 export interface Lying
 {
-    zone: "table" | "hand" | "other" | "discard" | "fan";
-    /** The slot of the table, or the place of the hand among the hands. */
+    zone: "table" | "hand" | "other" | "discard" | "fan" | "pile" | "across";
+    /** The slot of the table, the place of the hand among the hands or of the pile among the piles; what a card lies across under, "deck" or its pile. */
     group: string;
     card: SeenCard;
     open: boolean;
     touch?: number;
-    /** In a slot of the player's own, as the tricks they won. */
+    /** In a pile of the player's own. */
     mine?: true;
 }
 
@@ -20,6 +20,8 @@ export type DeckAsked = "fan" | "pile" | undefined;
 
 // The slot of the cards the player looked at in the deck, which no slot of the master's is named.
 export const lookedGroup = "\0looked";
+// That of the cards asked out of the discards or a pile.
+const askedGroup = "\0asked";
 
 /** How a question asks for cards of the deck: from a fan of its backs, or from the pile where the player holds cards already. */
 export function deckAsked(deck: ShownDeck, asked: CardsAsked | undefined): DeckAsked
@@ -34,7 +36,7 @@ export function deckAsked(deck: ShownDeck, asked: CardsAsked | undefined): DeckA
 /** The cards on the table of a deck's page, `fan` backs of the deck spread when the master asks for some of them. */
 export function lyingCards(deck: ShownDeck, asked: CardsAsked | undefined, fan: number): Lying[]
 {
-    const table = tableOf(deck, asked).flatMap(({ slot, own, cards }) => cards.map(({ card, touch }): Lying => ({ zone: "table", group: slot, card, open: card.up === true, ...touching(touch), ...(own && { mine: true as const }) })));
+    const table = tableOf(deck, asked).flatMap(({ slot, cards }) => cards.map(({ card, touch }): Lying => ({ zone: "table", group: slot, card, open: card.up === true, ...touching(touch) })));
     const looked = deck.looked.map((card): Lying => ({ zone: "table", group: lookedGroup, card, open: true }));
     const hands = deck.hands.flatMap((hand, at) => {
         const isAsked = asked?.hand === at;
@@ -46,9 +48,19 @@ export function lyingCards(deck: ShownDeck, asked: CardsAsked | undefined, fan: 
             ...touching(isAsked ? index : undefined),
         }));
     });
-    const discard = deck.discard.map((card): Lying => ({ zone: "discard", group: "", card, open: card.up === true }));
+    const trumps = deck.across.map((card): Lying => ({ zone: "across", group: "deck", card, open: true }));
+    const piles = deck.piles.flatMap(({ own, cards }, at) =>
+        cards.toSorted((one, other) => Number(other.up === true) - Number(one.up === true)).map((card): Lying => ({
+            zone: card.up === true ? "across" : "pile",
+            group: String(at),
+            card,
+            open: card.up === true,
+            ...(own && { mine: true as const }),
+        }))
+    );
+    const discard = deck.discard.slice(0, 1).map((card): Lying => ({ zone: "discard", group: "", card, open: card.up === true }));
     const spread = deckAsked(deck, asked) === "fan" ? Array.from({ length: Math.min(fan, Math.max(deck.count, asked?.most ?? 0)) }, (_, index): Lying => ({ zone: "fan", group: "", card: {}, open: false, touch: index })) : [];
-    return [...table, ...looked, ...hands, ...asksTop(discard, asked), ...spread];
+    return [...trumps, ...piles, ...table, ...looked, ...hands, ...discard, ...gathered(asked), ...spread];
 }
 
 /** The places in the question of the cards touched: of the deck the player only says how many. */
@@ -65,18 +77,20 @@ export function deckOfQuestion(asked: CardsAsked): ShownDeck
         id: asked.id,
         name: asked.deck,
         ...(asked.back === undefined ? {} : { back: asked.back }),
-        count: isHand || asked.from === "table" ? 0 : asked.cards.length,
+        count: asked.from === "deck" || asked.from === "bottom" ? asked.cards.length : 0,
         looked: [],
+        across: [],
         table: [],
         hands: Array.from({ length: isHand ? (asked.hand ?? 0) + 1 : 0 }, () => ({ who: "", ...(asked.from === "hand" ? { own: true as const } : {}), cards: [] })),
+        piles: [],
         discard: [],
     };
 }
 
 /** The slots of the table with their cards, each asked one with its place in the question. */
-function tableOf(deck: ShownDeck, asked: CardsAsked | undefined): { slot: string; own?: true; cards: { card: SeenCard; touch?: number; }[]; }[]
+function tableOf(deck: ShownDeck, asked: CardsAsked | undefined): { slot: string; cards: { card: SeenCard; touch?: number; }[]; }[]
 {
-    const slots = deck.table.map(({ cards, ...slot }): ReturnType<typeof tableOf>[number] => ({ ...slot, cards: cards.map((card) => ({ card })) }));
+    const slots = deck.table.map(({ slot, cards }): ReturnType<typeof tableOf>[number] => ({ slot, cards: cards.map((card) => ({ card })) }));
 
     if (asked?.from !== "table") {
         return slots;
@@ -94,14 +108,10 @@ function tableOf(deck: ShownDeck, asked: CardsAsked | undefined): { slot: string
     return slots;
 }
 
-/** The discards as the table shows them: the top alone, or all where the master asks for some. */
-function asksTop(discard: Lying[], asked: CardsAsked | undefined): Lying[]
+/** The cards of the discards or of a pile the master asks for, laid out on the table to be picked from. */
+function gathered(asked: CardsAsked | undefined): Lying[]
 {
-    if (asked?.from !== "discard") {
-        return discard.slice(0, 1);
-    }
-
-    return asked.cards.map((card, touch) => ({ zone: "table", group: "discard", card, open: card.up === true, touch }));
+    return asked?.from !== "discard" && asked?.from !== "pile" ? [] : asked.cards.map((card, touch) => ({ zone: "table", group: askedGroup, card, open: card.title !== undefined, touch }));
 }
 
 function touching(touch: number | undefined): { touch?: number; }

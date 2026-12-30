@@ -3,11 +3,11 @@
 // as the maps and the dice.
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { CardsAsked, SeenCard, ShownDeck } from "../data.ts";
+import type { CardsAsked, SeenCard, ShownDeck, ShownHand } from "../data.ts";
 import { strangerLabel } from "../parts/labels.ts";
 import { capitalized, t } from "../text.ts";
 import { CardBack, CardFace, cardLabel, LargeCard } from "./card.tsx";
-import { isNamedSlot, isPiled, type Label, layCards, type Room, type Spot } from "./laying.ts";
+import { isNamedSlot, type Label, layCards, type Room, type Spot } from "./laying.ts";
 import { deckAsked, lookedGroup, type Lying, lyingCards } from "./lying.ts";
 import { matched, type Sprite } from "./sprites.ts";
 
@@ -42,18 +42,17 @@ export function Felt({ deck, phone, touch, shuffles, controls }: { deck: ShownDe
     const lying = lyingCards(deck, asked, phone ? fanBacks.phone : fanBacks.wide);
     const { sprites, gone, isFirst } = useSprites(lying, picked);
     const how = deckAsked(deck, asked);
-    const hasPile = how !== "fan" && (deck.count > 0 || how === "pile");
+    const hasPile = how !== "fan" && (deck.count > deck.across.length || how === "pile");
     const layout = room === undefined ? undefined : layCards(sprites.map((sprite) => sprite.lying), { pile: hasPile, empty: how === "fan" && asked?.toTable === true ? Math.min(asked.most, 5) : 0 }, room);
     const home = layout?.pile ?? { x: (room?.width ?? 0) / 2, y: room?.height ?? 0, width: 80, turn: 0 };
     // The one stop of Tab: the card last reached, else the first that is a button.
-    const isButton = ({ lying: { touch: asks, card } }: Sprite): boolean => asks !== undefined || card.title !== undefined;
-    const stop = sprites[reached] !== undefined && isButton(sprites[reached]) ? reached : sprites.findIndex(isButton);
-    const came = sprites.filter(({ nth, lying: { open, zone } }) => nth > 0 && open && zone === "table").map(({ lying: { card } }) => cardLabel(card));
+    const stop = sprites[reached] !== undefined && isTouchable(sprites[reached].lying) ? reached : sprites.findIndex((sprite) => isTouchable(sprite.lying));
+    const came = sprites.filter(({ nth, lying: { open, zone } }) => nth > 0 && open && (zone === "table" || zone === "across")).map(({ lying: { card } }) => cardLabel(card));
 
     // One stop of Tab for all the cards; the arrows go from one to the next, as they lie.
     const move = (event: KeyboardEvent): void => {
         const step = steps[event.key] ?? 0;
-        const cards = [...felt.current?.querySelectorAll<HTMLElement>("button.deck-card") ?? []].sort((one, other) => Number(one.dataset.at) - Number(other.dataset.at));
+        const cards = [...felt.current?.querySelectorAll<HTMLElement>(".deck-card:enabled") ?? []].sort((one, other) => Number(one.dataset.at) - Number(other.dataset.at));
         const at = cards.indexOf(event.target as HTMLElement);
 
         if (step !== 0 && at !== -1) {
@@ -77,7 +76,7 @@ export function Felt({ deck, phone, touch, shuffles, controls }: { deck: ShownDe
             {layout !== undefined && (
                 <>
                     {layout.empty.map((spot, index) => <span key={index} class={index < picked.length ? "deck-empty taken" : "deck-empty"} style={placed(spot)} aria-hidden="true">{index + 1}</span>)}
-                    {layout.labels.map((label) => <GroupLabel key={`${label.zone} ${label.group}`} label={label} deck={deck} piled={piledIn(label, sprites)} />)}
+                    {layout.labels.map((label) => <GroupLabel key={`${label.zone} ${label.group}`} label={label} deck={deck} />)}
                     {layout.pile !== undefined && <Pile key={shuffles} spot={layout.pile} deck={deck} shuffled={shuffles > 0} asked={how === "pile"} picked={picked.length} onDraw={touch.onDraw}>{controls}</Pile>}
                     {/* In the order of their keys: a card that moved in the page's own tree would lose its flight. */}
                     {sprites.map((sprite, at) => ({ sprite, at })).sort((one, other) => one.sprite.key - other.sprite.key).map(({ sprite, at }) => (
@@ -110,7 +109,16 @@ export function Felt({ deck, phone, touch, shuffles, controls }: { deck: ShownDe
     );
 }
 
-/** A card on the table: a button where it is asked for or can be looked at closer, else a back that says how it lies. */
+/** Whether a card can be pressed: one asked for, or known, to look at it closer; not in a pile, which is counted, not read. */
+function isTouchable({ touch, card, zone }: Lying): boolean
+{
+    return touch !== undefined || (card.title !== undefined && zone !== "pile");
+}
+
+/**
+ * A card on the table: a button that can be pressed where it is asked for or looked at closer, else one that only says how it lies; the same element wherever it
+ * goes, so that it flies from where it was.
+ */
 function TableCard({ sprite, at, spot, home, back, where, nthThere, count, isPicked, isStop, onFocus, onPick, onLook }: {
     sprite: Sprite;
     at: number;
@@ -128,6 +136,8 @@ function TableCard({ sprite, at, spot, home, back, where, nthThere, count, isPic
 })
 {
     const { lying: { card, open, touch }, nth } = sprite;
+    const isPile = sprite.lying.zone === "pile";
+    const isOn = isTouchable(sprite.lying);
     const classes = [
         "deck-card",
         open && "open",
@@ -135,19 +145,14 @@ function TableCard({ sprite, at, spot, home, back, where, nthThere, count, isPic
         card.reversed === true && "reversed",
         touch !== undefined && "asked-card",
         isPicked && "picked",
-        !open && card.title !== undefined && "known",
+        !open && card.title !== undefined && !isPile && "known",
         nth === 1 && "came",
         spot.covered === true && "covered",
     ].filter(Boolean).join(" ");
-    const style = { ...placed(spot), "--home": flown(home), "--nth": String(nth), zIndex: 10 + at };
+    const style = { ...placed(spot), "--home": flown(home), "--nth": String(isPile ? nth * 0.3 : nth), zIndex: sprite.lying.zone === "across" ? Math.max(0, 5 - nthThere) : 10 + at };
     const known = card.title !== undefined;
     const name = known ? (open ? cardLabel(card) : t("{card}, face down", { card: card.title ?? "" })) : t("Card {n} of {count}, face down", { n: nthThere, count });
     const label = where === undefined ? name : `${where}: ${name}`;
-    const drawn = <Turning card={card} back={back} />;
-
-    if (touch === undefined && !known) {
-        return <span id={`deck-card-${sprite.key}`} class={classes} style={style} role="img" aria-label={label}>{drawn}</span>;
-    }
 
     return (
         <button
@@ -156,14 +161,16 @@ function TableCard({ sprite, at, spot, home, back, where, nthThere, count, isPic
             class={classes}
             style={style}
             data-at={at}
-            data-tip={!known ? undefined : sprite.lying.zone === "table" ? label : name}
+            disabled={!isOn}
+            aria-hidden={isPile ? "true" : undefined}
+            data-tip={isPile ? where : !known ? undefined : sprite.lying.zone === "table" ? label : name}
             aria-label={label}
             aria-pressed={touch === undefined ? undefined : isPicked}
             tabIndex={isStop ? 0 : -1}
             onFocus={onFocus}
             onClick={() => (touch === undefined ? onLook(card) : onPick(touch, card))}
         >
-            {drawn}
+            <Turning card={card} back={back} />
         </button>
     );
 }
@@ -188,7 +195,7 @@ function Turning({ card, back }: { card?: SeenCard; back: string | undefined; })
 /** The deck on the table, with how many cards it has; a button where the player draws from it. */
 function Pile({ spot, deck, shuffled, asked, picked, onDraw, children }: { spot: Spot; deck: ShownDeck; shuffled: boolean; asked: boolean; picked: number; onDraw: (() => void) | undefined; children?: ComponentChildren; })
 {
-    const count = deck.count === 1 ? t("1 card") : t("{count} cards", { count: deck.count });
+    const count = cardsCount(deck.count);
     const cards = <CardBack back={deck.back} />;
     const classes = ["deck-pile picture-host", asked && "asked-card", shuffled && "shuffled"].filter(Boolean).join(" ");
     return (
@@ -203,28 +210,28 @@ function Pile({ spot, deck, shuffled, asked, picked, onDraw, children }: { spot:
 }
 
 /** Whose hand it is, with how many cards, or how many the discards or a pile are: where each lies says the rest. */
-function GroupLabel({ label, deck, piled }: { label: Label; deck: ShownDeck; piled: number | undefined; })
+function GroupLabel({ label, deck }: { label: Label; deck: ShownDeck; })
 {
     const style = { left: `${label.x}px`, top: `${label.y}px`, width: `${label.width}px` };
 
-    if (label.zone === "table" || label.zone === "discard") {
-        return <span class="deck-label num" style={style} aria-hidden="true">{piled ?? deck.discard.length}</span>;
+    if (label.zone === "pile" || label.zone === "discard") {
+        const count = label.zone === "discard" ? deck.discard.length : deck.piles[Number(label.group)]?.cards.length ?? 0;
+        const where = label.zone === "discard" ? t("Discards") : t("{name}'s pile", { name: holderName(deck.piles[Number(label.group)]) });
+        return <span class="deck-label num" style={style} role="img" aria-label={`${where}: ${cardsCount(count)}`} data-tip={where}>{count}</span>;
     }
 
     const hand = deck.hands[Number(label.group)];
     return (
-        <span class="deck-label" style={style} dir="auto">
-            {holderName(deck, label.group)}
+        <span class="deck-label named" style={style} dir="auto">
+            <span>{holderName(hand)}</span>
             {label.zone === "other" && hand !== undefined && <span class="num">{` · ${hand.cards.length}`}</span>}
         </span>
     );
 }
 
-/** How many cards the pile of a slot holds; undefined where they do not lie in one. */
-function piledIn({ zone, group }: Label, sprites: Sprite[]): number | undefined
+function cardsCount(count: number): string
 {
-    const cards = sprites.map((sprite) => sprite.lying).filter((lying) => lying.zone === zone && lying.group === group);
-    return zone === "table" && isPiled(cards) ? cards.length : undefined;
+    return count === 1 ? t("1 card") : t("{count} cards", { count });
 }
 
 /** Where a card lies, in words: its slot, whose hand holds it, or the discards; none for the fan and a slot without a name. */
@@ -234,17 +241,20 @@ function whereOf({ zone, group }: Lying, deck: ShownDeck): string | undefined
         return isNamedSlot(group) ? slotName(group) : undefined;
     }
 
-    return zone === "discard" ? t("Discards") : zone === "fan" ? undefined : t("{name}'s hand", { name: holderName(deck, group) });
+    if (zone === "across" || zone === "pile") {
+        return group === "deck" ? t("Under the deck") : t("{name}'s pile", { name: holderName(deck.piles[Number(group)]) });
+    }
+
+    return zone === "discard" ? t("Discards") : zone === "fan" ? undefined : t("{name}'s hand", { name: holderName(deck.hands[Number(group)]) });
 }
 
 function slotName(group: string): string
 {
-    return group === lookedGroup ? t("Seen in the deck") : group === "discard" ? t("Discards") : capitalized(group);
+    return group === lookedGroup ? t("Seen in the deck") : capitalized(group);
 }
 
-function holderName(deck: ShownDeck, group: string): string
+function holderName(hand: ShownHand | undefined): string
 {
-    const hand = deck.hands[Number(group)];
     return hand === undefined ? "" : hand.stranger === true ? strangerLabel(hand.who) : hand.who;
 }
 

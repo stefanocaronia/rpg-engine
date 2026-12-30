@@ -13,7 +13,7 @@ export const cardsFileName = "cards.yaml";
 
 const cardsSchema: z.ZodType<Card[]> = z.array(z.strictObject({
     card: z.string(),
-    place: z.string().refine(isPlace, `is none of ${places.join(", ")}, nor a link to who holds the card`),
+    place: z.string().refine(isPlace, `is none of ${places.join(", ")}, nor a link to who holds the card, nor pile of that link`),
     slot: z.string().optional(),
     up: z.literal(true).optional(),
     reversed: z.literal(true).optional(),

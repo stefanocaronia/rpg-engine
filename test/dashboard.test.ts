@@ -941,11 +941,11 @@ describe("the dashboard's server (D-270, D-272)", () => {
     });
 
     it("serves the pictures of a kind of deck, only those its deck.yaml links (CRD-1)", async () => {
-        const back = await get("/images/deck/italian/images%2Fback.svg?v=1");
+        const back = await get("/images/deck/tarot/images%2Fthe-moon.svg?v=1");
         expect(back).toMatchObject({ status: 200, headers: { "content-type": "image/svg+xml", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox" } });
-        expect((await get("/images/deck/tarot/images%2Fthe-moon.svg")).status).toBe(200);
+        expect(await get("/images/deck/italian/images%2Fback.webp")).toMatchObject({ status: 200, headers: { "content-type": "image/webp" } });
 
-        for (const wrong of ["italian/deck.yaml", "italian/images%2F..%2Fdeck.yaml", "italian/images%2Fthe-moon.svg", "..%2Fdecks/images%2Fback.svg", "nessuno/images%2Fback.svg", "italian/%E0%A4%A"]) {
+        for (const wrong of ["italian/deck.yaml", "italian/images%2F..%2Fdeck.yaml", "italian/images%2Fthe-moon.svg", "..%2Fdecks/images%2Fback.webp", "nessuno/images%2Fback.webp", "italian/%E0%A4%A"]) {
             expect((await get(`/images/deck/${wrong}`)).status, wrong).toBe(404);
         }
     });
