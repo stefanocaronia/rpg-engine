@@ -262,14 +262,15 @@ describe("architecture", () => {
 
     it("starts the launcher without the commands: none is reached from it by a static import", () => {
         const reached = new Set<string>();
-        const waiting = codeFiles().filter((path) => path.startsWith("server/launcher/"));
+        const files = new Set(codeFiles());
+        const waiting = [...files].filter((path) => path.startsWith("server/launcher/"));
 
         while (waiting.length > 0) {
             const path = waiting.pop() ?? "";
 
             if (!reached.has(path)) {
                 reached.add(path);
-                waiting.push(...importsOf(path, "static").filter((imported) => codeFiles().includes(imported)));
+                waiting.push(...importsOf(path, "static").filter((imported) => files.has(imported)));
             }
         }
 
