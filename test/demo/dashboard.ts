@@ -19,6 +19,7 @@ const dashboard = await serveDemo(port === undefined ? undefined : [Number(port)
     hosts: hostsState(process.argv[process.argv.indexOf("--hosts") + 1]),
     town: process.argv.includes("--town"),
     levels: process.argv.includes("--levels"),
+    cards: process.argv.includes("--cards"),
     writing: process.argv.includes("--writing"),
     street: process.argv.includes("--street") ? (process.argv[process.argv.indexOf("--street") + 1] === "modern" ? "modern" : "fantasy") : undefined,
 });

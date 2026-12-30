@@ -6,6 +6,7 @@ import { dirname, extname, join, resolve } from "node:path";
 import { z } from "zod";
 import { findCampaign } from "../../campaign/index.ts";
 import { imageFolders } from "../../commands/shared/campaign/images.ts";
+import { deckPictureFile } from "../../commands/shared/campaign/shown-cards.ts";
 import { systemDefaultTheme } from "../../commands/shared/campaign/theme.ts";
 import { campaignSystem } from "../../commands/shared/campaign/world.ts";
 import { campaignPackages } from "../../commands/shared/packages/code/index.ts";
@@ -235,35 +236,47 @@ function sendFileOfTheme(theme: Theme | undefined, name: string, base: string, q
  */
 export function sendImage(name: string, request: IncomingMessage, response: ServerResponse, served: Served): void
 {
-    // A package's own, which its widgets show, at an address of its own, ext/<package>/<file>, never mistaken for the campaign's (D-502, D-514).
-    const [, extensionName, extensionFile] = /^ext\/([^/]+)\/([^/]+)$/.exec(name) ?? [];
-    const fileName = decoded(extensionFile ?? name);
-    const ownerName = extensionName === undefined ? undefined : decoded(extensionName);
-    const file = fileName === undefined || /[\\/]/.test(fileName) ? undefined : withFiles(served.session, () => {
+    const file = withFiles(served.session, () => {
         const root = findCampaign(served.context.folder);
-
-        if (root === undefined) {
-            return undefined;
-        }
-
-        if (extensionName !== undefined) {
-            const owner = campaignPackages(root, served.context).find((extension) => extension.name === ownerName);
-            return owner === undefined ? undefined : findImage([owner.folder], fileName);
-        }
-
-        // A stranger's picture comes by a name of its bytes, from the campaign's own (D-420).
-        return findImage(imageFolders(root, served.context), fileName) ?? findHiddenImage([root], fileName);
+        return root === undefined ? undefined : imageFileAt(root, name, served);
     });
     const type = file === undefined ? undefined : imageTypes[extname(file).toLowerCase()];
     const bytes = file === undefined ? undefined : withFiles(served.session, () => files().bytes(file));
 
     if (bytes === undefined || type === undefined) {
-        send(response, 404, "text/plain; charset=utf-8", `There is no picture ${fileName ?? name}.`);
+        send(response, 404, "text/plain; charset=utf-8", `There is no picture ${decoded(name) ?? name}.`);
         return;
     }
 
     // The page asks for a picture by its name and when it last changed (D-277): a new address when it changes, and the same one comes back as not modified on a reload.
     sendTagged(request, response, bytes, { "Content-Type": type, "Content-Security-Policy": picturePolicy });
+}
+
+/** The file a picture's address names, each owner's at an address of its own: a package's, a kind of deck's, or the campaign's. */
+function imageFileAt(root: string, name: string, served: Served): string | undefined
+{
+    // A package's own, which its widgets show, at ext/<package>/<file>, never mistaken for the campaign's (D-502, D-514).
+    const [, extensionName, extensionFile] = /^ext\/([^/]+)\/([^/]+)$/.exec(name) ?? [];
+    // A card's or a back's of a kind of deck, at deck/<kind>/<picture>, the picture as its deck.yaml links it (CRD-1).
+    const [, deckKind, deckPicture] = /^deck\/([^/]+)\/([^/]+)$/.exec(name) ?? [];
+
+    if (deckPicture !== undefined) {
+        return deckPictureFile(root, served.context, deckKind, decoded(deckPicture) ?? "");
+    }
+
+    const fileName = decoded(extensionFile ?? name);
+
+    if (fileName === undefined || /[\\/]/.test(fileName)) {
+        return undefined;
+    }
+
+    if (extensionName !== undefined) {
+        const owner = campaignPackages(root, served.context).find((extension) => extension.name === decoded(extensionName));
+        return owner === undefined ? undefined : findImage([owner.folder], fileName);
+    }
+
+    // A stranger's picture comes by a name of its bytes, from the campaign's own (D-420).
+    return findImage(imageFolders(root, served.context), fileName) ?? findHiddenImage([root], fileName);
 }
 
 /**

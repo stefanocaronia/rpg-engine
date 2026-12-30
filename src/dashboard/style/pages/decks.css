@@ -1,0 +1,480 @@
+/* The decks of cards (D-670): the cloth, its cards going where they lie, the deck, the hands' and the slots' names, what the master asks over it and the
+   player's fun under it. The cards' places come from the page's code (decks/laying.ts), in pixels: --at, --card and --home. */
+@layer pages {
+    .deck-page {
+        /* The cloth and what is written on it, a card still to be drawn and its plain back: things of the world, the same in both themes. */
+        --cloth: #24574f;
+        --cloth-far: #143a3b;
+        --cloth-deep: #0c2529;
+        --on-cloth: #fbf4e2;
+        --on-cloth-soft: #e9cf95;
+        --card-paper: #f3e6c8;
+        --card-ground: #fbf4e2;
+        --card-ink: #2a2340;
+        --card-shade: 0 1px 2px rgb(0 0 0 / 0.45), 0 5px 12px rgb(0 0 0 / 0.32);
+        --cloth-shade: inset 0 0 60px rgb(0 0 0 / 0.45);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: calc(100dvh - 215px);
+    }
+
+    /* Out of a phone the table fills the pane that scrolls, whatever stands over it. */
+    .page.framed > .main-pane:has(.deck-page) {
+        container-type: size;
+    }
+
+    .page.framed .deck-page {
+        min-height: calc(100cqh - 2 * var(--gap));
+    }
+
+    .deck-table {
+        display: contents;
+    }
+
+    .deck-page > .page-head {
+        margin: 0;
+    }
+
+    /* The question stands over its table, never on it. */
+    .deck-table > .asked {
+        position: relative;
+        top: auto;
+        z-index: auto;
+        margin: 0;
+    }
+
+    .deck-felt {
+        position: relative;
+        isolation: isolate;
+        flex: 1 0 380px;
+        overflow: hidden;
+        border: 1px solid var(--rule);
+        border-radius: var(--radius-l);
+        background: radial-gradient(ellipse at 50% 38%, var(--cloth), var(--cloth-far) 58%, var(--cloth-deep));
+        box-shadow: var(--cloth-shade);
+        color: var(--on-cloth);
+    }
+
+    .deck-card,
+    .deck-pile,
+    .deck-empty {
+        position: absolute;
+        inset-block-start: 0;
+        left: 0;
+        width: var(--card);
+        height: calc(var(--card) * 5 / 3);
+        transform: var(--at);
+    }
+
+    .deck-card {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        perspective: 900px;
+    }
+
+    button.deck-card,
+    button.pile-cards {
+        cursor: pointer;
+    }
+
+    /* The state layer would light the box, not the card: the card rises instead. */
+    .deck-card::after,
+    .pile-cards::after {
+        display: none;
+    }
+
+    .card-sides {
+        display: block;
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+    }
+
+    .card-back,
+    .card-face {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        border-radius: calc(var(--card) * 0.075);
+        backface-visibility: hidden;
+        box-shadow: var(--card-shade);
+    }
+
+    .card-face,
+    .deck-card.open .card-sides {
+        transform: rotateY(180deg);
+    }
+
+    .deck-card.open.reversed .card-sides {
+        transform: rotateY(180deg) rotateZ(180deg);
+    }
+
+    .deck-page img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        user-select: none;
+    }
+
+    /* A back without a picture: a lattice in its frame. */
+    .card-plain {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: calc(var(--card) * 0.05) solid var(--card-paper);
+        border-radius: inherit;
+        background: repeating-linear-gradient(45deg, transparent 0 9px, color-mix(in srgb, var(--on-cloth-soft) 38%, transparent) 9px 10px), repeating-linear-gradient(-45deg, var(--card-ink) 0 9px, color-mix(in srgb, var(--on-cloth-soft) 38%, var(--card-ink)) 9px 10px);
+    }
+
+    /* A card still to be drawn: its value over its name, on the paper of a card. */
+    .card-drawn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        width: 100%;
+        height: 100%;
+        padding: 6%;
+        border: calc(var(--card) * 0.05) solid var(--card-paper);
+        border-radius: inherit;
+        background: var(--card-ground);
+        color: var(--card-ink);
+        font-family: var(--serif);
+        text-align: center;
+        overflow-wrap: anywhere;
+        hyphens: auto;
+    }
+
+    .card-value {
+        font-size: calc(var(--card) * 0.3);
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .card-title {
+        font-size: max(9px, calc(var(--card) * 0.125));
+        font-weight: 600;
+        line-height: 1.15;
+    }
+
+    .card-name {
+        position: absolute;
+        top: calc(100% + 7px);
+        left: 50%;
+        width: calc(100% + 14px);
+        font-family: var(--serif);
+        font-size: var(--text-row);
+        font-weight: 600;
+        line-height: 1.15;
+        text-align: center;
+        translate: -50% 0;
+    }
+
+    .card-name i,
+    .card-large-name i {
+        display: block;
+        color: var(--on-cloth-soft);
+        font-size: 0.86em;
+        font-weight: 400;
+    }
+
+    /* Under others of its pile: their shadows are enough. */
+    .deck-card.covered .card-back {
+        box-shadow: none;
+    }
+
+    /* One the player has seen, that lies face down: a corner of its face. */
+    .deck-card.known .card-back::after {
+        content: "";
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: 0;
+        width: 24%;
+        aspect-ratio: 1;
+        background: linear-gradient(to top right, transparent 50%, var(--card-ground) 50%);
+    }
+
+    /* What the master asks for, on the table and in the hand; the fan speaks for itself. */
+    .asked-card:not(.picked, .of-fan) .card-back,
+    .asked-card:not(.picked, .of-fan) .card-face,
+    .asked-card .pile-cards {
+        outline: 2px solid var(--gold);
+        outline-offset: 1px;
+    }
+
+    .deck-card:focus-visible .card-sides {
+        translate: 0 -6px;
+    }
+
+    .deck-card.picked .card-back,
+    .deck-card.picked .card-face {
+        outline: 3px solid var(--gold);
+    }
+
+    .deck-card.picked .card-sides {
+        translate: 0 calc(var(--card) * -0.2);
+    }
+
+    @media (hover: hover) {
+        button.deck-card:not(.picked):hover .card-sides,
+        button.pile-cards:hover {
+            translate: 0 -6px;
+        }
+    }
+
+    .deck-empty {
+        display: grid;
+        place-items: center;
+        border: 2px dashed color-mix(in srgb, var(--on-cloth) 30%, transparent);
+        border-radius: calc(var(--card) * 0.075);
+        color: color-mix(in srgb, var(--on-cloth) 45%, transparent);
+        font-family: var(--serif);
+        font-size: var(--text-page);
+    }
+
+    .deck-empty.taken {
+        border-color: var(--gold);
+        color: var(--gold);
+    }
+
+    /* The deck: its back, and the edges of the cards under it. */
+    .pile-cards {
+        display: block;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        border-radius: calc(var(--card) * 0.075);
+        overflow: hidden;
+        background: none;
+        box-shadow: 2px 2px 0 var(--card-paper), 3px 3px 0 var(--card-ink), 5px 5px 0 var(--card-paper), 6px 6px 0 var(--card-ink), var(--card-shade);
+    }
+
+    .pile-count,
+    .deck-label {
+        position: absolute;
+        color: color-mix(in srgb, var(--on-cloth) 85%, transparent);
+        font-size: var(--text-small);
+        line-height: 1.2;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .pile-count {
+        top: calc(100% + 9px);
+        left: 50%;
+        translate: -50% 0;
+    }
+
+    .deck-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        translate: -50% -50%;
+    }
+
+    .card-large {
+        width: min(86vw, 52dvh);
+        max-width: none;
+        max-height: none;
+        padding: 0;
+        border: 0;
+        overflow: visible;
+        background: none;
+        color: var(--on-cloth);
+        cursor: pointer;
+    }
+
+    .card-large::backdrop {
+        background: color-mix(in srgb, var(--veil) 82%, transparent);
+    }
+
+    .card-large-face {
+        --card: min(86vw, 52dvh, 420px);
+        display: block;
+        width: var(--card);
+        height: calc(var(--card) * 5 / 3);
+        margin-inline: auto;
+        overflow: hidden;
+        border-radius: calc(var(--card) * 0.05);
+        box-shadow: var(--card-shade);
+    }
+
+    .card-large-face.reversed {
+        rotate: 180deg;
+    }
+
+    .card-large-name {
+        margin: 12px 0 0;
+        font-family: var(--serif);
+        font-size: var(--text-page);
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .card-large-where {
+        display: block;
+        color: color-mix(in srgb, var(--on-cloth) 75%, transparent);
+        font-family: var(--font);
+        font-size: var(--text-secondary);
+        font-weight: 400;
+    }
+
+    .card-large > .icon-button {
+        position: absolute;
+        inset-block-start: 8px;
+        inset-inline-end: 8px;
+    }
+
+    /* On one line where there is room: the table under it keeps its height. */
+    .asked-cards .asked-body {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 18px;
+    }
+
+    .asked-cards .asked-question {
+        flex: 1 1 240px;
+        margin: 0;
+    }
+
+    .asked-cards :is(.asked-own, .asked-problem, .asked-turn) {
+        flex-basis: 100%;
+    }
+
+    .asked-cards-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 12px;
+    }
+
+    .asked-cards-count {
+        color: var(--accent);
+        font-weight: 700;
+    }
+
+    .asked-cards-names {
+        font-family: var(--serif);
+        font-weight: 600;
+    }
+
+    .deck-fun {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .deck-fun-note {
+        flex-basis: 100%;
+        margin: 0;
+        color: var(--muted);
+        font-size: var(--text-small);
+        text-align: center;
+    }
+
+    /* A deck in play, on its tab. */
+    .deck-live {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-inline-start: 7px;
+        border: 2px solid var(--gold);
+        border-radius: 50%;
+    }
+
+    .deck-live.asks {
+        background: var(--gold);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .deck-card {
+            transition: transform var(--flight) var(--ease) calc(max(var(--nth, 0) - 1, 0) * var(--turn-wait)), width var(--flight) var(--ease), height var(--flight) var(--ease);
+            /* One card after another, so that each is seen as it comes; the fan opens all at once. */
+            --turn-wait: 320ms;
+        }
+
+        .deck-card.of-fan {
+            --turn-wait: 25ms;
+        }
+
+        .card-sides {
+            transition: transform var(--long) var(--ease-bounce) calc(max(var(--nth, 0) - 1, 0) * var(--turn-wait) + 200ms), translate var(--quick) var(--ease);
+        }
+
+        .still .deck-card,
+        .still .card-sides {
+            transition: none;
+        }
+
+        /* Its name comes once its face shows, never before. */
+        .deck-felt:not(.still) .deck-card.open .card-name {
+            animation: card-named var(--short) var(--ease) calc(max(var(--nth, 0) - 1, 0) * var(--turn-wait) + var(--flight)) backwards;
+        }
+
+        /* A card that comes flies out of the deck, face down. */
+        @starting-style {
+            .deck-felt:not(.still) .deck-card:not(.gone) {
+                transform: var(--home);
+            }
+
+            .deck-felt:not(.still) .deck-card.open .card-sides {
+                transform: none;
+            }
+        }
+
+        .deck-card.gone {
+            animation: card-gone var(--flight) var(--ease) forwards;
+        }
+
+        /* Shuffled for fun: the two halves of the deck go one into the other. */
+        .deck-pile.shuffled .pile-cards {
+            animation: deck-shuffled calc(var(--short) * 0.8) var(--ease) 3 alternate;
+        }
+    }
+
+    .deck-card.gone {
+        pointer-events: none;
+    }
+
+    @keyframes card-named {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes card-gone {
+        to {
+            opacity: 0;
+        }
+    }
+
+    @keyframes deck-shuffled {
+        to {
+            transform: translateX(14%) rotate(5deg);
+        }
+    }
+
+    @media (max-width: 600px) {
+        .deck-page {
+            gap: 9px;
+        }
+
+        .card-name {
+            font-size: var(--text-small);
+        }
+
+        .deck-page .asked-robot {
+            display: none;
+        }
+    }
+}

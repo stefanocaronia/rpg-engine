@@ -251,6 +251,21 @@ describe("who makes the pictures, as the campaign chose, else by the chat in use
             expect(brief).toContain("Never show: sangue");
         }
     });
+
+    it("paints and draws a deck of cards as their back, to the edges and alike upside down (CRD-9)", () => {
+        const deck = { kind: "deck" as const, name: "Arcani di Oda", seen: "un airone d'argento su verde palude", unseen: ["sangue"] };
+
+        for (const brief of [paintedBrief(deck), svgBrief(deck)]) {
+            expect(brief).toContain("the back of the cards of a deck");
+            expect(brief).toContain("3:5");
+            expect(brief).toContain("the back shared by all the cards of Arcani di Oda: un airone d'argento su verde palude");
+            expect(brief).toContain("the same turned upside down");
+            expect(brief).toContain("Never show: sangue");
+            expect(brief).not.toContain("round token");
+        }
+
+        expect(svgBrief(deck)).toContain('viewBox="0 0 600 1000"');
+    });
 });
 
 describe("Antigravity's hook before each tool", () => {

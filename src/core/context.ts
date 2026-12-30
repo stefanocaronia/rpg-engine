@@ -370,7 +370,7 @@ export type PicturesReady =
  */
 export interface PictureSubject
 {
-    kind: "place" | "quest" | "portrait" | "creature" | "item";
+    kind: "place" | "quest" | "portrait" | "creature" | "item" | "deck";
     name: string;
     /** For a portrait or a creature, what the game says they are, as far as the character knows: what their page derives from, and for the party the line under their name. */
     who?: string;
@@ -481,17 +481,33 @@ export interface PickedCards
     cards: number[];
 }
 
+/** A card as the player may see it: its title, its value and the address of its picture once they have seen its face, and how it lies. */
+export interface SeenCard
+{
+    title?: string;
+    value?: number;
+    picture?: string;
+    reversed?: true;
+    slot?: string;
+    up?: true;
+}
+
 /**
- * The cards the player picks from (ASK-19): their deck, by its kind when the player does not know its page; where they are, a place, "hand" for the player's
- * own or "other hand"; how many they pick; and each as the player may know it, named only when they have seen it.
+ * The cards the player picks from (ASK-19): their deck, by its mark and by its name, its kind's when the player does not know its page; where they are, a place,
+ * "hand" for the player's own or "other hand", and which of the hands the player sees; whether they go to the table; how many they pick; and each as the player
+ * may see it, on the table with its place among those of its slot.
  */
 export interface CardsAsked
 {
+    id: string;
     deck: string;
+    back?: string;
     from: string;
+    hand?: number;
+    toTable?: true;
     least: number;
     most: number;
-    cards: { title?: string; slot?: string; up?: true; reversed?: true; }[];
+    cards: (SeenCard & { at?: number; })[];
 }
 
 /**

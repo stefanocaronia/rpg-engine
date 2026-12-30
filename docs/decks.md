@@ -19,8 +19,9 @@ decks/<id>/
 |---|---|
 | `title` | the deck's name |
 | `about` | one line: what it is for, and the worlds it suits |
-| `back` | the picture on the back of its cards, in the folder |
+| `back` | the picture on the back of its cards, in the folder; a deck of the campaign with an `image` of its own shows that |
 | `reversible` | `true` when a card may come out upside down, as in tarots |
+| `sealed` | `true` when the player must not know its cards before they come out: no drawing for fun |
 | `cards` | its cards, in order |
 
 Each card has a `name`, once in the deck, and what it needs of these:
@@ -56,5 +57,9 @@ cards:
   The Heron: L'Airone
   The Lantern: La Lanterna
 ```
+
+## Its pictures
+
+All cards are 3:5, upright; PNG, JPEG, WebP or SVG. A card without a picture shows its value and its name. The player plays on the dashboard's Decks page, which gets from `view` with `decks` only the cards they have seen; a move with `secret`, as a cheat's, leaves each card where they last saw it.
 
 `rpg validate` says what does not read; for a game system, the test kit's `systemChecks` does.

@@ -1,6 +1,6 @@
 // The notices that lead where the player is waited for, seen from another section: the page never goes there by itself.
 import { sectionAddress } from "../address.ts";
-import type { Asked, ShownScene } from "../data.ts";
+import type { Asked, CardsAsked, ShownScene } from "../data.ts";
 import { Icon } from "../parts/icons.tsx";
 import { t } from "../text.ts";
 import { turnWords } from "./turns.tsx";
@@ -17,6 +17,21 @@ export function TurnWay({ scene, name }: { scene: ShownScene | undefined; name: 
                 {scene?.round !== undefined && <span class="turn-notice-round">{` · ${t("Round {round}", { round: scene.round })}`}</span>}
             </span>
             <span class="turn-notice-go">{t("Go to the scene")}</span>
+        </a>
+    );
+}
+
+/** The cards the master asks for (ASK-19): to their deck's page. */
+export function CardsWay({ asked, pick }: { asked: Asked; pick: CardsAsked; })
+{
+    return (
+        <a class="turn-notice asked-notice" href={sectionAddress("decks", pick.id)}>
+            <Icon name="decks" />
+            <span>
+                {t("The master asks you")}
+                <span class="asked-notice-question" dir="auto">{` · ${asked.question}`}</span>
+            </span>
+            <span class="turn-notice-go">{t("Go to the cards")}</span>
         </a>
     );
 }

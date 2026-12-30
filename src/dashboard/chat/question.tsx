@@ -1,6 +1,7 @@
 // A question of the master's among the chat's messages (D-582), where it was asked between their words. The one that waits is answered here, with the
 // buttons the question over the page has (play/answers.tsx) and the same way to the engine, or with the player's own words in the chat's field; one that
 // has a place of its own on the page, as the dice of a rest, is said here with the way to it. Once it ended it stays, with what was answered, or left.
+import { sectionAddress } from "../address.ts";
 import type { Asked, ChatAsked, Member } from "../data.ts";
 import { Icon } from "../parts/icons.tsx";
 import { AskedTargetLine } from "../parts/target.tsx";
@@ -49,8 +50,19 @@ export function ChatQuestion({ message, asking, answer }: { message: ChatAsked; 
             {/* It waits at its own place on the page: the way there. */}
             {waits && asking !== undefined && (
                 <p class="chat-question-way">
-                    {t("Answer from the question at the top of the page.")}
-                    <button type="button" class="button quiet" onClick={toQuestion}>{t("Open the question")}</button>
+                    {asking.asked.pick === undefined
+                        ? (
+                            <>
+                                {t("Answer from the question at the top of the page.")}
+                                <button type="button" class="button quiet" onClick={toQuestion}>{t("Open the question")}</button>
+                            </>
+                        )
+                        : (
+                            <>
+                                {t("Touch the cards on their deck's page.")}
+                                {location.hash !== sectionAddress("decks", asking.asked.pick.id) && <a class="button quiet" href={sectionAddress("decks", asking.asked.pick.id)}>{t("Go to the cards")}</a>}
+                            </>
+                        )}
                 </p>
             )}
             {answer !== undefined && (

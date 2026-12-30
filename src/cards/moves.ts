@@ -68,20 +68,20 @@ export interface Table
 }
 
 /** Makes the moves in order, on a copy; the first that cannot be made throws, and none is. */
-export function makeMoves(cards: Card[], orders: MoveOrder[], table: Table): { cards: Card[]; moved: Moved[]; }
+export function makeMoves(cards: Card[], orders: MoveOrder[], table: Table): { cards: Card[]; moved: Moved[]; steps: Step[]; }
 {
     let now = cards;
-    const moved = orders.flatMap((order, index) => {
+    const steps = orders.map((order, index) => {
         try {
             checkOrder(order);
             const made = makers[order.do](now, order, table);
             now = made.cards;
-            return made.moved;
+            return made;
         } catch (error) {
             throw orders.length === 1 ? error : new Error(`Move ${index + 1}, ${order.do}: ${error instanceof Error ? error.message : String(error)}`);
         }
     });
-    return { cards: now, moved };
+    return { cards: now, moved: steps.flatMap((step) => step.moved), steps };
 }
 
 /**
@@ -134,10 +134,16 @@ export function placeText(place: string): string
     return isHand(place) ? `${place.slice(2, -2)}'s hand` : place === "discard" ? "the discards" : place === "away" ? "the cards put away" : place === "bottom" ? "the bottom of the deck" : `the ${place}`;
 }
 
-interface Made
+/** A move made: the cards after it, and what it did to each card it took. */
+export interface Step
 {
     cards: Card[];
     moved: Moved[];
+    changes: { before: Card; after: Card; }[];
+    /** For a shuffle, whether it gathers the cards of a place. */
+    gathers?(place: string): boolean;
+    /** The hand one left out of the player's sight, whose cards they no longer know. */
+    forgotten?: string;
 }
 
 /** What a move takes: the places in from and in to, with what to do for another, and which of the other fields. */
@@ -169,7 +175,7 @@ const takes: Record<MoveOrder["do"], Takes> = {
     look: { from: isTaken, to: isHand, places: "from is where the cards are, to is whoever looks at them", fields: ["cards", "count"] },
 };
 
-const makers: Record<MoveOrder["do"], (cards: Card[], order: MoveOrder, table: Table) => Made> = { shuffle, deal, move, turn, look };
+const makers: Record<MoveOrder["do"], (cards: Card[], order: MoveOrder, table: Table) => Step> = { shuffle, deal, move, turn, look };
 
 /** Refuses what a move would pass over: a master who names a slot in the wrong field would see the whole table turned. */
 function checkOrder(order: MoveOrder): void
@@ -196,16 +202,17 @@ function checkOrder(order: MoveOrder): void
     }
 }
 
-function shuffle(cards: Card[], order: MoveOrder, table: Table): Made
+function shuffle(cards: Card[], order: MoveOrder, table: Table): Step
 {
     const all = order.from.includes("all");
-    const gathered = cards.filter((card) => card.place === "deck" || order.from.includes(card.place) || (all && card.place !== "away"));
+    const gathers = (place: string): boolean => place === "deck" || order.from.includes(place) || (all && place !== "away");
+    const gathered = cards.filter((card) => gathers(card.place));
     const deck = inRandomOrder(gathered, table).map(({ card }): Card => ({ card, place: "deck", ...(table.reversible && table.random(2) === 1 ? { reversed: true } : {}) }));
-    return { cards: [...deck, ...without(cards, gathered)], moved: [{ do: "shuffle", cards: deck }] };
+    return { cards: [...deck, ...without(cards, gathered)], moved: [{ do: "shuffle", cards: deck }], changes: [], gathers };
 }
 
 /** One card at a time to each, from the top, as a hand deals them. */
-function deal(cards: Card[], order: MoveOrder, table: Table): Made
+function deal(cards: Card[], order: MoveOrder, table: Table): Step
 {
     if (order.to.length === 0) {
         throw new Error("deal gives cards from the top of the deck: name in to who gets them.");
@@ -215,10 +222,10 @@ function deal(cards: Card[], order: MoveOrder, table: Table): Made
     const drawn = firstOf(cardsIn(cards, "deck"), "deck", turns.length);
     const dealt = drawn.map((card, index) => laid(card, turns[index], order, table));
     const moved = [...new Set(order.to)].map((to): Moved => ({ do: "deal", from: "deck", to, cards: cardsIn(dealt, to) }));
-    return { cards: [...without(cards, drawn), ...dealt], moved };
+    return { cards: [...without(cards, drawn), ...dealt], moved, changes: drawn.map((before, index) => ({ before, after: dealt[index] })) };
 }
 
-function move(cards: Card[], order: MoveOrder, table: Table): Made
+function move(cards: Card[], order: MoveOrder, table: Table): Step
 {
     const from = fromOf(order);
     const to = onePlace(order.to, "to");
@@ -231,15 +238,20 @@ function move(cards: Card[], order: MoveOrder, table: Table): Made
     const rest = left.map((card) => (lost !== undefined && card.place === from ? unseenBy(card, lost) : card));
     // On top of the deck and of the discards; after the others in a hand and on the table.
     const after = to === "deck" || to === "discard" ? [...put, ...rest] : [...rest, ...put];
-    return { cards: after, moved: [{ do: "move", from, to, cards: put, ...(isDeck(from) && order.cards.length > 0 ? { chosen: true } : {}) }] };
+    return {
+        cards: after,
+        moved: [{ do: "move", from, to, cards: put, ...(isFromDeck(from) && order.cards.length > 0 ? { chosen: true } : {}) }],
+        changes: taken.map((before, index) => ({ before, after: put[index] })),
+        ...(lost === "player" && { forgotten: from }),
+    };
 }
 
-function turn(cards: Card[], order: MoveOrder, table: Table): Made
+function turn(cards: Card[], order: MoveOrder, table: Table): Step
 {
     return changed(cards, order, table, ({ up: _, ...card }) => (order.up === false ? card : { ...seenBy(card, "master", "player"), up: true }));
 }
 
-function look(cards: Card[], order: MoveOrder, table: Table): Made
+function look(cards: Card[], order: MoveOrder, table: Table): Step
 {
     const to = order.to.length === 0 ? undefined : onePlace(order.to, "to");
     const made = changed(cards, order, table, (card) => seenBy(card, to === undefined ? "master" : table.viewerOf(to)));
@@ -247,11 +259,11 @@ function look(cards: Card[], order: MoveOrder, table: Table): Made
 }
 
 /** The cards chosen, changed where they are. */
-function changed(cards: Card[], order: MoveOrder, table: Table, change: (card: Card) => Card): Made
+function changed(cards: Card[], order: MoveOrder, table: Table, change: (card: Card) => Card): Step
 {
     const from = fromOf(order);
     const after = new Map(chosenCards(cards, from, order, table).map((card) => [card, change(card)]));
-    return { cards: cards.map((card) => after.get(card) ?? card), moved: [{ do: order.do, from, cards: [...after.values()] }] };
+    return { cards: cards.map((card) => after.get(card) ?? card), moved: [{ do: order.do, from, cards: [...after.values()] }], changes: [...after].map(([before, now]) => ({ before, after: now })) };
 }
 
 /**
@@ -274,7 +286,7 @@ function chosenCards(cards: Card[], from: string, order: MoveOrder, table: Table
         return there.slice(0, order.count);
     }
 
-    const count = order.count ?? (isDeck(from) ? 1 : Math.max(there.length, 1));
+    const count = order.count ?? (isFromDeck(from) ? 1 : Math.max(there.length, 1));
     return firstOf(isHand(from) ? inRandomOrder(there, table) : there, from, count);
 }
 
@@ -310,11 +322,11 @@ function namedCards(there: Card[], from: string, name: string, table: Table): Ca
 /** Whether a card is taken from a place by its name without having been seen there. */
 function isNamedUnseen(from: string): boolean
 {
-    return isHand(from) || isDeck(from);
+    return isHand(from) || isFromDeck(from);
 }
 
 /** Whether a place is the deck, by its top or its bottom. */
-export function isDeck(from: string): boolean
+export function isFromDeck(from: string): boolean
 {
     return from === "deck" || from === "bottom";
 }

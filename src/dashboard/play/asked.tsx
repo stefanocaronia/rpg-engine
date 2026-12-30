@@ -14,10 +14,8 @@ import { t } from "../text.ts";
 import { asksRoll, shownAnswers } from "./answering.ts";
 import { AnswerButtons, HandNote, HandSwitch, PointsLine, useAnswering, useByHand } from "./answers.tsx";
 import { useFolding } from "./asked-fold.ts";
+import { OwnWords } from "./own-words.tsx";
 import { turnWords } from "./turns.tsx";
-
-// How many characters the player's own words may have, as the server takes them.
-const mostWords = 500;
 
 /**
  * The master's question. `yourTurn` when it is asked on the turn of whom it asks; `who`, with more than one player character, the one it asks, whose portrait
@@ -39,25 +37,15 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
     const answering = useAnswering(asked, answered, onAnswered);
     const [byHand, setByHand] = useByHand();
     const [picking, setPicking] = useState(false);
-    const [words, setWords] = useState("");
     const roll = asksRoll(asked);
     // Answered here, or from the sheet or the tray, the banner folds away.
     const gone = answering.gone;
     const { banner, folded, motion, roomy, fold } = useFolding(asked.id, gone, picking);
 
-    // A question asked again takes the place of the one before: its field starts empty, its buttons unclicked.
+    // A question asked again takes the place of the one before.
     useEffect(() => {
-        setWords("");
         setPicking(false);
     }, [asked.id]);
-
-    const own = (event: Event): void => {
-        event.preventDefault();
-
-        if (words.trim() !== "") {
-            void answering.reply(words.trim());
-        }
-    };
 
     const classes = ["asked", roll ? "asked-roll" : "", gone ? "leaving" : "", folded ? "folded" : "", motion].filter((name) => name !== "").join(" ");
     const toggle = (
@@ -127,22 +115,7 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
                 {/* The player's words, where no chat takes them, and in the banner's corner the switch to roll by hand. */}
                 {(ownWords || roll) && (
                     <div class="asked-foot">
-                        {ownWords && (
-                            <form class="asked-own" onSubmit={own}>
-                                <input
-                                    type="text"
-                                    value={words}
-                                    maxLength={mostWords}
-                                    placeholder={writing() ? t("Or write your answer…") : t("Or write what you do…")}
-                                    aria-label={writing() ? t("Or write your answer") : t("Or write what you do")}
-                                    disabled={gone}
-                                    onInput={(event) => setWords(event.currentTarget.value)}
-                                />
-                                <button type="submit" class="icon-button" aria-label={t("Send")} data-tip={t("Send")} disabled={gone || words.trim() === ""}>
-                                    <Icon name="send" />
-                                </button>
-                            </form>
-                        )}
+                        {ownWords && <OwnWords id={asked.id} answering={answering} />}
                         {roll && <HandSwitch byHand={byHand} onChange={setByHand} />}
                     </div>
                 )}

@@ -57,6 +57,8 @@ export interface Shown
     pending?: Steady;
     /** The choices the master prepared for the party, and whether the player rolls their own dice (D-556). */
     choices?: ChoicesNow;
+    /** There are decks of cards for the player to see (D-670). */
+    decks?: boolean;
     /** The pages of the game system the campaign changed (D-564). */
     layers?: ShownLayer[] | undefined;
     /** The packages that stop the game until they are fixed (D-613): while there are any, the page shows them in place of the game. */
@@ -137,6 +139,7 @@ export function shownOf({ view, member, page, asked, pack, choices }: Reading, b
         problems: played?.problems,
         importing: told?.importing,
         textsTranslating: played?.textsTranslating,
+        decks: played?.decks === true,
         layers: played?.layers,
         stops: told?.stops,
         choices: choices ?? before.choices,

@@ -85,6 +85,12 @@ const iconPaths = {
     scene: "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z M12 7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5Z",
     journal: "M6.5 3.5H18v17H6.5A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5Z M9.5 3.5v7.5l2-1.5 2 1.5V3.5 M5 17h13",
     world: "M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5-5.5 2.5Z M9 4v13.5 M15 6.5V20",
+    // The decks of cards (D-670): one card before another, a pip on it.
+    decks: "M11.2 4.2 19 5.6a1.3 1.3 0 0 1 1 1.5l-2.2 12a1.3 1.3 0 0 1-1.5 1L8.5 18.7a1.3 1.3 0 0 1-1-1.5l2.2-12a1.3 1.3 0 0 1 1.5-1Z M7.7 6.5 4.9 7.3a1.3 1.3 0 0 0-.9 1.6l2.5 9 M14.3 9.3l1.7 3.2-2.8 2.2-1.7-3.2Z",
+    // What is done with a deck: a card drawn out of it, its halves one into the other, its cards back in it.
+    draw: "M5 9.5h9a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19v-8A1.5 1.5 0 0 1 5 9.5Z M12 6.5V3.5h8.5V14h-2 M16.2 6.5v4",
+    shuffle: "M3.5 7h3.5c5 0 5 10 10 10h3.5 M3.5 17h3.5c1.7 0 2.8-1.2 3.7-2.7 M13.3 9.7C14.2 8.2 15.3 7 17 7h3.5 M18 4.5 20.5 7 18 9.5 M18 14.5l2.5 2.5-2.5 2.5",
+    gather: "M4 14.5v4A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-4 M12 4v11 M8 11l4 4 4-4",
     help: "M12 7c-1.8-1.5-4.8-2.2-8.5-2v13c3.7-.2 6.7.5 8.5 2c1.8-1.5 4.8-2.2 8.5-2V5c-3.7-.2-6.7.5-8.5 2Z M12 7v13",
     // The Journal's Story: the open book of help with a ribbon on its right page, so it is not taken for the Guide.
     story: "M12 7c-1.8-1.5-4.8-2.2-8.5-2v13c3.7-.2 6.7.5 8.5 2c1.8-1.5 4.8-2.2 8.5-2V5c-3.7-.2-6.7.5-8.5 2Z M12 7v13 M15 5.8v6l1.5-1.3 1.5 1.3V5.3",

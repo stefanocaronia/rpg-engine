@@ -13,6 +13,7 @@ import type {
     ResetPoint,
     SharedPrefs,
     ShownAvatars,
+    ShownDeck,
     ShownPlace,
     ShownTheme,
     View,
@@ -61,6 +62,13 @@ export async function readLook(level: string): Promise<ShownPlace | undefined>
 {
     const body = await readJson<View>(`/api/view?${new URLSearchParams({ look: level })}`);
     return body.kind === "look" ? body.place : undefined;
+}
+
+/** The decks of cards as the player sees them (VIEW-16); none before there is a player character, or from a server older than the page. */
+export async function readDecks(): Promise<ShownDeck[]>
+{
+    const body = await readJson<View>("/api/view?decks=true");
+    return body.kind === "decks" ? body.decks : [];
 }
 
 /** The adventure's document of a campaign for writing (D-630), by chapters; none from a campaign to play, or a server older than the page. */
@@ -497,7 +505,7 @@ export async function sendSeen(page: string, seen: boolean): Promise<void>
  * The player's answer to what the master asks, a button by its place, their own words (ASK-10), a square of the map (ASK-11) or a die of a rest to spend
  * (ASK-14): true when it counted, false when the master no longer asks it. It goes after the points given to the roll, however fast the click.
  */
-export async function answer(asked: string, reply: number | string | { square: string; } | { spend: string; }): Promise<boolean>
+export async function answer(asked: string, reply: number | string | { square: string; } | { cards: number[]; } | { spend: string; }): Promise<boolean>
 {
     await giving;
     const body = typeof reply === "number" ? { asked, choice: reply } : typeof reply === "string" ? { asked, text: reply } : { asked, ...reply };

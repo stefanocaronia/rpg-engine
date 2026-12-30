@@ -187,7 +187,7 @@ Read-only: no. Positional parameters: `page`, `file`.
 - `file` (`string`, optional): the picture's file, PNG, JPEG, WebP or SVG up to 5 MB: its full path or one from the folder the command runs in; leave it and url out to remove the page's own picture
 - `url` (`string`, optional): instead of file, the picture's https address, as an image tool gives it: the engine downloads it, the same formats up to 5 MB
 - `svg` (`string`, optional): instead of file, the picture's SVG code, from <svg to </svg>, as you drew it from the brief image gave you: the engine cleans it and keeps it
-- `describe` (`string`, optional): instead of file, in a few lines, never a victim or wounds: for a place, what the party sees arriving; for a quest, what the character knows of it; for one of the party, their look, their people as this world has them and the rest as the player described it; for a character or a creature met, what the character sees of them, a disguise as the disguise; for an item, what it looks like; never what the character does not know. The picture is made where it can be, and comes by itself
+- `describe` (`string`, optional): instead of file, in a few lines, never a victim or wounds: for a place, what the party sees arriving; for a quest, what the character knows of it; for one of the party, their look, their people as this world has them and the rest as the player described it; for a character or a creature met, what the character sees of them, a disguise as the disguise; for an item, what it looks like; for a deck of cards, the back of its cards; never what the character does not know. The picture is made where it can be, and comes by itself
 
 ### import
 
@@ -237,6 +237,7 @@ Read-only: yes. Positional parameters: `page`.
 - `setup` (`boolean`, optional): for the dashboard: the campaign's mode and name, what the next mode needs, and the setup's questions
 - `journal` (`boolean`, optional): for the dashboard: the quests the character knows, with goals, counters, clock and deadline, and the story by scenes
 - `world` (`boolean`, optional): for the dashboard: the pages the character knows, each with the opening of its text, the documents it has or read, and the calendar with the deadlines it knows
+- `decks` (`boolean`, optional): for the dashboard: the decks of cards the player sees, with their table, hands, discards and back; cards plays them
 - `adventure` (`boolean`, optional): while an adventure is written: its chapters in order, their pages and what each still lacks
 - `print` (`boolean`, optional): for the dashboard, while an adventure is written: all it prints
 - `as` (`string`, optional): for a character agent: the character whose view this is, other than the player's; alone or with page

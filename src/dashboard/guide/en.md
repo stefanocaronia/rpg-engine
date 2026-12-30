@@ -178,6 +178,7 @@ The window where you see your game. It shows only what your character knows.
 - **Scene**: where you are, who is there and the map; in a fight, the turns.
 - **Journal**: quests, the story as a book, past sessions (your chats with the master as you saw them in play), your companions' diaries and your notes.
 - **World**: the world map, what your character knows, the documents found and the calendar.
+- **Decks**: once a deck of cards turns up in the game. Games and readings are played here: when the master asks, you touch the cards. With no game under way, shuffle and draw for fun. Over the deck you can have its back drawn again, or give your own.
 - **Saves**: going back and starting over.
 - **Settings**: how you play, and how the page looks.
 - **Packages**: the game system, extensions, your manuals, and updates: when a new RPG Engine is out, it says so here.

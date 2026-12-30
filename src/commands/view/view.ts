@@ -32,6 +32,7 @@ import { calendarDayOf, readPresent } from "../shared/time/time.ts";
 import { fuelLeft } from "../shared/time/upkeep.ts";
 import { adventureText } from "./adventure.ts";
 import { authorSetup, authorView } from "./author.ts";
+import { deckText, seenDecks, shownDecks } from "./decks.ts";
 import { questText, type ShownDiarist, shownJournal, thoughtStory } from "./journal.ts";
 import { pageKnown, strangersKnown } from "./known/index.ts";
 import { shownLayers } from "./layers.ts";
@@ -76,6 +77,7 @@ export const view = defineCommand({
         setup: z.boolean().optional().describe("for the dashboard: the campaign's mode and name, what the next mode needs, and the setup's questions"),
         journal: z.boolean().optional().describe("for the dashboard: the quests the character knows, with goals, counters, clock and deadline, and the story by scenes"),
         world: z.boolean().optional().describe("for the dashboard: the pages the character knows, each with the opening of its text, the documents it has or read, and the calendar with the deadlines it knows"),
+        decks: z.boolean().optional().describe("for the dashboard: the decks of cards the player sees, with their table, hands, discards and back; cards plays them"),
         adventure: z.boolean().optional().describe("while an adventure is written: its chapters in order, their pages and what each still lacks"),
         print: z.boolean().optional().describe("for the dashboard, while an adventure is written: all it prints"),
         as: z.string().optional().describe("for a character agent: the character whose view this is, other than the player's; alone or with page"),
@@ -176,6 +178,15 @@ export const view = defineCommand({
             return journalView(root, context, world, knowledge, players);
         }
 
+        // The decks of cards (VIEW-16).
+        if (input.decks === true) {
+            if ([input.as, input.page, input.diary, input.rolls, input.map].some((given) => given !== undefined)) {
+                throw new Error("Give decks alone: they are the decks of cards as the player sees them, apart from the page, the diary, the rolls, the map and another character's view.");
+            }
+
+            return { kind: "decks", decks: shownDecks(playerSight(root, context, world, knowledge, players, systemWordsHere(root, context))) };
+        }
+
         if ((input.map === true || input.streets !== undefined) && [input.page, input.diary, input.rolls].some((given) => given !== undefined)) {
             throw new Error("Give map alone: it is the world map, apart from the page, the diary and the rolls.");
         }
@@ -249,6 +260,8 @@ export const view = defineCommand({
                 return [result.title, result.lines.join("\n"), result.text, result.knownBy === undefined ? "" : `Known to ${result.knownBy.join(" and ")} alone.`].filter((block) => block !== "").join("\n\n");
             case "memory":
                 return memoryText(result);
+            case "decks":
+                return result.decks.length === 0 ? "No deck of cards yet." : result.decks.map(deckText).join("\n");
             case "map":
                 return mapText(result);
             case "streets":
@@ -519,6 +532,7 @@ function overview(sight: PlaceSight, shown: { system?: GameSystem; words?: Syste
         ...(importing === undefined ? {} : { importing }),
         ...(textsTranslating === undefined ? {} : { textsTranslating }),
         ...(layers.length === 0 ? {} : { layers }),
+        ...(seenDecks(sight, log).length === 0 ? {} : { decks: true as const }),
     };
 }
 

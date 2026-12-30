@@ -1,10 +1,11 @@
 // A deck of the campaign in play, for the commands that move its cards: read from its page and cards.yaml, its moves made, written and logged, and told to the
 // master (CRD-3–CRD-7).
-import { type Card, type DeckKind, isHand, makeMoves, type Moved, type MoveOrder, places, readDecks, settled, type Table, writeDecks } from "../../cards/index.ts";
+import { type Card, type Deck, type DeckKind, isHand, type Moved, type MoveOrder, places, placeShown, playMoves, readDecks, settled, type Table, writeDecks } from "../../cards/index.ts";
 import type { Context } from "../../core/context.ts";
 import { sameName } from "../../core/text.ts";
 import { type Page, pageNamed, parsePageReference, type World } from "../../pages/index.ts";
 import { cardNamed, cardsHeld, cardTable, deckKindOf, logMoves } from "../shared/campaign/decks.ts";
+import { deckPictureNote } from "../shared/campaign/images.ts";
 import { campaignWorld } from "../shared/campaign/world.ts";
 import { textsOf } from "../shared/inputs.ts";
 import { copyName, readOpenScene } from "../shared/scene/scene.ts";
@@ -31,6 +32,8 @@ export interface DeckInPlay
     /** None before it is first used, when it is shuffled (CRD-4). */
     used: boolean;
     cards: Card[];
+    /** Where the player believes them, once something was done to the deck in secret (CRD-8). */
+    told?: Card[];
     /** The names of the cards that left it as items, and of those that came back (CRD-6). */
     gone: string[];
     back: string[];
@@ -43,32 +46,42 @@ export interface DeckPlayed
     deck: string;
     moves: string[];
     now: string[];
+    /** Whether cards lie on the table, in a hand or in the discards. */
+    isOut: boolean;
+    /** A word on the picture of their back, as the deck is first used. */
+    picture?: string | undefined;
 }
 
 /** Reads a deck by the name of its page; it throws when it is no deck of the campaign. */
 export function openDeck(root: string, context: Context, name: string): DeckInPlay
 {
     const world = campaignWorld(root, context);
-    const page = deckPage(world, name);
+    return deckInPlay(root, context, world, deckPage(world, name));
+}
+
+/** Reads a deck of the campaign by its page. */
+export function deckInPlay(root: string, context: Context, world: World, page: Page): DeckInPlay
+{
     const kind = deckKindOf(root, context, world, page);
     const { names, items } = cardsHeld(world, page, kind);
     const kept = readDecks(root)[linkOf(page)];
     // Cards all of another kind are those of a deck that is no more, whose page changed kind or was written again: this one was never used.
-    const used = kept?.some((card) => names.includes(card.card)) === true;
+    const used = kept?.cards.some((card) => names.includes(card.card)) === true;
     const table = cardTable(world, context, kind.reversible, (card) => cardNamed(kind, card)?.name ?? card);
-    return { page, kind, world, used, table, ...settled(used ? kept : [], names, items) };
+    const told = used && kept.told !== undefined ? { told: settled(kept.told, names, items).cards } : {};
+    return { page, kind, world, used, table, ...settled(used ? kept.cards : [], names, items), ...told };
 }
 
-/** Makes the moves of a deck, all or none, then writes and logs them; the first time, it is shuffled before them. */
+/** Makes the moves of a deck, all or none, then writes and logs them, in `secret` kept from the player; the first time, it is shuffled before them. */
 export function playDeck(root: string, context: Context, deck: DeckInPlay, orders: MoveOrder[], secret?: boolean): DeckPlayed
 {
     const { page, kind, used, gone, back, table } = deck;
-    const first = makeMoves(deck.cards, !used && orders[0]?.do !== "shuffle" ? [{ do: "shuffle", cards: [], from: [], to: [] }] : [], table);
-    const asked = made(first.cards, orders, table);
+    const first = playMoves(deck, !used && orders[0]?.do !== "shuffle" ? [{ do: "shuffle", cards: [], from: [], to: [] }] : [], table, secret);
+    const asked = made(first.deck, orders, table, secret);
     const moved = [...first.moved, ...asked.moved];
 
     if (moved.length + gone.length + back.length > 0) {
-        writeDecks(root, { ...readDecks(root), [linkOf(page)]: asked.cards });
+        writeDecks(root, { ...readDecks(root), [linkOf(page)]: asked.deck });
     }
 
     if (moved.length > 0) {
@@ -76,13 +89,17 @@ export function playDeck(root: string, context: Context, deck: DeckInPlay, order
     }
 
     const settling = used ? [...settledText("Out of the deck", gone, kind), ...settledText("Back at the bottom of the deck", back, kind)] : [];
-    return { deck: `${page.name} (${kind.title})`, moves: [...settling, ...moved.map((move) => moveText(move, kind))], now: stateLines(asked.cards, kind) };
+    const isOut = asked.deck.cards.some((card) => card.place !== "deck" && card.place !== "away");
+    return { deck: `${page.name} (${kind.title})`, moves: [...settling, ...moved.map((move) => moveText(move, kind))], now: stateLines(asked.deck.cards, kind), isOut, ...(used ? {} : { picture: deckPictureNote(root, page) }) };
 }
 
+// The player's page draws this, not the story: a master who only tells that the cards are gathered up leaves them on the table.
+const stays = "The player sees the cards lie there until you move them: when you tell of one taken, put back or gathered up, move it with cards first.";
+
 /** What the moves did, then where every card is, as the master reads them. */
-export function playedText({ deck, moves, now }: DeckPlayed): string
+export function playedText({ deck, moves, now, isOut, picture }: DeckPlayed): string
 {
-    return [...moves, ...(moves.length === 0 ? [] : [""]), `${deck} now:`, ...now.map((line) => `- ${line}`)].join("\n");
+    return [...moves, ...(moves.length === 0 ? [] : [""]), `${deck} now:`, ...now.map((line) => `- ${line}`), ...(isOut ? [stays] : []), ...(picture === undefined ? [] : [picture])].join("\n");
 }
 
 /** The moves as the engine makes them, their places read among the hands of the campaign and of the open scene. */
@@ -90,6 +107,19 @@ export function readMoves(root: string, deck: DeckInPlay, moves: GivenMove[]): M
 {
     const placeOf = placeReader(root, deck.world, deck.cards.map((card) => card.place));
     return moves.map((move) => orderOf(move, placeOf));
+}
+
+/** Shows the player a place of a deck as it truly is, as they pick a card from it: what was done there in secret comes to light. */
+export function showPlace(root: string, deck: DeckInPlay, place: string): DeckInPlay
+{
+    if (deck.told === undefined) {
+        return deck;
+    }
+
+    const { told: _told, ...rest } = deck;
+    const shown = placeShown(deck, place);
+    writeDecks(root, { ...readDecks(root), [linkOf(deck.page)]: shown });
+    return { ...rest, ...shown };
 }
 
 function linkOf(page: Page): string
@@ -109,10 +139,10 @@ function deckPage(world: World, name: string): Page
 }
 
 /** Makes the moves, or says which cannot be made and that none was. */
-function made(before: Card[], orders: MoveOrder[], table: Table): { cards: Card[]; moved: Moved[]; }
+function made(before: Deck, orders: MoveOrder[], table: Table, secret: boolean | undefined): { deck: Deck; moved: Moved[]; }
 {
     try {
-        return makeMoves(before, orders, table);
+        return playMoves(before, orders, table, secret);
     } catch (error) {
         throw new Error(`${error instanceof Error ? error.message : String(error)} Nothing changed: no move of this call was made.`);
     }

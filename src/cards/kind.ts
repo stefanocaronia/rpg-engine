@@ -29,6 +29,7 @@ const deckSchema = z.strictObject({
     about: text.optional(),
     back: picture.optional(),
     reversible: z.boolean().default(false),
+    sealed: z.boolean().default(false),
     cards: z.array(faceSchema).min(1),
 });
 
@@ -37,7 +38,7 @@ const wordsSchema = z.strictObject({ title: text.optional(), about: text.optiona
 /** A card as its deck declares it: how many copies there are, what is seen on it, what it means, upside down too; title is its name in the campaign's language. */
 export type CardFace = z.infer<typeof faceSchema> & { title: string; };
 
-/** A kind of deck, such as a tarot, from its folder; reversible where its cards may come upside down. */
+/** A kind of deck, such as a tarot, from its folder; reversible where its cards may come upside down, sealed where the player knows none before it comes out. */
 export type DeckKind = Omit<z.infer<typeof deckSchema>, "cards"> & { id: string; folder: string; cards: CardFace[]; };
 
 /** The ids of the kinds of deck in the decks folders of these folders, each once. */

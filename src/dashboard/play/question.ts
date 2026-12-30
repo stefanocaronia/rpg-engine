@@ -1,5 +1,5 @@
 // The master's question that waits, and the one place the page answers it in (D-582): in the table's chat while it keeps it and is in sight; from another
-// section, the chat in its tab, a notice leads there; on the page as ever with no such chat, and for the dice of a rest, a package's card and a square of the map.
+// section, the chat in its tab, a notice leads there; on the page as ever with no such chat, and for the dice of a rest, a package's card, a square of the map and the cards of a deck.
 import { type QuestionPlace, questionPlace, waitingQuestion } from "../chat/chat.ts";
 import type { ChatAsking } from "../chat/question.tsx";
 import type { MasterChat } from "../chat/sending.ts";
@@ -26,7 +26,7 @@ export function questionNow({ shown, cast, live, answering, answerFrom, read }: 
     const held = master.held?.asks === true;
     const waiting = held ? undefined : shown.asked ?? shown.pack?.asked;
     const inChat = master.shown !== undefined && waitingQuestion(master.shown.messages) !== undefined;
-    const own = shown.pack !== undefined || shown.asked?.spend !== undefined || shown.asked?.square === true || inCard(shown.asked);
+    const own = shown.pack !== undefined || shown.asked?.spend !== undefined || shown.asked?.square === true || shown.asked?.pick !== undefined || inCard(shown.asked);
     const at = questionPlace({ own, kept: inChat }, chatAt);
     return {
         held,

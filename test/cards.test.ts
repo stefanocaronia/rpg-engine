@@ -3,7 +3,7 @@ import * as fc from "fast-check";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type Card, cardMoves, type DeckKind, findDeckKind, makeMoves, type MoveOrder, readDecks, settled } from "../src/cards/index.ts";
+import { believed, type Card, cardMoves, type Deck, type DeckKind, findDeckKind, makeMoves, type MoveOrder, placeShown, playMoves, readDecks, settled } from "../src/cards/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { moveText, stateLines } from "../src/commands/cards/text.ts";
 import { type Context, engineFolder } from "../src/core/context.ts";
@@ -46,7 +46,7 @@ function refusedPlay(...moves: Record<string, unknown>[]): Promise<string>
 
 function deck(): Card[]
 {
-    return readDecks(folder)["[[Mazzo]]"];
+    return readDecks(folder)["[[Mazzo]]"].cards;
 }
 
 function namesIn(place: string): string[]
@@ -238,7 +238,7 @@ describe("the moves (CRD-3, CRD-4)", () => {
         expect(makeMoves(cards, [order], { ...table, reversible: false }).cards.some((card) => card.reversed)).toBe(false);
     });
 
-    it("never loses, doubles or shows a card by any moves", () => {
+    it("never loses, doubles or shows a card by any moves", async () => {
         const place = fc.constantFrom("deck", "bottom", "table", "discard", "away", "all", "[[Kira]]", "[[Varro]]");
         const order: fc.Arbitrary<MoveOrder> = fc.record({
             do: fc.constantFrom(...cardMoves),
@@ -251,7 +251,7 @@ describe("the moves (CRD-3, CRD-4)", () => {
         }, { requiredKeys: ["do", "cards", "from", "to"] });
         const start = ["A", "A", "B", "C", "D"].map((card): Card => ({ card, place: "deck" }));
 
-        fc.assert(fc.property(fc.array(order, { maxLength: 12 }), fc.array(fc.nat(), { minLength: 200, maxLength: 200 }), (orders, dice) => {
+        await fc.assert(fc.property(fc.array(order, { maxLength: 12 }), fc.array(fc.nat(), { minLength: 200, maxLength: 200 }), (orders, dice) => {
             let thrown = 0;
             const table = {
                 random: (sides: number) => (dice[thrown++ % dice.length] % sides) + 1,
@@ -274,6 +274,96 @@ describe("the moves (CRD-3, CRD-4)", () => {
                 expect(cards.every((card) => (card.place === "table") === (card.slot !== undefined))).toBe(true);
             }
         }));
+    });
+});
+
+describe("a move kept from the player (CRD-8)", () => {
+    const table = { random: (sides: number) => sides, reversible: true, viewerOf: (hand: string) => (hand === "[[Kira]]" ? "player" as const : "master" as const), nameOf: (name: string) => name };
+    const start: Deck = { cards: ["A", "A", "B", "C", "D"].map((card): Card => ({ card, place: "deck" })) };
+    const order = (one: Partial<MoveOrder> & Pick<MoveOrder, "do">): MoveOrder => ({ cards: [], from: [], to: [], ...one });
+
+    const played = (deck: Deck, one: MoveOrder, secret = false): Deck => {
+        try {
+            return playMoves(deck, [one], table, secret).deck;
+        } catch {
+            return deck;
+        }
+    };
+
+    /** What the player can tell of a deck, as their page has it. */
+    const seen = (deck: Deck): unknown => {
+        const cards = believed(deck).filter((card) => card.place !== "away").map(({ card, place, slot, up, reversed, seen: by }) => (by?.includes("player") ? { card, place, slot, up, reversed } : { place, slot, up }));
+        return { deck: cards.filter((card) => card.place === "deck").length, known: cards.filter((card) => card.place === "deck" && "card" in card), others: cards.filter((card) => card.place !== "deck") };
+    };
+
+    const place = fc.constantFrom("deck", "bottom", "table", "discard", "away", "all", "[[Kira]]", "[[Varro]]");
+    const any: fc.Arbitrary<MoveOrder> = fc.record({
+        do: fc.constantFrom(...cardMoves),
+        cards: fc.array(fc.constantFrom("A", "B", "C", "1", "x"), { maxLength: 1 }),
+        count: fc.integer({ min: 1, max: 3 }),
+        from: fc.array(place, { maxLength: 1 }),
+        to: fc.array(place, { maxLength: 2 }),
+        slot: fc.constantFrom("x", "1"),
+        up: fc.boolean(),
+    }, { requiredKeys: ["do", "cards", "from", "to"] });
+
+    it("changes nothing the player can tell, faces, order and counts, whatever is done in secret", async () => {
+        await fc.assert(
+            fc.property(fc.array(fc.tuple(any, fc.boolean()), { maxLength: 14 }), (moves) => {
+                let deck = start;
+
+                for (const [one, secret] of moves) {
+                    const next = played(deck, one, secret);
+
+                    if (secret) {
+                        expect(seen(next)).toEqual(seen(deck));
+                    }
+
+                    deck = next;
+                    // No card is lost or doubled in what they believe either.
+                    expect(believed(deck).map((card) => card.card).sort()).toEqual(["A", "A", "B", "C", "D"]);
+                }
+
+                // Nothing done in secret, nothing kept beside the cards.
+                expect(moves.some(([, secret]) => secret) || deck.told === undefined).toBe(true);
+                // All gathered before them, none is left anywhere for them.
+                expect(seen(played(played(deck, order({ do: "move", from: ["away"], to: ["deck"] })), order({ do: "shuffle", from: ["all"] })))).toEqual({ deck: 5, known: [], others: [] });
+            }),
+            { numRuns: 2000 },
+        );
+    });
+
+    it("shows a card seen to go before them, and the place it leaves with one card less", async () => {
+        await fc.assert(
+            fc.property(fc.array(fc.tuple(any, fc.boolean()), { maxLength: 10 }), fc.constantFrom("table", "discard"), (moves, to) => {
+                const deck = moves.reduce((now, [one, secret]) => played(now, one, secret), start);
+                const from = "[[Varro]]";
+                const held = believed(deck).filter((card) => card.place === from).length;
+                const next = played(deck, order({ do: "move", from: [from], to: [to], count: 1, up: true }));
+
+                if (next !== deck) {
+                    const laid = to === "table" ? believed(next).at(-1) : believed(next)[0];
+                    expect(laid).toMatchObject({ place: to, up: true, seen: expect.arrayContaining(["player"]) });
+                    expect(laid?.card).toBe((to === "table" ? next.cards.at(-1) : next.cards[0])?.card);
+                    expect(believed(next).filter((card) => card.place === from)).toHaveLength(Math.max(0, held - 1));
+                }
+            }),
+            { numRuns: 2000 },
+        );
+    });
+
+    it("comes to light in a place the player looks at to pick from it, there alone", async () => {
+        await fc.assert(
+            fc.property(fc.array(fc.tuple(any, fc.boolean()), { maxLength: 10 }), fc.constantFrom("table", "discard", "[[Kira]]", "[[Varro]]"), (moves, where) => {
+                const deck = moves.reduce((now, [one, secret]) => played(now, one, secret), start);
+                const shown = placeShown(deck, where);
+                const there = (cards: Card[]): Card[] => cards.filter((card) => card.place === where);
+                expect(there(believed(shown))).toEqual(there(deck.cards));
+                expect(shown.cards).toEqual(deck.cards);
+                expect(believed(shown).map((card) => card.card).sort()).toEqual(["A", "A", "B", "C", "D"]);
+            }),
+            { numRuns: 2000 },
+        );
     });
 });
 
@@ -319,7 +409,7 @@ describe("who sees what (CRD-5)", () => {
 
 describe("the master's texts (CRD-5)", () => {
     const names = ["Ace", "Two", "Three", "Four", "Knave", "King"];
-    const kind: DeckKind = { id: "small", folder: "", title: "Small", reversible: false, cards: names.map((name) => ({ name, title: name, count: 1 })) };
+    const kind: DeckKind = { id: "small", folder: "", title: "Small", reversible: false, sealed: false, cards: names.map((name) => ({ name, title: name, count: 1 })) };
     const hand = fc.constantFrom("[[Kira]]", "[[Varro]]");
     const place = fc.oneof(hand, fc.constantFrom("deck", "bottom", "table", "discard", "away"));
     const one = (value: fc.Arbitrary<string>): fc.Arbitrary<string[]> => value.map((given) => [given]);
@@ -335,10 +425,10 @@ describe("the master's texts (CRD-5)", () => {
         { weight: 1, arbitrary: fc.record({ do: fc.constant("look" as const), cards: none, from: one(place), to: one(hand), count }) },
     );
 
-    it("stay the same when two cards the master has not seen change places", () => {
+    it("stay the same when two cards the master has not seen change places", async () => {
         let compared = 0;
 
-        fc.assert(fc.property(fc.array(order, { maxLength: 15 }), fc.array(fc.nat(), { minLength: 60, maxLength: 60 }), fc.nat(), (orders, dice, pick) => {
+        await fc.assert(fc.property(fc.array(order, { maxLength: 15 }), fc.array(fc.nat(), { minLength: 60, maxLength: 60 }), fc.nat(), (orders, dice, pick) => {
             const tableOf = (): Parameters<typeof makeMoves>[2] => {
                 let thrown = 0;
                 return { random: (sides) => (dice[thrown++ % dice.length] % sides) + 1, reversible: false, viewerOf: (hand) => (hand === "[[Kira]]" ? "player" : "master"), nameOf: (name) => name };
@@ -499,6 +589,26 @@ describe("a whole game (CRD-3–CRD-5)", () => {
     }, 30_000);
 });
 
+describe("what the master is reminded of", () => {
+    it("is that the player sees the cards where they lie, while some are out of the deck", async () => {
+        expect(await play({ do: "move", to: "table" })).toContain("The player sees the cards lie there until you move them");
+        expect(await play({ do: "shuffle", from: "all" })).not.toContain("The player sees");
+        expect(await play({ do: "move", to: "away" })).not.toContain("The player sees");
+    });
+
+    it("is the back of a deck first used without a picture of its own, only where the campaign wants pictures of what is new (CRD-9)", async () => {
+        await ok("write", "Altro", "--type", "item", "--set", "deck=small");
+        await ok("write", "Terzo", "--type", "item", "--set", "deck=small");
+        expect(await ok("cards", "Altro")).not.toContain("back of");
+        await ok("config", "pictures", "new elements");
+        expect(await play({ do: "shuffle" })).toContain("Mazzo's cards have the plain back of their kind: have one of their own made with image, page Mazzo");
+        expect(await play({ do: "shuffle" })).not.toContain("back of");
+        writeFileSync(join(folder, "dorso.svg"), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 5"><rect width="3" height="5"/></svg>');
+        await ok("image", "Terzo", "dorso.svg");
+        expect(await ok("cards", "Terzo", "--moves", '[{"do":"shuffle"}]')).not.toContain("back of");
+    });
+});
+
 describe("the log and the campaign (CRD-3, CRD-7)", () => {
     it("writes what the player sees in a public line", async () => {
         await play({ do: "deal", to: ["Kira", "Varro"] });
@@ -535,7 +645,7 @@ describe("the log and the campaign (CRD-3, CRD-7)", () => {
 
     it("says where cards.yaml does not read", async () => {
         writeFileSync(join(folder, "cards.yaml"), '"[[Mazzo]]":\n  - {card: Ace, place: tabel}\n');
-        expect(await refused("cards", "Mazzo")).toContain("cards.yaml cannot be read: [[Mazzo]].0.place: is none of deck, table, discard, away, nor a link to who holds the card");
+        expect(await refused("cards", "Mazzo")).toContain("cards.yaml cannot be read: [[Mazzo]].cards.0.place: is none of deck, table, discard, away, nor a link to who holds the card");
     });
 
     it("comes back with a save", async () => {

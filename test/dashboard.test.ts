@@ -940,6 +940,16 @@ describe("the dashboard's server (D-270, D-272)", () => {
         expect((await get("/images/%E0%A4%A")).status).toBe(404);
     });
 
+    it("serves the pictures of a kind of deck, only those its deck.yaml links (CRD-1)", async () => {
+        const back = await get("/images/deck/italian/images%2Fback.svg?v=1");
+        expect(back).toMatchObject({ status: 200, headers: { "content-type": "image/svg+xml", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox" } });
+        expect((await get("/images/deck/tarot/images%2Fthe-moon.svg")).status).toBe(200);
+
+        for (const wrong of ["italian/deck.yaml", "italian/images%2F..%2Fdeck.yaml", "italian/images%2Fthe-moon.svg", "..%2Fdecks/images%2Fback.svg", "nessuno/images%2Fback.svg", "italian/%E0%A4%A"]) {
+            expect((await get(`/images/deck/${wrong}`)).status, wrong).toBe(404);
+        }
+    });
+
     it("tries 4747 to 4756 first, then the other ranges, and at last any free port, as Windows may keep a range from boot to boot (D-338)", () => {
         expect(dashboardPorts.slice(0, 10)).toEqual(Array.from({ length: 10 }, (_, index) => 4747 + index));
         expect(dashboardPorts).toContain(5747);
@@ -2336,7 +2346,11 @@ describe("what the master asks, on the page (D-279; ASK-1, ASK-3, ASK-8, ASK-9)"
         await rolling;
         const asking = ask.run(ask.input.parse({ question: "Cosa giochi?", pick: { deck: "Mazzo", from: "Ettore", to: "table" } }), served);
         const asked = await waitAsked();
-        expect(asked).toMatchObject({ title: "Carte", labels: ["Cambio idea"], who: "Ettore", pick: { deck: "Carte italiane", from: "hand", least: 1, most: 1 } });
+        expect(asked).toMatchObject({ title: "Carte", labels: ["Cambio idea"], who: "Ettore", pick: { deck: "Carte italiane", from: "hand", hand: 0, toTable: true, least: 1, most: 1 } });
+        // The question names the deck by the mark the player's page has of it, with the back it draws.
+        const { decks } = await (await fetch(`${dashboard.url}/api/view?decks=true`)).json() as { decks: { id: string; back: string; }[]; };
+        expect(asked).toMatchObject({ pick: { id: decks[0].id, back: decks[0].back } });
+        expect((await fetch(`${dashboard.url}/images/${decks[0].back}`)).status).toBe(200);
         const { cards } = (asked as unknown as { pick: { cards: { title?: string; }[]; }; }).pick;
         expect(cards.map((card) => card.title)).toEqual([expect.stringMatching(/ di /), expect.stringMatching(/ di /), expect.stringMatching(/ di /)]);
 

@@ -73,6 +73,14 @@ export function metPictureNote(root: string, context: Context, entering: Page[])
     return make.length + write.length === 0 ? undefined : [...make, ...write].join(" ");
 }
 
+/** What the master hears as a deck of cards is first used without a picture of its own, its cards' back, where the campaign wants one for each new thing; undefined otherwise. */
+export function deckPictureNote(root: string, deck: Page): string | undefined
+{
+    return readSettings(root).pictures === "new elements" && ownImage(deck) === undefined
+        ? `${deck.name}'s cards have the plain back of their kind: have one of their own made with image, page ${deck.name}, describe the back as this world and whoever has them would want it.`
+        : undefined;
+}
+
 /** The folders whose images folder holds the pictures pages link: the campaign's first, then its game system's (D-267), its version's before its own (VER-3). */
 export function imageFolders(root: string, context: Context): string[]
 {

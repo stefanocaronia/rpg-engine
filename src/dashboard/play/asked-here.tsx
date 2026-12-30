@@ -7,6 +7,7 @@ import { inCard } from "../packages/card.ts";
 import { AskedDice } from "./asked-dice.tsx";
 import { AskedBanner } from "./asked.tsx";
 import type { Question } from "./question.ts";
+import { CardsWay } from "./ways.tsx";
 
 /** The question over the page, or nothing: none waits here, or a package's question waits for its card, which comes a moment after it (D-507). */
 export function AskedHere({ game, question }: { game: Game; question: Question; })
@@ -54,6 +55,11 @@ export function AskedHere({ game, question }: { game: Game; question: Question; 
                 }}
             />
         );
+    }
+
+    // The cards of a deck are touched on its page (ASK-19): from another section, the way there.
+    if (asked.pick !== undefined) {
+        return game.address.section === "decks" ? null : <CardsWay asked={asked} pick={asked.pick} />;
     }
 
     return question.at === "page"

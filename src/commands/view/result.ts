@@ -12,6 +12,7 @@ import type { ShownImport } from "../shared/imports/progress.ts";
 import type { SeenEffect } from "../shared/scene/effects.ts";
 import type { HeadlinePart, SheetGroupData, SheetValue } from "../shared/sheet/shown/index.ts";
 import type { AdventureDocument } from "./adventure.ts";
+import type { ShownDeck } from "./decks.ts";
 import type { ShownChapter, ShownDiarist, ShownQuest, ShownThought } from "./journal.ts";
 import type { PersonKnown, PlaceKnown, Stranger, ThingKnown } from "./known/index.ts";
 import type { ShownLayer } from "./layers.ts";
@@ -69,6 +70,8 @@ export type ViewResult =
         textsTranslating?: string;
         /** The pages of the game system the campaign changed with a layer, one the player may not read by its name alone, which the dashboard lists and the player takes off (SYS-11); left out when there are none. */
         layers?: ShownLayer[];
+        /** There are decks of cards for the player to see, which the decks' view gives (VIEW-16). */
+        decks?: true;
         /** The view of a campaign for writing, its author's (AUT-6): no party, place, scene, diary nor rolls, as nothing is played there. */
         writing?: true;
     }
@@ -136,6 +139,8 @@ export type ViewResult =
         /** For a living companion, or a player character played while its player is away, the player's standing orders to the companions (D-563). */
         orders?: string[];
     }
+    /** The decks of cards as the player sees them (VIEW-16). */
+    | { kind: "decks"; decks: ShownDeck[]; }
     /** The world map as the player character knows it (VIEW-7). */
     | ({ kind: "map"; } & ShownMap)
     | ({ kind: "streets"; } & StreetsShown)

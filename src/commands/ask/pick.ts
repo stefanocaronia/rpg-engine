@@ -1,14 +1,14 @@
 import { z } from "zod";
-import { type Card, cardsToPick, fromOf, isDeck, isHand, makeMoves, type MoveOrder, placeText } from "../../cards/index.ts";
+import { type Card, cardsToPick, fromOf, isFromDeck, isHand, makeMoves, type MoveOrder, placeText } from "../../cards/index.ts";
 import type { CardsAsked, Context } from "../../core/context.ts";
 import { livingPlayers } from "../../pages/index.ts";
-import { type DeckInPlay, openDeck, playDeck, playedText, readMoves } from "../cards/play.ts";
+import { type DeckInPlay, openDeck, playDeck, playedText, readMoves, showPlace } from "../cards/play.ts";
 import { isSaid, logAnswer, said } from "../shared/asking/buttons.ts";
 import { playerCharacter } from "../shared/asking/characters.ts";
 import type { AskResult } from "../shared/asking/types.ts";
 import type { buttonWords } from "../shared/asking/words.ts";
-import { cardNamed } from "../shared/campaign/decks.ts";
-import { knowsPage, playerKnowledge } from "../shared/characters/knowledge.ts";
+import { deckBack, handsSeen, seenCard, shownDeckName } from "../shared/campaign/shown-cards.ts";
+import { playerKnowledge } from "../shared/characters/knowledge.ts";
 import { countOf, textList } from "../shared/inputs.ts";
 
 /** A move of cards whose cards the player picks. */
@@ -32,9 +32,17 @@ type CardsPick = z.infer<typeof pickInput>;
  */
 export async function cardsPicked(root: string, context: Context, question: string, pick: CardsPick, given: string | undefined, words: typeof buttonWords.en): Promise<AskResult>
 {
-    const { deck, who, order, there, most } = shuffledOffer(root, context, pick, given);
+    const { who, order, there, most, picture, ...offer } = shuffledOffer(root, context, pick, given);
     const from = fromOf(order);
-    const shown: CardsAsked = { ...shownPlace(root, deck, from, who), least: pick.most === undefined ? most : 0, most, cards: there.map((card) => faceFor(card, deck)) };
+    // Who picks from a place looks at it: what was done there in secret comes to light, and the page draws what is asked.
+    const deck = context.page?.chooseCards === undefined || isFromDeck(from) ? offer.deck : showPlace(root, offer.deck, from);
+    const shown: CardsAsked = {
+        ...shownPlace(root, context, deck, from, who),
+        ...(order.to.includes("table") && { toTable: true as const }),
+        least: pick.most === undefined ? most : 0,
+        most,
+        cards: there.map((card) => pickable(card, deck)),
+    };
     const asked = `${question} (${shown.least < most ? "up to " : ""}${most} ${most === 1 ? "card" : "cards"} from ${placeText(from)}; then make the move with cards)`;
     const chosen = context.page?.chooseCards === undefined ? "absent" : await context.page.chooseCards(question, words.cards, words.change, who, shown, context.signal);
 
@@ -66,8 +74,9 @@ export async function cardsPicked(root: string, context: Context, question: stri
     }
 
     // From the deck the player only says how many: its first cards come out.
-    const picked = chosen.cards.map((at, index) => now.there[isDeck(from) ? index : at]);
-    return { kind: "picked", text: `The player made their choice.\n${playedText(playDeck(root, { ...context, actor: "player" }, now.deck, [{ ...now.order, picked }]))}` };
+    const picked = chosen.cards.map((at, index) => now.there[isFromDeck(from) ? index : at]);
+    const played = playDeck(root, { ...context, actor: "player" }, now.deck, [{ ...now.order, picked }]);
+    return { kind: "picked", text: `The player made their choice.\n${playedText({ ...played, picture })}` };
 }
 
 /** What the player picks from: the deck, who picks, the move their cards will make, those cards, and how many at most. */
@@ -78,6 +87,8 @@ interface Offer
     order: MoveOrder;
     there: Card[];
     most: number;
+    /** What the master hears of the deck's back, as the offer first uses it. */
+    picture?: string | undefined;
 }
 
 /** The offer of a deck, which a first use shuffles once the move is known to be one that can be made (CRD-4). */
@@ -89,8 +100,8 @@ function shuffledOffer(root: string, context: Context, pick: CardsPick, given: s
         return offer;
     }
 
-    playDeck(root, context, offer.deck, []);
-    return offered(root, openDeck(root, context, pick.deck), pick, given);
+    const { picture } = playDeck(root, context, offer.deck, []);
+    return { ...offered(root, openDeck(root, context, pick.deck), pick, given), picture };
 }
 
 /** The offer as it is now, when the cards the player picked from are still those: a place among others would be another card's. */
@@ -122,6 +133,10 @@ function offered(root: string, deck: DeckInPlay, pick: CardsPick, given: string 
         throw new Error(`among names slots of the table, not cards of ${placeText(from)}: leave it out, and the player picks among all there are.`);
     }
 
+    if (from === "away") {
+        throw new Error("The cards put away are out of play, none for the player to pick: move one back with cards first.");
+    }
+
     const there = cardsToPick(deck.cards, order, deck.table);
     const least = pick.count ?? 1;
 
@@ -131,7 +146,7 @@ function offered(root: string, deck: DeckInPlay, pick: CardsPick, given: string 
 
     makeMoves(deck.cards, [{ ...order, picked: [there[0]] }], deck.table);
     const most = Math.min(pick.most ?? least, there.length);
-    return { deck, who, order, there: isDeck(from) ? there.slice(0, most) : there, most };
+    return { deck, who, order, there: isFromDeck(from) ? there.slice(0, most) : there, most };
 }
 
 /** The living player's character whose hand the move names, when it names one alone. */
@@ -142,21 +157,18 @@ function handHolder({ world }: DeckInPlay, { from, to }: MoveOrder): string | un
 }
 
 /** The deck and the place as the player may know them: never the name of a deck or of someone the player has not learned (VIEW-4). */
-function shownPlace(root: string, { world, page, kind }: DeckInPlay, from: string, who: string): Pick<CardsAsked, "deck" | "from">
+function shownPlace(root: string, context: Context, { world, page, kind, cards }: DeckInPlay, from: string, who: string): Pick<CardsAsked, "id" | "deck" | "back" | "from" | "hand">
 {
     const knowledge = playerKnowledge(root, world, who);
-    return {
-        deck: knowledge !== undefined && knowsPage(knowledge, page) ? page.name : kind.title,
-        from: !isHand(from) ? from : from === `[[${who}]]` ? "hand" : "other hand",
-    };
+    const { id, name } = shownDeckName(knowledge, page, kind);
+    const back = deckBack(root, context, world, knowledge, page, kind);
+    const shown = { id, deck: name, ...(back !== undefined && { back }) };
+    return isHand(from) ? { ...shown, from: from === `[[${who}]]` ? "hand" : "other hand", hand: handsSeen(cards).indexOf(from) } : { ...shown, from };
 }
 
-/** A card as the player may know it: named only once they have seen it (CRD-5). */
-function faceFor({ card, slot, up, reversed, seen }: Card, { kind }: DeckInPlay): CardsAsked["cards"][number]
+/** A card the player may pick, on the table with its place among those of its slot, where they touch it. */
+function pickable(card: Card, { cards, kind }: DeckInPlay): CardsAsked["cards"][number]
 {
-    return {
-        ...(seen?.includes("player") && { title: cardNamed(kind, card)?.title ?? card, ...(reversed && { reversed }) }),
-        ...(slot !== undefined && { slot }),
-        ...(up && { up }),
-    };
+    const at = card.place === "table" ? cards.filter((other) => other.place === "table" && other.slot === card.slot).indexOf(card) : -1;
+    return { ...seenCard(card, kind), ...(at !== -1 && { at }) };
 }

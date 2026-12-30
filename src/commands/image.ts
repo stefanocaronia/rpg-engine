@@ -10,6 +10,7 @@ import { chosenAgain, cleanSvg, svgIn } from "../helpers/index.ts";
 import { imageFileName, imageLink, imageOfBytes, imagesFolderName, largestImage, type ReadImage, readImage } from "../images/index.ts";
 import { baseChain, findPage, isPartyMember, ownField, type Page, pageNamed, parsePageReference, type World, writePage } from "../pages/index.ts";
 import { pagePhrase } from "./shared/books/words.ts";
+import { isDeck } from "./shared/campaign/decks.ts";
 import { imageFile, ownImage } from "./shared/campaign/images.ts";
 import { campaignSystem, campaignWorld } from "./shared/campaign/world.ts";
 import { authorKnowledge, knowsPage, playerKnowledge } from "./shared/characters/knowledge.ts";
@@ -66,7 +67,7 @@ export const image = defineCommand({
         describe: z.string().optional().describe(
             "instead of file, in a few lines, never a victim or wounds: for a place, what the party sees arriving; for a quest, what the character knows of it; "
                 + "for one of the party, their look, their people as this world has them and the rest as the player described it; for a character or a creature met, what the character sees of them, "
-                + "a disguise as the disguise; for an item, what it looks like; never what the character does not know. The picture is made where it can be, and comes by itself",
+                + "a disguise as the disguise; for an item, what it looks like; for a deck of cards, the back of its cards; never what the character does not know. The picture is made where it can be, and comes by itself",
         ),
     }),
 
@@ -289,8 +290,10 @@ function madePicture(root: string, context: Context, world: World, page: Page, s
     }
 
     const unseen = [...readListSetting(root, "lines"), ...readListSetting(root, "veils")];
+    // The picture of a deck of cards is their back.
+    const subjectKind = isDeck(world, page) ? "deck" : kind;
     const { name, who } = kind === "place" || kind === "quest" || kind === "item" ? { name: page.name } : isPartyMember(page) ? { name: page.name, who: portraitWho(root, context, world, page) } : metWho(root, world, page);
-    const subject: PictureSubject = { kind, name, ...(who === undefined ? {} : { who }), seen, unseen };
+    const subject: PictureSubject = { kind: subjectKind, name, ...(who === undefined ? {} : { who }), seen, unseen };
     const paint = ready.ready ? pictures.brief?.(subject) : undefined;
 
     // The chat paints it itself, with its own tool or one it names.

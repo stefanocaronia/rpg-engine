@@ -43,6 +43,10 @@ export function paintedBrief(subject: PictureSubject): string
         return itemBrief(subject.name, subject.seen, subject.unseen);
     }
 
+    if (subject.kind === "deck") {
+        return deckBrief(subject.name, subject.seen, subject.unseen);
+    }
+
     return subject.kind === "quest" ? questBrief(subject.name, subject.seen, subject.unseen) : placeBrief(subject.name, subject.seen, subject.unseen);
 }
 
@@ -138,6 +142,22 @@ function itemBrief(name: string, seen: string, unseen: string[] = []): string
     ].join("\n");
 }
 
+/** The brief of the back of a deck's cards (D-670): one flat design to the edges, alike upside down, without writing; never what the lines and veils keep out. */
+function deckBrief(name: string, seen: string, unseen: string[] = []): string
+{
+    return [
+        imageAsk,
+        "",
+        "Use case: illustration-story",
+        "Asset type: the back of the cards of a deck of a tabletop role-playing game, portrait, 3:5",
+        `Primary request: the back shared by all the cards of ${name}: ${seen}`,
+        "Style/medium: flat ornamental design as printed on old playing cards, two or three colours, clean shapes",
+        `Composition/framing: ${deckFraming}`,
+        "Constraints: the design alone, no table, hands or other cards; no text, letters, numbers, suits, captions, logos or watermark",
+        ...(unseen.length === 0 ? [] : [`Never show: ${unseen.join("; ")}`]),
+    ].join("\n");
+}
+
 // What every brief asks of the helper first, and the style every picture is painted in.
 const imageAsk = "Use your built-in image generation tool to make exactly one new image from the brief below. Do not copy, save or edit any file and run no commands: "
     + 'the caller collects the image itself. If you cannot make it, reply with one line saying why; otherwise reply with only "done".';
@@ -150,6 +170,8 @@ const creatureFraming = "a close-up of the head, its face or muzzle centred and 
     + "a plain softly lit background, nothing that matters near the corners, which a circle crops";
 const itemFraming = "the whole object, centred and filling most of the picture, seen slightly from above; "
     + "a plain softly lit background, nothing that matters near the corners, which a circle crops";
+const deckFraming = "seen flat from the front, filling the picture to its edges, square corners; a thin frame, a repeated pattern and one emblem in the middle; "
+    + "the same turned upside down, so that no card shows which way it lies";
 
 // The SVG drawing as a probe proved it: depth from layers and gradients, a sober palette, and only the elements the engine keeps.
 const svgOpening = "Draw exactly one picture as SVG code from the brief below. Reply with the SVG alone, from <svg to </svg>: no words, no code fence.";
@@ -189,12 +211,21 @@ export function svgBrief(subject: PictureSubject): string
         `Composition/framing: ${itemFraming}`,
         "Constraints: this one object alone, no hands or people; no text, letters, numbers, signs, logos or frame",
     ];
+    const deck = [
+        'Asset type: the back of the cards of a deck of a tabletop role-playing game, viewBox="0 0 600 1000" (3:5)',
+        `Primary request: the back shared by all the cards of ${subject.name}: ${subject.seen}`,
+        "Style/medium: flat ornamental design as printed on old playing cards, two or three colours, clean shapes",
+        `Composition/framing: ${deckFraming}`,
+        "Constraints: the design alone, no table, hands or other cards; no text, letters, numbers, suits or logos",
+    ];
     const lines = subject.kind === "portrait"
         ? portrait
         : subject.kind === "creature"
         ? creature
         : subject.kind === "item"
         ? item
+        : subject.kind === "deck"
+        ? deck
         : subject.kind === "quest"
         ? [
             'Asset type: wide low banner for a quest card of a tabletop role-playing game, viewBox="0 0 1600 600" (16:6)',

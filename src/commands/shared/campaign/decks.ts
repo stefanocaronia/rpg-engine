@@ -1,7 +1,7 @@
 // The decks of cards of a campaign as its pages hold them (CRD-1, CRD-2, CRD-6): the items that are a deck, their kind, the cards that are items of their own, and
 // the log of their moves.
 import { readTextSetting } from "../../../campaign/index.ts";
-import { type CardFace, type CardItem, type DeckKind, deckKindIds, deckKindProblems, findDeckKind, isHand, makeMoves, type Moved, readDecks, type Table, type Viewer, writeDecks } from "../../../cards/index.ts";
+import { believed, type CardFace, type CardItem, type DeckKind, deckKindIds, deckKindProblems, findDeckKind, isHand, type Moved, placeShown, playMoves, readDecks, type Table, type Viewer, writeDecks } from "../../../cards/index.ts";
 import { type Context, engineFolder } from "../../../core/context.ts";
 import { appendLogEntry } from "../../../core/log.ts";
 import type { Problem } from "../../../core/problem.ts";
@@ -99,16 +99,18 @@ export function discardHands(root: string, context: Context, world: World, copie
 {
     const hands = copies.map((copy) => `[[${copy}]]`);
     const decks = decksInPlay(root);
-    const left = Object.entries(decks).flatMap(([link, cards]) => {
-        const holding = hands.filter((hand) => cards.some((card) => card.place === hand));
-        return holding.length === 0 ? [] : [{ link, holding, ...makeMoves(cards, holding.map((hand) => ({ do: "move", cards: [], from: [hand], to: ["discard"] })), cardTable(world, context, false, (name) => name)) }];
+    const left = Object.entries(decks).filter(([, deck]) => [...deck.cards, ...believed(deck)].some((card) => hands.includes(card.place))).map(([link, held]) => {
+        // As they go, the player sees what they truly held (CRD-8).
+        const shown = hands.reduce(placeShown, held);
+        const holding = hands.filter((hand) => shown.cards.some((card) => card.place === hand));
+        return { link, holding, ...playMoves(shown, holding.map((hand) => ({ do: "move", cards: [], from: [hand], to: ["discard"] })), cardTable(world, context, false, (name) => name)) };
     });
 
     if (left.length > 0) {
-        writeDecks(root, { ...decks, ...Object.fromEntries(left.map(({ link, cards }) => [link, cards])) });
+        writeDecks(root, { ...decks, ...Object.fromEntries(left.map(({ link, deck }) => [link, deck])) });
     }
 
-    return left.map(({ link, holding, moved }) => {
+    return left.filter(({ holding }) => holding.length > 0).map(({ link, holding, moved }) => {
         const deck = parsePageReference(link).name;
         logMoves(root, context, deck, moved);
         return `The cards of ${deck} that ${holding.map((hand) => parsePageReference(hand).name).join(", ")} held are in its discards.`;
@@ -137,8 +139,8 @@ function loggedMove({ cards, ...move }: Moved, viewer: Viewer): Record<string, u
 function handsOfNoOne(root: string, world: World): Problem[]
 {
     const { scene } = readOpenScene(root);
-    return Object.entries(decksInPlay(root)).flatMap(([link, cards]) => {
-        const holders = [...new Set(cards.map((card) => card.place).filter(isHand))].map((hand) => parsePageReference(hand).name);
+    return Object.entries(decksInPlay(root)).flatMap(([link, deck]) => {
+        const holders = [...new Set([...deck.cards, ...believed(deck)].map((card) => card.place).filter(isHand))].map((hand) => parsePageReference(hand).name);
         return holders.filter((name) => copyName(world, scene, name) === undefined && pageNamed(world, name) === undefined).map((name) => ({
             path: "cards.yaml",
             message: `${name} holds cards of ${parsePageReference(link).name} and is no longer in the campaign.`,
@@ -163,7 +165,8 @@ function viewerOf(world: World, hand: string): Viewer
     return holder !== undefined && isPlayerCharacter(holder) ? "player" : "master";
 }
 
-function isDeck(world: World, page: Page): boolean
+/** Whether a page is a deck of cards of the campaign, not one of its cards. */
+export function isDeck(world: World, page: Page): boolean
 {
     if (page.system !== undefined || page.type !== "item") {
         return false;

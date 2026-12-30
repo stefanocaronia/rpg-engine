@@ -127,7 +127,7 @@ function App()
     const section = address.section === "choices" ? "party" : address.section;
     const asleep = !live && shown.readAt !== undefined;
     const tableCards = <TableCards game={game} free={free} />;
-    const around: SectionsAround = { game, layout, master: master.shown, table: master.table === true, ways, chatGame, trial, updates, onRoll: throwFromSheet };
+    const around: SectionsAround = { game, layout, master: master.shown, table: master.table === true, ways, chatGame, trial, updates, onRoll: throwFromSheet, ownWords: !question.wordsInChat };
 
     // The sections' bar, where the game is shown (not in the setup); out of a phone the first thing of the page, its robot leading the keys' way.
     const sidebar = !inSetup && (
@@ -141,6 +141,7 @@ function App()
             choices={(shown.choices?.sets ?? []).some(waits)}
             journal={diaryNews > 0 && !author ? newPagesText(diaryNews) : undefined}
             packages={updatesSaid}
+            decks={shown.asked?.pick !== undefined ? "asked" : shown.decks === true ? "there" : undefined}
             chat={master.table !== true || dockSide !== undefined ? undefined : chatNews ? "new" : "there"}
             table={phone && !author}
             rail={!layout.side.open}

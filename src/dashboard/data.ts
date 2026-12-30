@@ -714,6 +714,8 @@ export interface Asked
     names?: (string | null)[];
     /** Whether it asks where the player's character moves on the map of its place, its one button the change of mind (ASK-11). */
     square?: true;
+    /** The cards of a deck it asks the player to pick, its one button the change of mind (ASK-19). */
+    pick?: CardsAsked;
     /** Whose sheet the checks read, and by button the field of the sheet it rolls, whose row answers it too (ASK-12). */
     who?: string;
     fields?: (string | null)[];
@@ -736,6 +738,49 @@ export interface Asked
     points?: { field: string; value: number; max?: number; given: number; adds: boolean[]; };
     /** The card of a package's widget it is asked in, as it shows before the dice; it comes a moment after the question, once the widget answers (D-507). */
     card?: AskedCard;
+}
+
+/** A card as the player may see it (CRD-5): its face, whose picture is an address among the pictures, only once they have seen it. */
+export interface SeenCard
+{
+    title?: string;
+    value?: number;
+    picture?: string;
+    reversed?: true;
+    slot?: string;
+    up?: true;
+}
+
+/** The cards the player picks from (ASK-19): their deck, the place, "hand" or "other hand" with which of the deck's hands, how many, and each card, at its place in its slot. */
+export interface CardsAsked
+{
+    id: string;
+    deck: string;
+    back?: string;
+    from: string;
+    hand?: number;
+    toTable?: true;
+    least: number;
+    most: number;
+    cards: (SeenCard & { at?: number; })[];
+}
+
+/** A deck of cards as the player sees it (VIEW-16). */
+export interface ShownDeck
+{
+    id: string;
+    name: string;
+    /** Its page, when the character knows it: whose picture is the back of its cards. */
+    page?: string;
+    back?: string;
+    count: number;
+    looked: SeenCard[];
+    table: { slot: string; cards: SeenCard[]; }[];
+    hands: { who: string; own?: true; stranger?: true; cards: SeenCard[]; }[];
+    discard: SeenCard[];
+    /** Its cards, for the player to have fun with out of play (D-670 (2)); left out while they are a secret. */
+    faces?: (Pick<SeenCard, "title" | "value" | "picture"> & { count: number; })[];
+    reversible?: true;
 }
 
 /**
@@ -944,6 +989,8 @@ export type View =
         diary: string[];
         total: number;
         rolls: ShownRoll[];
+        /** There are decks of cards for the player to see (VIEW-16). */
+        decks?: true;
         /** How many public rolls the log has. */
         rollsTotal?: number;
         /** How many problems the campaign's files have, which the master fixes. */
@@ -983,6 +1030,7 @@ export type View =
     | ({ kind: "streets"; } & RealStreets)
     // look=<level>: a level the character knows of the structure it stands in, looked at from the strip, with the party alone on its map (LVL-4).
     | { kind: "look"; place: ShownPlace; }
+    | { kind: "decks"; decks: ShownDeck[]; }
     | { kind: "settings"; settings: PlayerSetting[]; }
     | { kind: "saves"; mode: string; rule: string; saves: ShownSave[]; make: boolean; reset: ResetPoint[]; wentBack?: string; }
     // thoughts may be missing from a server older than the page, as a chat started before an update (D-497).

@@ -19,6 +19,9 @@ const choicesPage = "choices" as const;
 /** The chat with the master, as #/chat: a section after the others, there only where the campaign's table keeps the chat (D-582). */
 export const chatPage = "chat" as const;
 
+/** The decks of cards, as #/decks, or one by its mark, #/decks/3f2a… (D-670): a section once there are some for the player to see. */
+export const decksPage = "decks" as const;
+
 /** The table on a phone, as #/table: the turns, the quests followed, the rolls and the dice, which a wider window keeps beside the page. */
 const tablePage = "table" as const;
 
@@ -26,7 +29,7 @@ const tablePage = "table" as const;
 export const adventurePage = "adventure" as const;
 
 /** A tab of the sections' row: a section, the chat's, the table's or the adventure's. */
-export type SectionTab = (typeof sections)[number] | typeof chatPage | typeof tablePage | typeof adventurePage;
+export type SectionTab = (typeof sections)[number] | typeof chatPage | typeof tablePage | typeof decksPage | typeof adventurePage;
 
 /** The sections of a campaign for writing (D-625, D-630): the adventure's document first, then the chat with the co-author, the world and the journal, its quests and sessions; nothing of play. */
 const authorTabs = [adventurePage, "world", "journal"] as const;
@@ -36,9 +39,9 @@ const authorPages = menuPages.filter((page) => page !== "saves");
 
 /**
  * The sections' tabs in their order: the chat's, where the page has it as a section, right after the party's, never last; the table's, on a phone, after the
- * Scene's. In a campaign for writing the adventure's first, then the chat's, the world's and the journal's.
+ * Scene's; the decks' last, once there are some. In a campaign for writing the adventure's first, then the chat's, the world's and the journal's.
  */
-export function sectionTabs(chat: boolean, table = false): SectionTab[]
+export function sectionTabs(chat: boolean, table = false, decks = false): SectionTab[]
 {
     if (writing()) {
         const [adventure, ...rest] = authorTabs;
@@ -46,7 +49,7 @@ export function sectionTabs(chat: boolean, table = false): SectionTab[]
     }
 
     const [party, scene, ...rest] = sections;
-    return [party, ...(chat ? [chatPage] : []), scene, ...(table ? [tablePage] : []), ...rest];
+    return [party, ...(chat ? [chatPage] : []), scene, ...(table ? [tablePage] : []), ...rest, ...(decks ? [decksPage] : [])];
 }
 
 /** The pages at the row's end, as menuPages, the saves left out in a campaign for writing. */
@@ -68,10 +71,10 @@ export function sectionShown(section: Section): boolean
         return section !== adventurePage;
     }
 
-    return ![...sections, tablePage, choicesPage, "saves"].includes(section) || (authorTabs as readonly Section[]).includes(section);
+    return ![...sections, tablePage, choicesPage, decksPage, "saves"].includes(section) || (authorTabs as readonly Section[]).includes(section);
 }
 
-export type Section = (typeof sections)[number] | (typeof menuPages)[number] | typeof packagePages | typeof choicesPage | typeof chatPage | typeof tablePage | typeof adventurePage;
+export type Section = (typeof sections)[number] | (typeof menuPages)[number] | typeof packagePages | typeof choicesPage | typeof chatPage | typeof tablePage | typeof decksPage | typeof adventurePage;
 
 /**
  * A place in the page: its section, for the sheet whom it shows, a page's tab, as #/packages/add, and what is open in the tab, as #/world/lore/Bertoldo; on a
@@ -90,7 +93,7 @@ export function readAddress(hash: string): Address
 {
     const [, written = "", ...rest] = hash.replace(/^#/, "").split("/");
     const first = written === "combat" ? "scene" : written;
-    const section = [...sections, ...menuPages, packagePages, choicesPage, chatPage, tablePage, adventurePage].find((candidate) => candidate === first) ?? "party";
+    const section = [...sections, ...menuPages, packagePages, choicesPage, chatPage, tablePage, decksPage, adventurePage].find((candidate) => candidate === first) ?? "party";
     const sheet = first === "party" || first === "character";
     const known = section === first;
     const tab = sheet || !known ? "" : decoded(rest[0] ?? "");
@@ -135,6 +138,7 @@ export function sectionLabel(section: Section): string
         choices: t("Party"),
         chat: writing() ? t("Writing") : t("Roleplay"),
         table: t("Table"),
+        decks: t("Decks"),
         adventure: t("Adventure"),
     };
     return labels[section];

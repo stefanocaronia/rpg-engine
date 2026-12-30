@@ -6,6 +6,7 @@ import type { TrialView } from "../adventure/trial-line.tsx";
 import type { WaysToMaster } from "../chat/ask-master.ts";
 import type { ChatGame } from "../chat/log.tsx";
 import type { MasterShown } from "../data.ts";
+import { DecksView } from "../decks/decks.tsx";
 import type { Game } from "../game/game.ts";
 import { Help } from "../help/help.tsx";
 import { JournalView } from "../journal/journal.tsx";
@@ -36,6 +37,8 @@ export interface SectionsAround
     trial: TrialView;
     updates: PackageUpdates;
     onRoll: FreeRoll;
+    /** The player's own words answer the master's question where it is asked: no chat of the page takes them. */
+    ownWords: boolean;
 }
 
 /** The sections the page keeps while packages stop the game too (D-613): those that say what the page is, or mend it. */
@@ -69,7 +72,7 @@ export function OpenSection({ game, master, table, updates }: SectionsAround)
 }
 
 /** The sections of the game, and of an adventure while it is written. */
-export function GameSection({ game, layout, ways, chatGame, trial, onRoll }: SectionsAround)
+export function GameSection({ game, layout, ways, chatGame, trial, onRoll, ownWords }: SectionsAround)
 {
     const { shown, cast, address } = game;
 
@@ -96,6 +99,8 @@ export function GameSection({ game, layout, ways, chatGame, trial, onRoll }: Sec
             return shown.writing === true ? <AdventureView version={shown.version} chapter={address.tab} entry={address.name} ask={ways.askCoauthor} trial={trial} /> : null;
         case "world":
             return <WorldView version={shown.version} lead={cast.lead} players={cast.many ? cast.players : undefined} tab={address.tab} item={address.name} />;
+        case "decks":
+            return <DecksView version={shown.version} deck={address.tab} asked={shown.asked} live={game.live} phone={layout.phone} who={cast.asker?.name} ownWords={ownWords} onAnswered={() => void game.read()} />;
         case "saves":
             return <SavesView version={shown.version} campaign={shown.campaign} several={cast.many} />;
         case "pkg":

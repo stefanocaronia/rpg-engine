@@ -420,7 +420,7 @@ describe("the chat with the master on the page (D-582)", () => {
         expect([questionPlace(chat, "shown"), questionPlace(chat, "tab"), questionPlace(chat, "away")]).toEqual(["chat", "notice", "page"]);
         // No chat of the table's keeps it, as when a chat opened by hand asks, or the page is served by a chat: on the page, as ever.
         expect([questionPlace({ own: false, kept: false }, "shown"), questionPlace({ own: false, kept: false }, "tab"), questionPlace({ own: false, kept: false }, "away")]).toEqual(["page", "page", "page"]);
-        // The dice of a rest, a package's card and a square of the map keep their own place, whatever the chat.
+        // The dice of a rest, a package's card and a square of the map and the cards of a deck keep their own place, whatever the chat.
         expect([questionPlace({ own: true, kept: true }, "shown"), questionPlace({ own: true, kept: true }, "tab"), questionPlace({ own: true, kept: false }, "away")]).toEqual(["page", "page", "page"]);
     });
 

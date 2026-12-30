@@ -46,7 +46,7 @@ async function asked(pick: object, choice: Parameters<typeof pagePicking>[0], mo
 
 function namesIn(place: string): string[]
 {
-    return readDecks(folder)["[[Mazzo]]"].filter((card) => card.place === place).map((card) => card.card);
+    return readDecks(folder)["[[Mazzo]]"].cards.filter((card) => card.place === place).map((card) => card.card);
 }
 
 beforeEach(async () => {
@@ -74,7 +74,7 @@ describe("a card the player plays from their hand (ASK-19)", () => {
             title: "Carte",
             change: "Cambio idea",
             who: "Kira",
-            pick: { deck: "Small deck", from: "hand", least: 1, most: 1, cards: [{ title: "Ace" }, { title: "Two" }, { title: "Three" }] },
+            pick: { id: expect.any(String), deck: "Small deck", from: "hand", hand: 0, toTable: true, least: 1, most: 1, cards: [{ title: "Ace" }, { title: "Two" }, { title: "Three" }] },
         }]);
         expect(told).toContain("The player made their choice.\nFrom Kira's hand to the table: 1: Two.");
         expect(told).toContain("- Kira's hand: 2 cards you have not seen");
@@ -127,9 +127,27 @@ describe("a card the player plays from their hand (ASK-19)", () => {
 });
 
 describe("the other cards the player picks (ASK-19)", () => {
+    it("shows a place as it is to who picks from it, whatever was done there in secret (CRD-8)", async () => {
+        await cards({ do: "deal", to: "Varro", count: 2 });
+        await rpg("cards", "Mazzo", "--secret", "--moves", JSON.stringify([{ do: "move", cards: "King", to: "Varro" }, { do: "move", cards: "Knave", to: "Kira" }]));
+        expect(await rpg("view", "--decks")).toContain("someone holds 2");
+        await asked({ from: "Varro", to: "Kira" }, { cards: [2] });
+        expect(shown[0].pick).toMatchObject({ from: "other hand", hand: 0, cards: [{}, {}, {}] });
+        expect(namesIn("[[Kira]]")).toEqual(["Knave", "King"]);
+        // A hand the player believed empty, with a card slipped in.
+        await asked({ from: "Kira", to: "table" }, { cards: [0] });
+        expect(shown[1].pick).toMatchObject({ from: "hand", hand: 1, cards: [{ title: "Knave" }, { title: "King" }] });
+    });
+
+    it("refuses cards put away, out of play for the player", async () => {
+        await cards({ do: "move", to: "away", count: 2 });
+        await expect(asked({ from: "away", to: "table" }, { cards: [0] })).rejects.toThrow("none for the player to pick");
+        expect(shown).toEqual([]);
+    });
+
     it("draws the top of the deck, whichever back they touch, from a deck shuffled only once", async () => {
         const told = await asked({ to: "Kira", most: 2 }, { cards: [1] });
-        expect(shown[0].pick).toEqual({ deck: "Small deck", from: "deck", least: 0, most: 2, cards: [{}, {}] });
+        expect(shown[0].pick).toEqual({ id: expect.any(String), deck: "Small deck", from: "deck", least: 0, most: 2, cards: [{}, {}] });
         expect(told).toContain("From the deck to Kira's hand: 1 card you have not seen.");
         expect(namesIn("[[Kira]]")).toEqual(["Ace"]);
         expect(readLogFile(folder).filter((entry) => entry.type === "cards-moved").map((entry) => (entry.data as { moves: { do: string; }[]; }).moves.map((move) => move.do))).toEqual([["shuffle"], ["move"]]);
@@ -155,7 +173,7 @@ describe("the other cards the player picks (ASK-19)", () => {
     it("looks at a card where it lies, without the master", async () => {
         await cards({ do: "move", to: "table", count: 2 });
         expect(await asked({ do: "look", from: "table" }, { cards: [1] })).toContain("Seen by Kira from the table: 2: 1 card you have not seen.");
-        expect(readDecks(folder)["[[Mazzo]]"].find((card) => card.card === "Two")?.seen).toEqual(["player"]);
+        expect(readDecks(folder)["[[Mazzo]]"].cards.find((card) => card.card === "Two")?.seen).toEqual(["player"]);
     });
 
     it("asks the one whose hand it is, with more than one player character", async () => {

@@ -694,6 +694,12 @@
             corner-shape: var(--tab-corner);
         }
 
+        /* On the icon, not at the end of its wider mark, which the window's edge would cut on the last. */
+        .main-nav .news-dot {
+            top: 0;
+            inset-inline-end: 10px;
+        }
+
         .main-nav svg.icon {
             width: 20px;
             height: 20px;

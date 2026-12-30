@@ -50,6 +50,8 @@ export interface DemoOptions
     town?: boolean;
     /** The party on a floor of a palace near Guadoscuro, a floor below it unknown down known stairs, and a network of levels with no place (LVL-1 to LVL-6). */
     levels?: boolean;
+    /** The party at the inn with no fight: Oda's tarots, out of play, and a hand of cards against Bertoldo with the innkeeper's (D-670). */
+    cards?: boolean;
     /** A campaign for writing an adventure (D-627), in place of the one in play: its author's page, with no party, scene nor dice (AUT-6). */
     writing?: boolean;
     /** The party on a street of Guadoscuro, of carts and lanterns or of cars and street lamps (D-660), with two brigands, in place of the fight at the inn. */
@@ -57,10 +59,10 @@ export interface DemoOptions
 }
 
 /** The folder of each demo campaign; the one still in its setup has its own, the one with the party in a town, on a palace's floor, on a street, and the one for writing. */
-export function demoFolderOf(system: DemoSystem, setup = false, town = false, writing = false, levels = false, street?: "fantasy" | "modern"): string
+export function demoFolderOf(system: DemoSystem, setup = false, town = false, writing = false, levels = false, street?: "fantasy" | "modern", cards = false): string
 {
     const name = setup ? "dashboard-demo-setup" : system === "free" ? "dashboard-demo" : "dashboard-demo-5e";
-    const where = writing ? "-writing" : town ? "-town" : levels ? "-levels" : street !== undefined ? `-street-${street}` : "";
+    const where = writing ? "-writing" : town ? "-town" : levels ? "-levels" : cards ? "-cards" : street !== undefined ? `-street-${street}` : "";
     return join(import.meta.dirname, "..", "..", "tmp", setup ? name : `${name}${where}`);
 }
 
@@ -81,7 +83,7 @@ export function fifthEditionMissing(): string | undefined
 }
 
 /** A question the demo asks as the master does with ask: checks or answers, the dice of a rest (ASK-14), or an attempt on a lock with the lockpicking extension (D-507). */
-export type DemoQuestion = { question: string; options: string[]; } | { question: string; recipe: string; } | { question: string; lock: string; check: string; };
+export type DemoQuestion = { question: string; options: string[]; } | { question: string; recipe: string; } | { question: string; pick: object; } | { question: string; lock: string; check: string; };
 
 /** The choices the demos ask alike: a way to jump, and four ways past the captain. */
 const demoChoices: DemoQuestion[] = [
@@ -115,6 +117,14 @@ const demoQuestions: Record<DemoSystem, DemoQuestion[]> = {
         { question: "Il forziere di Bertoldo, mentre i briganti rovesciano i tavoli: un 1 fa scattare la molla", lock: "Forziere di Bertoldo", check: "Scasso" },
     ],
 };
+
+/** What the demo of the cards asks: three from Oda's fan, one of Ettore's hand to play, one drawn, and as many as he likes to throw away. */
+const cardQuestions: DemoQuestion[] = [
+    { question: "Scegli tre carte dal ventaglio di Oda", pick: { deck: "Arcani di Oda", to: "table", up: true, count: 3 } },
+    { question: "Bertoldo aspetta: che carta giochi?", pick: { deck: "Carte dell'oste", from: "Ettore", to: "table", slot: "Ettore", up: true } },
+    { question: "Pesca una carta", pick: { deck: "Carte dell'oste", to: "Ettore" } },
+    { question: "Quali carte butti via?", pick: { deck: "Carte dell'oste", from: "Ettore", to: "discard", most: 3 } },
+];
 
 /** What the co-author asks the author with buttons while the adventure is written (D-632): choices alone, never a roll. */
 const writingQuestions: DemoQuestion[] = [
@@ -192,9 +202,13 @@ export interface DemoDashboard extends Dashboard
  * anew each time it is served, as a campaign leaves its setup as its questions are answered. With `launcher`, a launcher of the demo's own is served too
  * (test/demo/launcher.ts), which opens this campaign's page, and the page finds it as a table's page finds the real one.
  */
-export async function serveDemo(ports?: number[], system: DemoSystem = "free", { chat = false, setup = false, launcher = false, page, hosts, town = false, levels = false, writing = false, street }: DemoOptions = {}): Promise<DemoDashboard>
+export async function serveDemo(
+    ports?: number[],
+    system: DemoSystem = "free",
+    { chat = false, setup = false, launcher = false, page, hosts, town = false, levels = false, cards = false, writing = false, street }: DemoOptions = {},
+): Promise<DemoDashboard>
 {
-    const folder = demoFolderOf(system, setup, town, writing, levels, street);
+    const folder = demoFolderOf(system, setup, town, writing, levels, street, cards);
     const missing = system === "5e" ? fifthEditionMissing() : undefined;
 
     if (missing !== undefined) {
@@ -241,7 +255,7 @@ export async function serveDemo(ports?: number[], system: DemoSystem = "free", {
     } else if (!existsSync(join(folder, "campaign.yaml"))) {
         // The 5e's code works out the sheet as Ettore is written.
         context.systemCode = await loadSystemCode(context.systemFolders);
-        await (writing ? makeWritingDemo(context, folder, system) : makeDemo(context, folder, system, town ? "town" : levels ? "levels" : street !== undefined ? `street-${street}` : "fight"));
+        await (writing ? makeWritingDemo(context, folder, system) : makeDemo(context, folder, system, town ? "town" : levels ? "levels" : cards ? "cards" : street !== undefined ? `street-${street}` : "fight"));
     }
 
     // A campaign for writing has no extension's commands, so no lock to pick (AUT-2).
@@ -298,7 +312,7 @@ export async function serveDemo(ports?: number[], system: DemoSystem = "free", {
         fake.setCampaign(dashboard.url);
     }
 
-    const questions = writing ? writingQuestions : demoQuestions[system].filter((question) => !("lock" in question) || lockpicking);
+    const questions = cards ? cardQuestions : writing ? writingQuestions : demoQuestions[system].filter((question) => !("lock" in question) || lockpicking);
 
     // The rolls the player may see made since the last look, told to the demo's master as the page's server tells the table's chat; the first look only
     // notes where the log stands.
@@ -527,6 +541,20 @@ async function makeDemoLock(context: Context): Promise<void>
             throw new Error(`rpg ${line.join(" ")}: ${result.output}`);
         }
     }
+}
+
+/** Oda's tarots and the innkeeper's cards, a hand of them under way: three cards each, the trump, and Bertoldo's card on the table. */
+async function makeDemoCards(rpg: (...args: string[]) => Promise<void>): Promise<void>
+{
+    await rpg("write", "Oda", "--type", "character", "--set", "role=npc", "--text", "Una vecchia che legge le carte nella stanza sul retro.");
+
+    for (const [name, kind] of [["Arcani di Oda", "tarot"], ["Carte dell'oste", "italian"]]) {
+        await rpg("write", name, "--type", "item", "--set", `deck=${kind}`);
+        await rpg("move", name, "--to", "Ettore");
+    }
+
+    const moves = [{ do: "deal", to: ["Ettore", "Bertoldo"], count: 3 }, { do: "move", to: "table", slot: "briscola", up: true }, { do: "move", from: "Bertoldo", count: 1, to: "table", slot: "Bertoldo", up: true }];
+    await rpg("cards", "Carte dell'oste", "--moves", JSON.stringify(moves));
 }
 
 /**
@@ -781,7 +809,7 @@ const caveMap = [
  * coins of the campaign. In the 5e a cleric of the third level, whose chain mail and pack make him encumbered, a night at the camp eats a ration, and the
  * torch he lit on the road still burns; attuned to two of three things.
  */
-async function makeDemo(context: Context, folder: string, system: DemoSystem, where: "fight" | "town" | "levels" | "street-fantasy" | "street-modern"): Promise<void>
+async function makeDemo(context: Context, folder: string, system: DemoSystem, where: "fight" | "town" | "levels" | "cards" | "street-fantasy" | "street-modern"): Promise<void>
 {
     const rpg = async (...args: string[]): Promise<void> => {
         const result = await runCommandLine(args, context);
@@ -835,6 +863,8 @@ async function makeDemo(context: Context, folder: string, system: DemoSystem, wh
         ? makeDemoTown(rpg, folder)
         : where === "levels"
         ? makeDemoLevels(rpg, folder, system)
+        : where === "cards"
+        ? makeDemoCards(rpg)
         : where === "fight"
         ? makeDemoFight(rpg, folder, system)
         : makeDemoStreet(rpg, folder, system, where === "street-modern" ? "modern" : "fantasy"));

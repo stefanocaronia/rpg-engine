@@ -20,14 +20,14 @@ import { asksRoll, handChecks, shownAnswers } from "./answering.ts";
 /** A question as it is answered: the answer that left, by its button's place or its kind; what went wrong; and whether its buttons take no more clicks. */
 export interface Answering
 {
-    sent: number | "words" | "square" | undefined;
+    sent: number | "words" | "square" | "cards" | undefined;
     problem: string | undefined;
     gone: boolean;
     /** The points of a counter given to the roll (ASK-18), and what gives more or fewer. */
     points: number;
     give(points: number): void;
-    /** A button by its place, the player's own words, or a square of the map. */
-    reply(given: number | string | { square: string; }): Promise<void>;
+    /** A button by its place, the player's own words, a square of the map, or cards by their places in the question. */
+    reply(given: number | string | { square: string; } | { cards: number[]; }): Promise<void>;
 }
 
 /**
@@ -36,7 +36,7 @@ export interface Answering
  */
 export function useAnswering(asked: Asked, answered: boolean | undefined, onAnswered: () => void): Answering
 {
-    const [sent, setSent] = useState<number | "words" | "square">();
+    const [sent, setSent] = useState<Answering["sent"]>();
     const [problem, setProblem] = useState<string>();
     // The points as the player sets them here, ahead of the game's answer; then as the game has them, given from another page too.
     const [points, setPoints] = useState(asked.points?.given ?? 0);
@@ -69,8 +69,8 @@ export function useAnswering(asked: Asked, answered: boolean | undefined, onAnsw
         });
     };
 
-    const reply = async (given: number | string | { square: string; }): Promise<void> => {
-        setSent(typeof given === "number" ? given : typeof given === "string" ? "words" : "square");
+    const reply: Answering["reply"] = async (given) => {
+        setSent(typeof given === "number" ? given : typeof given === "string" ? "words" : "square" in given ? "square" : "cards");
         setProblem(undefined);
 
         try {

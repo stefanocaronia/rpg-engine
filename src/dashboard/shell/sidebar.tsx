@@ -3,7 +3,7 @@
 // page is written or, as the player chooses in Settings, at its end, drawn as in a mirror. On a phone the sections in a bar at the window's foot,
 // the other pages in the top's menu.
 import type { ComponentChildren } from "preact";
-import { chatPage, type menuPages, packagePages, type Section, sectionAddress, sectionLabel, type SectionTab, sectionTabs, shownMenuPages } from "../address.ts";
+import { chatPage, decksPage, type menuPages, packagePages, type Section, sectionAddress, sectionLabel, type SectionTab, sectionTabs, shownMenuPages } from "../address.ts";
 import { writing } from "../kind.ts";
 import { type NavPage, ownKey } from "../packages/page-code.tsx";
 import { Drawn } from "../packages/widgets.tsx";
@@ -36,6 +36,8 @@ export interface SidebarOf
     chat?: "there" | "new" | undefined;
     /** On a phone the table is a section of its own, after the Scene. */
     table?: boolean | undefined;
+    /** There are decks of cards for the player to see (D-670), or the master asks for a card of one. */
+    decks?: "there" | "asked" | undefined;
     /** Narrowed to its icons, as the player keeps it. */
     rail: boolean;
     /** The player opens or narrows it. */
@@ -55,7 +57,7 @@ export function Sidebar(side: SidebarOf)
     // While the scene goes by turns the Scene's name is in gold; on the player's turn, from another section, it pulses (D-315, D-349, D-351, D-444).
     const turns = side.fight === true && side.current !== "scene";
     const turn = side.yourTurn === true && side.current !== "scene";
-    const { tabs, pages } = sideLinks(side.ownPages, phone, side.chat !== undefined, side.table === true);
+    const { tabs, pages } = sideLinks(side.ownPages, phone, side.chat !== undefined, side.table === true, side.decks !== undefined);
     const tip = narrow ? "tip-end" : undefined;
     const name = narrow ? t("Expand the sidebar") : t("Collapse the sidebar");
     // At the end it is drawn as in a mirror, its icons and robot at the window's edge, its names toward the page: written the other way round.
@@ -87,8 +89,11 @@ export function Sidebar(side: SidebarOf)
                         ? writing() ? t("Chat, new words from the co-author") : t("Chat, new words from the master")
                         : tab === "journal" && side.journal !== undefined
                         ? `${sectionLabel(tab)}, ${side.journal}`
+                        : tab === decksPage && side.decks === "asked"
+                        ? t("Decks, the master asks for a card")
                         : undefined;
-                    const dot = (tab === "party" && side.choices === true) || (tab === chatPage && side.chat === "new") || (tab === "journal" && side.journal !== undefined);
+                    const dot = (tab === "party" && side.choices === true) || (tab === chatPage && side.chat === "new") || (tab === "journal" && side.journal !== undefined)
+                        || (tab === decksPage && side.decks === "asked");
                     return (
                         <SectionLink
                             key={tab}
@@ -124,9 +129,9 @@ export function Sidebar(side: SidebarOf)
  * What the bar holds, in order: at its top the game's sections and after the World a package's page that asked to be a tab, on a phone as out of it (D-512,
  * D-654 (3)); at its foot, out of a phone, the other pages, then the packages' others, which a phone has in the top's menu.
  */
-export function sideLinks(ownPages: NavPage[], phone: boolean, chat: boolean, table: boolean): { tabs: (SectionTab | NavPage)[]; pages: ((typeof menuPages)[number] | NavPage)[]; }
+export function sideLinks(ownPages: NavPage[], phone: boolean, chat: boolean, table: boolean, decks = false): { tabs: (SectionTab | NavPage)[]; pages: ((typeof menuPages)[number] | NavPage)[]; }
 {
-    const tabs = [...sectionTabs(chat, phone && table), ...ownPages.filter((page) => page.nav === "tab")];
+    const tabs = [...sectionTabs(chat, phone && table, decks), ...ownPages.filter((page) => page.nav === "tab")];
     const pages = phone ? [] : [...shownMenuPages(), ...ownPages.filter((page) => page.nav !== "tab")];
     return { tabs, pages };
 }

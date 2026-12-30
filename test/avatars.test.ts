@@ -525,7 +525,7 @@ describe("what the page gets of a drawing, the server's half of the second wall"
 
                 passed++;
                 expect(readSheet(reading.css)).toEqual(reading);
-                expect(reading.css).not.toMatch(/@import|expression|attr\(|:host|<!--|url\((?!#)/i);
+                expect(reading.css).not.toMatch(/@import|expression|attr\(|:host\b|<!--|url\((?!#)/i);
             }),
             { numRuns: 2000 },
         );
