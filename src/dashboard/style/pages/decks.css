@@ -8,6 +8,7 @@
         --cloth-deep: #0c2529;
         --on-cloth: #fbf4e2;
         --on-cloth-soft: #e9cf95;
+        --card-round: 3.5% / 2.1%;
         --card-paper: #f3e6c8;
         --card-ground: #fbf4e2;
         --card-ink: #2a2340;
@@ -100,7 +101,7 @@
         position: absolute;
         inset: 0;
         overflow: hidden;
-        border-radius: calc(var(--card) * 0.075);
+        border-radius: var(--card-round);
         backface-visibility: hidden;
         box-shadow: var(--card-shade);
     }
@@ -219,7 +220,7 @@
         display: grid;
         place-items: center;
         border: 2px dashed color-mix(in srgb, var(--on-cloth) 30%, transparent);
-        border-radius: calc(var(--card) * 0.075);
+        border-radius: var(--card-round);
         color: color-mix(in srgb, var(--on-cloth) 45%, transparent);
         font-family: var(--serif);
         font-size: var(--text-page);
@@ -242,7 +243,7 @@
         height: 100%;
         padding: 0;
         border: 0;
-        border-radius: calc(var(--card) * 0.075);
+        border-radius: var(--card-round);
         overflow: hidden;
         background: none;
         box-shadow: 2px 2px 0 var(--card-paper), 3px 3px 0 var(--card-ink), 5px 5px 0 var(--card-paper), 6px 6px 0 var(--card-ink), var(--card-shade);
@@ -304,7 +305,7 @@
         height: calc(var(--card) * 5 / 3);
         margin-inline: auto;
         overflow: hidden;
-        border-radius: calc(var(--card) * 0.05);
+        border-radius: var(--card-round);
         box-shadow: var(--card-shade);
     }
 
