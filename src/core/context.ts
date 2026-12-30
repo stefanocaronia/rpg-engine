@@ -475,6 +475,25 @@ export interface Picked
     square: string;
 }
 
+/** The cards the player touched, by their place among those they were given to pick from (ASK-19). */
+export interface PickedCards
+{
+    cards: number[];
+}
+
+/**
+ * The cards the player picks from (ASK-19): their deck, by its kind when the player does not know its page; where they are, a place, "hand" for the player's
+ * own or "other hand"; how many they pick; and each as the player may know it, named only when they have seen it.
+ */
+export interface CardsAsked
+{
+    deck: string;
+    from: string;
+    least: number;
+    most: number;
+    cards: { title?: string; slot?: string; up?: true; reversed?: true; }[];
+}
+
 /**
  * The dice a rest lets the player's character spend (ASK-14): each counter of dice with what a die adds, the counter they give to as it was at the question
  * and as it is, and the dice rolled so far, each by the id of its line in the log.
@@ -516,6 +535,8 @@ export interface Player
     choose(question: string, title: string, labels: string[], signal?: AbortSignal, rows?: Rows): Promise<number | Said | undefined | "unavailable" | "absent">;
     /** Asks where a player character, who, moves on the map of its place (ASK-11): the square, the change of mind as its one button (0), or the player's words; only a page can. */
     chooseSquare?(question: string, title: string, change: string, who: string, signal?: AbortSignal): Promise<Picked | 0 | Said | undefined | "absent">;
+    /** Asks a player character, who, for cards of a deck (ASK-19): those picked, the change of mind as its one button (0), or the player's words; only a page can. */
+    chooseCards?(question: string, title: string, change: string, who: string, pick: CardsAsked, signal?: AbortSignal): Promise<PickedCards | 0 | Said | undefined | "absent">;
     /** Asks the player to spend the dice of a rest one at a time (ASK-14), until the button that ends it (0), maybe in a package's card (D-514); only a page can. */
     spendDice?(question: string, title: string, done: string, spending: Spending, signal?: AbortSignal, card?: CardAsked): Promise<0 | undefined | "absent">;
     /** Whether a question waits for the player there now, as on the dashboard's page; a form does not say. */

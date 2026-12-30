@@ -1,8 +1,10 @@
+import type { z } from "zod";
 import type { Context } from "../../core/context.ts";
 import { chooseAnswer, isSaid, logAnswer, said } from "../shared/asking/buttons.ts";
 import { readOptions } from "../shared/asking/options.ts";
 import type { AskResult, Option } from "../shared/asking/types.ts";
 import { askedText, buttonWords } from "../shared/asking/words.ts";
+import type { pickInput } from "./pick.ts";
 import { tellingFirst } from "./story.ts";
 
 /** What ask is given, as the author's choice reads it. */
@@ -11,6 +13,7 @@ export interface AskInput
     options?: string | string[];
     who?: string;
     square?: boolean;
+    pick?: z.infer<typeof pickInput>;
     recipe?: string;
     toss?: number;
     target?: string;
@@ -50,7 +53,7 @@ export async function authorChoice(root: string, context: Context, question: str
 {
     const refusal = "Nothing is rolled while an adventure is written: there ask takes a question and two to four answers for the author to choose from.";
     const given = input.options === undefined ? [] : (typeof input.options === "string" ? [input.options] : input.options).filter((text) => text.trim() !== "");
-    const rolled = [input.who, input.square, input.recipe, input.toss, input.target].some((one) => one !== undefined);
+    const rolled = [input.who, input.square, input.pick, input.recipe, input.toss, input.target].some((one) => one !== undefined);
 
     if (rolled || given.length < 2 || given.length > 4) {
         throw new Error(refusal);

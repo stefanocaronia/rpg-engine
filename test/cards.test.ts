@@ -159,6 +159,14 @@ describe("the moves (CRD-3, CRD-4)", () => {
         expect(namesIn("discard")).toEqual(["Ace", "Three"]);
     });
 
+    it("takes the first cards of a slot, as many as it counts, and all without a count", async () => {
+        await play({ do: "move", to: "table", slot: "fan", count: 3 });
+        expect(await play({ do: "turn", cards: "fan", count: 1 })).toContain("Turned on the table: fan: Asso.");
+        expect(deck().filter((card) => card.up).map((card) => card.card)).toEqual(["Ace"]);
+        await play({ do: "move", from: "table", cards: "fan", to: "discard" });
+        expect(namesIn("discard")).toEqual(["Ace", "Two", "Three"]);
+    });
+
     it("puts a card on top of the deck or at its bottom", async () => {
         await play({ do: "move", cards: "King", to: "deck" }, { do: "move", cards: "Ace", to: "bottom" });
         expect(namesIn("deck")).toEqual(["King", "Two", "Three", "Four", "Knave", "Ace"]);
@@ -205,10 +213,10 @@ describe("the moves (CRD-3, CRD-4)", () => {
 
     it("refuses what a move does not take, never passing over it", async () => {
         await play({ do: "move", to: "table", slot: "past" }, { do: "move", to: "table", slot: "present" });
-        expect(await refusedPlay({ do: "turn", slot: "past" })).toContain("turn takes no slot: it names where on the table move lays its cards; name in cards a slot to take them from");
+        expect(await refusedPlay({ do: "turn", slot: "past" })).toContain("turn takes no slot: it names where on the table move lays its cards; the slot to take them from goes in cards");
         expect(await refusedPlay({ do: "move", from: "table", slot: "past", to: "discard" })).toContain("Only a move to the table takes slot");
         expect(await refusedPlay({ do: "shuffle", count: 3 })).toContain("shuffle takes no count");
-        expect(await refusedPlay({ do: "move", cards: "Ace", count: 2, to: "Varro" })).toContain("Give cards or count, not both");
+        expect(await refusedPlay({ do: "move", cards: "King", count: 2, to: "Varro" })).toContain("count asks 2 of the cards that cards names, which are 1.");
         expect(deck().some((card) => card.up)).toBe(false);
     });
 

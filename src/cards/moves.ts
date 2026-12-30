@@ -35,6 +35,7 @@ export interface MoveOrder
     do: (typeof cardMoves)[number];
     /** Cards by name, or slots of the table. */
     cards: string[];
+    /** How many, the first ones: of a slot too. */
     count?: number;
     /** Where the cards come from; for shuffle, what goes back into the deck first, all for everything but what is away. */
     from: string[];
@@ -43,6 +44,8 @@ export interface MoveOrder
     slot?: string;
     /** Face up or down; left out, a card that lies face up stays so, and turn shows it. */
     up?: boolean;
+    /** The cards the player picked, of those cardsToPick gives (ASK-19): no one knows a card by it. */
+    picked?: Card[];
 }
 
 /** A move as it was done, with its cards as it left them; chosen when a card was taken from the deck by its name, not drawn. */
@@ -99,6 +102,20 @@ export function settled(cards: Card[], names: string[], items: CardItem[]): { ca
     return { cards: [...without(cards, gone), ...back.map((card) => ({ card, place: "deck" }))], gone: gone.map((card) => card.card), back };
 }
 
+/** The cards of a place a move may take, for the player to pick from (ASK-19): those of the slots it names, or all, the first of the deck first; to turn, those it would. */
+export function cardsToPick(cards: Card[], order: MoveOrder, table: Table): Card[]
+{
+    checkOrder(order);
+    const there = cardsOffered(cards, fromOf(order), order, table);
+    return order.do === "turn" ? there.filter((card) => (card.up === true) === (order.up === false)) : there;
+}
+
+/** Where an order takes its cards: turn from the table, the others from the deck, if it does not say. */
+export function fromOf(order: MoveOrder): string
+{
+    return onePlace(order.from, "from", order.do === "turn" ? "table" : "deck");
+}
+
 /** Whether a place is someone's hand. */
 export function isHand(place: string): boolean
 {
@@ -136,7 +153,7 @@ interface Takes
 const instead = {
     cards: "take a card by its name with move",
     count: "it takes all there are",
-    slot: "it names where on the table move lays its cards; name in cards a slot to take them from",
+    slot: "it names where on the table move lays its cards; the slot to take them from goes in cards, or in among for the player to pick",
     up: "show a card with turn, or lay it face up with move",
 };
 
@@ -174,10 +191,6 @@ function checkOrder(order: MoveOrder): void
         throw new Error(`${order.do} takes no ${extra}: ${instead[extra]}.`);
     }
 
-    if (given.cards && order.count !== undefined && order.count !== order.cards.length) {
-        throw new Error("Give cards or count, not both: cards names which, count takes the first ones.");
-    }
-
     if (given.slot && !order.to.includes("table")) {
         throw new Error(`Only a move to the table takes slot: ${instead.slot}.`);
     }
@@ -207,7 +220,7 @@ function deal(cards: Card[], order: MoveOrder, table: Table): Made
 
 function move(cards: Card[], order: MoveOrder, table: Table): Made
 {
-    const from = onePlace(order.from, "from", "deck");
+    const from = fromOf(order);
     const to = onePlace(order.to, "to");
     const taken = chosenCards(cards, from, order, table);
     const left = without(cards, taken);
@@ -223,35 +236,53 @@ function move(cards: Card[], order: MoveOrder, table: Table): Made
 
 function turn(cards: Card[], order: MoveOrder, table: Table): Made
 {
-    const from = onePlace(order.from, "from", "table");
-    return changed(cards, order, from, table, ({ up: _, ...card }) => (order.up === false ? card : { ...seenBy(card, "master", "player"), up: true }));
+    return changed(cards, order, table, ({ up: _, ...card }) => (order.up === false ? card : { ...seenBy(card, "master", "player"), up: true }));
 }
 
 function look(cards: Card[], order: MoveOrder, table: Table): Made
 {
     const to = order.to.length === 0 ? undefined : onePlace(order.to, "to");
-    const made = changed(cards, order, onePlace(order.from, "from", "deck"), table, (card) => seenBy(card, to === undefined ? "master" : table.viewerOf(to)));
+    const made = changed(cards, order, table, (card) => seenBy(card, to === undefined ? "master" : table.viewerOf(to)));
     return to === undefined ? made : { ...made, moved: made.moved.map((moved) => ({ ...moved, to })) };
 }
 
 /** The cards chosen, changed where they are. */
-function changed(cards: Card[], order: MoveOrder, from: string, table: Table, change: (card: Card) => Card): Made
+function changed(cards: Card[], order: MoveOrder, table: Table, change: (card: Card) => Card): Made
 {
+    const from = fromOf(order);
     const after = new Map(chosenCards(cards, from, order, table).map((card) => [card, change(card)]));
     return { cards: cards.map((card) => after.get(card) ?? card), moved: [{ do: order.do, from, cards: [...after.values()] }] };
 }
 
-/** The cards an order takes from a place: those named, else as many as it counts, from a hand at random; with neither, the top of the deck or all there are. */
+/**
+ * The cards an order takes from a place: those the player picked, those named, or the first of them where it counts; else as many as it counts, from a hand at
+ * random; with none of these, the top of the deck or all there are.
+ */
 function chosenCards(cards: Card[], from: string, order: MoveOrder, table: Table): Card[]
 {
-    const there = from === "bottom" ? cardsIn(cards, "deck").toReversed() : cardsIn(cards, from);
+    if (order.picked !== undefined) {
+        return order.picked;
+    }
+
+    const there = cardsOffered(cards, from, order, table);
 
     if (order.cards.length > 0) {
-        return order.cards.reduce<Card[]>((taken, name) => [...taken, ...namedCards(without(there, taken), from, name, table)], []);
+        if (order.count !== undefined && order.count > there.length) {
+            throw new Error(`count asks ${order.count} of the cards that cards names, which are ${there.length}.`);
+        }
+
+        return there.slice(0, order.count);
     }
 
     const count = order.count ?? (isDeck(from) ? 1 : Math.max(there.length, 1));
     return firstOf(isHand(from) ? inRandomOrder(there, table) : there, from, count);
+}
+
+/** The cards of a place an order may take: those it names, else all, from the bottom of the deck the last first. */
+function cardsOffered(cards: Card[], from: string, order: MoveOrder, table: Table): Card[]
+{
+    const there = from === "bottom" ? cardsIn(cards, "deck").toReversed() : cardsIn(cards, from);
+    return order.cards.length === 0 ? there : order.cards.reduce<Card[]>((taken, name) => [...taken, ...namedCards(without(there, taken), from, name, table)], []);
 }
 
 /**
@@ -282,7 +313,8 @@ function isNamedUnseen(from: string): boolean
     return isHand(from) || isDeck(from);
 }
 
-function isDeck(from: string): boolean
+/** Whether a place is the deck, by its top or its bottom. */
+export function isDeck(from: string): boolean
 {
     return from === "deck" || from === "bottom";
 }

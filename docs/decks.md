@@ -1,6 +1,6 @@
 # Decks of cards
 
-A deck of cards is an item of the campaign with `deck` set to its kind. The `cards` command moves its cards and remembers where each is; the rules of a game are the master's. The engine ships two kinds: [tarot](../decks/tarot/deck.yaml), seventy-eight cards to read fate, and [italian](../decks/italian/deck.yaml), forty cards for games at the inn.
+A deck of cards is an item of the campaign with `deck` set to its kind. The `cards` command moves its cards and remembers where each is; the rules of a game are the master's. When the player draws, plays or turns a card, `ask` with `pick` lets them touch it on their page, and the master hears only what they may see. The engine ships two kinds: [tarot](../decks/tarot/deck.yaml), seventy-eight cards to read fate, and [italian](../decks/italian/deck.yaml), forty cards for games at the inn.
 
 ## Where a kind of deck is
 

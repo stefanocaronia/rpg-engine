@@ -11,9 +11,10 @@ import { campaignSystem } from "../shared/campaign/world.ts";
 import { stakeNote } from "../shared/dice/notes.ts";
 import { sheetDiceOf } from "../shared/dice/sheet-numbers.ts";
 import { targetDescription, targetLine } from "../shared/dice/target.ts";
-import { textList } from "../shared/inputs.ts";
+import { objectsInText, textList } from "../shared/inputs.ts";
 import { answer, type AskInput, authorChoice } from "./choice.ts";
 import { coinsTossed } from "./coins.ts";
+import { cardsPicked, pickInput } from "./pick.ts";
 import { diceSpent } from "./rest-dice.ts";
 import { squareChosen } from "./square.ts";
 import { refuseWhileUntold, refuseWithoutStory, tellingFirst, toldAtTable } from "./story.ts";
@@ -28,6 +29,8 @@ export const ask = defineCommand({
         + "In a fight, each roll the player's character makes is its own ask, in the order the game's rules give them. "
         + "For a choice the rules or the story force (a reaction, a fork): give the answers; never to offer actions, which are the player's to say. "
         + "square, without options, once the player says their character moves on the map of its place but not to which square: the engine moves them to the square the player touches and gives you the way. "
+        + "pick, without options, when the player's character takes, plays or turns a card of a deck and they have not said which: they touch it on their page, "
+        + "the engine moves it and tells you what you may see; a card they name, move with cards. "
         + "recipe, without options, when change with a rest's recipe says so: the player spends their character's dice one at a time, and you get what they gave. "
         + "toss, without options, for one to twenty coins the player tosses, as roll's toss: the engine tosses them at the click, logs them as the player's roll, and gives you the faces. "
         + "Before the question, tell in told only story the player has not read yet, what just happened and how things stand, never the stakes: the question carries them, once, "
@@ -43,8 +46,13 @@ export const ask = defineCommand({
     input: z.object({
         question: z.string().describe("what is at stake either way, or the choice, in one line, in the player's language"),
         options: textList.optional().describe("for a roll, the checks that fit with their dice, such as {{check}}; for a choice, the answers, such as Sì and No; from 1 to 4"),
-        who: z.string().optional().describe("for a roll or a square, the player's character, such as Bruna; the only one there is, if left out"),
+        who: z.string().optional().describe("for a roll, a square or cards, the player's character, such as Bruna; the only one there is, if left out"),
         square: z.boolean().optional().describe("true to ask where the player's character moves on its place's map"),
+        pick: z.preprocess(objectsInText, pickInput).optional().describe(
+            "a move as cards takes it, for the player to touch its cards. count: how many, 1 if left out; most: up to so many, or none; "
+                + "among: only these slots of the table, as the one where you laid a fan face down. From the deck they get its top cards. "
+                + 'Such as {deck: "Worn Deck", from: "Bruna", to: "table", up: true}',
+        ),
         recipe: z.string().optional().describe("the rest's recipe that change named"),
         toss: z.preprocess((value) => (typeof value === "string" && /^\s*\d+\s*$/.test(value) ? Number(value) : value), z.number().int()).optional().describe(
             "how many coins the player tosses, 1 to 20, each heads or tails; the question says what is at stake",
@@ -94,11 +102,19 @@ export const ask = defineCommand({
     },
 });
 
-/** The question asked as the call gives it, once the story before it is told: coins, a rest's dice, a square, a choice or a roll. */
+/** The question asked as the call gives it, once the story before it is told: coins, a rest's dice, a square, cards, a choice or a roll. */
 async function asked(root: string, context: Context, question: string, input: AskInput, words: typeof buttonWords.en): Promise<AskResult>
 {
-    if (input.target !== undefined && (input.toss !== undefined || input.recipe !== undefined || input.square === true)) {
-        throw new Error("Give target only with checks to roll: coins, a rest's dice and a square reach no number.");
+    if (input.target !== undefined && (input.toss !== undefined || input.recipe !== undefined || input.square === true || input.pick !== undefined)) {
+        throw new Error("Give target only with checks to roll: coins, a rest's dice, a square and cards reach no number.");
+    }
+
+    if (input.pick !== undefined) {
+        if (input.options !== undefined || input.square === true || input.recipe !== undefined || input.toss !== undefined) {
+            throw new Error("Give pick without options, square, recipe or toss: the player touches the cards, and changing their mind has its own button.");
+        }
+
+        return cardsPicked(root, context, question, input.pick, input.who, words);
     }
 
     if (input.toss !== undefined) {
@@ -172,6 +188,10 @@ function answered(result: AskResult): string
             return `The player chose where to go: ${result.text}`;
         case "stays":
             return "The player changed their mind: their character does not move. Ask what they do instead, and stop.";
+        case "picked":
+            return result.text;
+        case "no cards":
+            return "The player changed their mind: no card moved. Ask what they do instead, and stop.";
         case "unavailable":
             return `The player saw no buttons: ask them what the call held, which they have not seen: ${result.asked}. Ask with your app's own tool for questions with options, if it has one: each check an option, and a change of mind; then roll the chosen check with roll. Else in words. No word about buttons; then stop. From now on, the same way.`;
         case "absent":

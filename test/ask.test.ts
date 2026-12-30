@@ -735,7 +735,7 @@ describe("a roll against a target (ASK-16)", () => {
         expect(await refused({ question: "Il lupo fugge: attacco di opportunità?", options: ["Sì", "No"], target: ">= 10" })).toBe(
             "Give target only with checks to roll, each ending with its dice: a choice reaches no number.",
         );
-        expect(await refused({ question: "La corda regge?", toss: 1, target: ">= 1" })).toBe("Give target only with checks to roll: coins, a rest's dice and a square reach no number.");
+        expect(await refused({ question: "La corda regge?", toss: 1, target: ">= 1" })).toBe("Give target only with checks to roll: coins, a rest's dice, a square and cards reach no number.");
         expect(await refused({ ...wall, options: ["Atletica 1d20+5", "Forza 2d6+2"], target: ">= 10, natural 1 fails" })).toBe(
             "A natural face decides only a roll that keeps one die, as 1d20 or 2d20kh1; 2d6+2 keeps 2: leave out the natural faces, and say them in the story. Nothing rolled.",
         );

@@ -37,6 +37,7 @@ export function tellingFirst(context: Context, told: string | undefined): { cont
     };
 
     const square = page.chooseSquare?.bind(page);
+    const cards = page.chooseCards?.bind(page);
     const dice = page.spendDice?.bind(page);
     const showing: Partial<Player> = {
         choose: (...given) => {
@@ -49,6 +50,12 @@ export function tellingFirst(context: Context, told: string | undefined): { cont
                 return square(...given);
             },
         }),
+        ...(cards === undefined ? {} : {
+            chooseCards: (...given) => {
+                tell();
+                return cards(...given);
+            },
+        }),
         ...(dice === undefined ? {} : {
             spendDice: (...given) => {
                 tell();
@@ -56,7 +63,7 @@ export function tellingFirst(context: Context, told: string | undefined): { cont
             },
         }),
     };
-    // The page as it is, but for the three ways it shows a question.
+    // The page as it is, but for the ways it shows a question.
     return { context: { ...context, page: Object.assign(Object.create(page) as Player, showing) }, tell };
 }
 

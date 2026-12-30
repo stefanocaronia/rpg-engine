@@ -12,6 +12,9 @@ type Asked =
     | { kind: "said"; words: string; }
     | { kind: "moved"; text: string; }
     | { kind: "stays"; }
+    // The cards the player picked, moved, as the master may know them; or none moved (ASK-19).
+    | { kind: "picked"; text: string; }
+    | { kind: "no cards"; }
     | { kind: "spent"; text: string; }
     | InWords;
 

@@ -2325,6 +2325,33 @@ describe("what the master asks, on the page (D-279; ASK-1, ASK-3, ASK-8, ASK-9)"
         page.close();
     });
 
+    it("asks for cards of a deck on the page: each named only when the player has seen it, as many as asked, each once (ASK-19)", async () => {
+        await runCommandLine(["write", "Mazzo", "--type", "item", "--set", "deck=italian"], served);
+        await runCommandLine(["cards", "Mazzo", "--moves", '[{"do":"deal","to":"Ettore","count":3}]'], served);
+        const page = await openPage();
+        const rolling = ask.run(ask.input.parse(wall), served);
+        const roll = await waitAsked();
+        expect((await send("POST", "/api/answer", { asked: roll.id, cards: [0] })).status).toBe(409);
+        expect((await send("POST", "/api/answer", { asked: roll.id, choice: 2 })).status).toBe(202);
+        await rolling;
+        const asking = ask.run(ask.input.parse({ question: "Cosa giochi?", pick: { deck: "Mazzo", from: "Ettore", to: "table" } }), served);
+        const asked = await waitAsked();
+        expect(asked).toMatchObject({ title: "Carte", labels: ["Cambio idea"], who: "Ettore", pick: { deck: "Carte italiane", from: "hand", least: 1, most: 1 } });
+        const { cards } = (asked as unknown as { pick: { cards: { title?: string; }[]; }; }).pick;
+        expect(cards.map((card) => card.title)).toEqual([expect.stringMatching(/ di /), expect.stringMatching(/ di /), expect.stringMatching(/ di /)]);
+
+        for (const wrong of [[], [3], [0, 1], [-1]]) {
+            expect((await send("POST", "/api/answer", { asked: asked.id, cards: wrong })).status).toBe(400);
+        }
+
+        expect((await send("POST", "/api/answer", { asked: asked.id, square: "C2" })).status).toBe(409);
+        expect((await send("POST", "/api/answer", { asked: asked.id, cards: [2] })).status).toBe(202);
+        const told = ask.format(await asking);
+        expect(told).toContain("From Ettore's hand to the table: 1: 1 card you have not seen.");
+        expect(cards.filter((card) => told.includes(card.title ?? "?"))).toEqual([]);
+        page.close();
+    });
+
     it("asks the dice of a rest on the page: each spend rolls one die and the question stays with the numbers as they are, until its button (ASK-14, D-492)", async () => {
         await runCommandLine(["change", "Ettore", "grit", "--to", "10"], served);
         const page = await openPage();

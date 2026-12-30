@@ -5,7 +5,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import { findCampaign, readTextSetting } from "../../campaign/index.ts";
 import { campaignSystem } from "../../commands/shared/campaign/world.ts";
-import { type CardAsked, type Picked, type Player, playerWait, type Points, type PointsAsked, type Rows, type Said, type SpendAsked, type Spending } from "../../core/context.ts";
+import { type CardAsked, type CardsAsked, type Picked, type PickedCards, type Player, playerWait, type Points, type PointsAsked, type Rows, type Said, type SpendAsked, type Spending } from "../../core/context.ts";
 import { withFiles } from "../../core/store.ts";
 import { rollName } from "../../systems/index.ts";
 import { readBody, securityHeaders, sendJson } from "../page/index.ts";
@@ -13,7 +13,7 @@ import { mostSaid } from "./files.ts";
 import type { Served } from "./index.ts";
 import { fromPhone } from "./phone/index.ts";
 
-/** A question of ask on the page: its buttons, whether it asks for a square of the map (ASK-11), and what settles it: a click, a stop or a timeout, or the pages gone. */
+/** A question of ask on the page: its buttons, whether it asks for a square of the map (ASK-11) or for cards of a deck (ASK-19), and what settles it: a click, a stop or a timeout, or the pages gone. */
 export interface Asked
 {
     id: string;
@@ -21,14 +21,18 @@ export interface Asked
     title: string;
     labels: string[];
     square?: true;
+    pick?: CardsAsked;
     /** Whose sheet the checks read and the field of each, for the page to light its row (ASK-12). */
     rows?: Rows;
     /** The dice of a rest the player spends one at a time, until its one button (ASK-14). */
     spending?: Spending;
     /** The card it is asked in, as it shows before the dice, once its package's widget answers (D-507). */
     card?: ShownCard;
-    settle(choice: number | Said | Picked | undefined | "absent"): void;
+    settle(choice: Answered): void;
 }
+
+/** How a question on the page ends: a button by its place, the player's words, a square or cards; undefined with no answer, "absent" with no page to give one. */
+type Answered = number | Said | Picked | PickedCards | undefined | "absent";
 
 /** A package's card as the page draws it (D-507): its widget, the attempt, what it shows; ended, once the call that asked in it is over. */
 export interface ShownCard
@@ -60,7 +64,7 @@ export function pagePlayer(served: Served): Player
     let cardQuestion: string | undefined;
     let questions = 0;
 
-    const put = (question: string, title: string, labels: string[], signal?: AbortSignal, more: Pick<Asked, "square" | "rows" | "spending"> = {}): Promise<number | Said | Picked | undefined | "absent"> => {
+    const put = (question: string, title: string, labels: string[], signal?: AbortSignal, more: Pick<Asked, "square" | "pick" | "rows" | "spending"> = {}): Promise<Answered> => {
         if (served.pages.size === 0) {
             return Promise.resolve("absent");
         }
@@ -77,7 +81,7 @@ export function pagePlayer(served: Served): Player
             const timer = setTimeout(() => settle(undefined), playerWait).unref();
             let settled = false;
 
-            const settle = (choice: number | Said | Picked | undefined | "absent"): void => {
+            const settle = (choice: Answered): void => {
                 clearTimeout(timer);
                 signal?.removeEventListener("abort", stop);
 
@@ -89,7 +93,7 @@ export function pagePlayer(served: Served): Player
                 // The table's chat hears once how it ended.
                 if (!settled) {
                     settled = true;
-                    served.master?.askEnds(asked.id, answerWords(choice, labels));
+                    served.master?.askEnds(asked.id, answerWords(choice, asked));
                 }
 
                 done(choice);
@@ -149,13 +153,18 @@ export function pagePlayer(served: Served): Player
         async choose(question, title, labels, signal, rows)
         {
             const chosen = await put(question, title, labels, signal, rows === undefined ? {} : { rows });
-            return typeof chosen === "object" && "square" in chosen ? undefined : chosen;
+            return typeof chosen === "object" && !("said" in chosen) ? undefined : chosen;
         },
         async chooseSquare(question, title, change, who, signal)
         {
             // Whose move it is, for the page to show the map of where they stand (D-480 (7)).
             const chosen = await put(question, title, [change], signal, { square: true, rows: { who, fields: [] } });
-            return typeof chosen === "number" ? (chosen === 0 ? 0 : undefined) : chosen;
+            return chosen === 0 || chosen === "absent" || (typeof chosen === "object" && !("cards" in chosen)) ? chosen : undefined;
+        },
+        async chooseCards(question, title, change, who, pick, signal)
+        {
+            const chosen = await put(question, title, [change], signal, { pick, rows: { who, fields: [] } });
+            return chosen === 0 || chosen === "absent" || (typeof chosen === "object" && !("square" in chosen)) ? chosen : undefined;
         },
         async spendDice(question, title, done, spending, signal, card)
         {
@@ -215,6 +224,7 @@ export async function answerAsked(request: IncomingMessage, response: ServerResp
         z.object({ asked: z.string(), choice: z.number().int().min(0) }).strict(),
         z.object({ asked: z.string(), text: z.string().trim().min(1).max(mostSaid) }).strict(),
         z.object({ asked: z.string(), square: z.string().regex(/^[A-Za-z]{1,3}\d{1,3}$/) }).strict(),
+        z.object({ asked: z.string(), cards: z.array(z.number().int().min(0)) }).strict(),
         z.object({ asked: z.string(), spend: z.string().trim().min(1).max(100) }).strict(),
         z.object({ asked: z.string(), points: z.number().int().min(0).max(1000) }).strict(),
     ]).safeParse(body);
@@ -223,7 +233,7 @@ export async function answerAsked(request: IncomingMessage, response: ServerResp
     if (!parsed.success) {
         sendJson(response, 400, {
             error:
-                `Send which button was clicked, { asked, choice }, the player's words, { asked, text }, up to ${mostSaid} characters, a square of the map, { asked, square }, a die of a rest to spend, { asked, spend }, or how many points to spend on the roll, { asked, points }.`,
+                `Send which button was clicked, { asked, choice }, the player's words, { asked, text }, up to ${mostSaid} characters, a square of the map, { asked, square }, the places of the cards picked, { asked, cards }, a die of a rest to spend, { asked, spend }, or how many points to spend on the roll, { asked, points }.`,
         });
     } else if ("spend" in parsed.data) {
         await spendOne(response, served, parsed.data.asked, parsed.data.spend);
@@ -231,14 +241,33 @@ export async function answerAsked(request: IncomingMessage, response: ServerResp
         givePoints(response, served, parsed.data.asked, parsed.data.points);
     } else if (
         asked === undefined || asked.id !== parsed.data.asked || ("choice" in parsed.data && parsed.data.choice >= asked.labels.length) || ("square" in parsed.data && asked.square !== true)
+        || ("cards" in parsed.data && asked.pick === undefined)
         // The dice of a rest take no words, which the master would never hear (ASK-14).
         || ("text" in parsed.data && asked.spending !== undefined)
     ) {
         sendJson(response, 409, { error: "The master no longer asks this." });
+    } else if ("cards" in parsed.data && asked.pick !== undefined && !canPick(asked.pick, parsed.data.cards)) {
+        sendJson(response, 400, { error: `Pick ${asked.pick.least === asked.pick.most ? "" : `${asked.pick.least} to `}${asked.pick.most} of the ${asked.pick.cards.length} cards, each once, by its place from 0.` });
     } else {
-        asked.settle("choice" in parsed.data ? parsed.data.choice : "square" in parsed.data ? { square: parsed.data.square.toUpperCase() } : { said: parsed.data.text });
+        asked.settle(answerIn(parsed.data));
         sendJson(response, 202, {});
     }
+}
+
+/** Whether these are cards the question lets the player pick: as many as it asks, each one of them, once. */
+function canPick({ least, most, cards }: CardsAsked, picked: number[]): boolean
+{
+    return picked.length >= least && picked.length <= most && new Set(picked).size === picked.length && picked.every((at) => at < cards.length);
+}
+
+/** The answer in what the page sent. */
+function answerIn(sent: { choice: number; } | { text: string; } | { square: string; } | { cards: number[]; }): Answered
+{
+    if ("choice" in sent) {
+        return sent.choice;
+    }
+
+    return "square" in sent ? { square: sent.square.toUpperCase() } : "cards" in sent ? { cards: sent.cards } : { said: sent.text };
 }
 
 /** The player closed a package's card that its call left (D-507): it is gone on every page and every device, and after a reload. */
@@ -312,14 +341,19 @@ export function listenForChanges(request: IncomingMessage, response: ServerRespo
     served.master?.listened?.();
 }
 
-/** How the player answered a question, in words: the button's label, their own words or the square; none when it ended without an answer. */
-function answerWords(choice: number | Said | Picked | undefined | "absent", labels: string[]): string | undefined
+/** How the player answered a question, in words: the button's label, their own words, the square or how many cards; none when it ended without an answer. */
+function answerWords(choice: Answered, { title, labels }: Asked): string | undefined
 {
     if (typeof choice === "number") {
         return labels[choice];
     }
 
-    return typeof choice === "object" ? ("said" in choice ? choice.said : choice.square) : undefined;
+    if (typeof choice !== "object") {
+        return undefined;
+    }
+
+    // Never which cards: the master may read the chat again.
+    return "said" in choice ? choice.said : "square" in choice ? choice.square : `${title}: ${choice.cards.length}`;
 }
 
 /** Reads what a package's card shows, never in the way of its question: given once it answers, with nothing to show when it fails or is late (D-507). */

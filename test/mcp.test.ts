@@ -160,6 +160,13 @@ describe("MCP server", () => {
         expect(Object.keys(mood?.inputSchema.properties ?? {})).toEqual(["who", "mood", "moment"]);
     });
 
+    it("shows a whole number's least where it has one, and never the limits of what a computer counts", async () => {
+        const { tools } = await client.listTools();
+        const moves = tools.find((tool) => tool.name === "cards")?.inputSchema.properties?.moves;
+        expect(moves).toMatchObject({ items: { properties: { count: { type: "integer", minimum: 1 } } } });
+        expect(JSON.stringify(tools)).not.toContain(String(Number.MAX_SAFE_INTEGER));
+    });
+
     it("reports a failure as a tool error with the command's message", async () => {
         expect(await call("show", { page: "Varro" })).toEqual({ text: expect.stringContaining("There is no campaign here"), isError: true });
     });

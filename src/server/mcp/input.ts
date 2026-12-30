@@ -17,13 +17,25 @@ export function shownInput(command: AnyCommand, examples: Examples): ShownInput
     let shown = shownInputs.get(command);
 
     if (shown === undefined) {
-        shown = z.toJSONSchema(command.input.strict(), { target: "draft-7", io: "input" }) as ShownInput;
+        shown = z.toJSONSchema(command.input.strict(), { target: "draft-7", io: "input", override: ({ jsonSchema }) => withoutSafeLimits(jsonSchema) }) as ShownInput;
         shownInputs.set(command, shown);
     }
 
     const fields: Record<string, { description?: string; }> = shown.properties ?? {};
     const properties = Object.entries(fields).map(([name, field]) => [name, field.description === undefined ? field : { ...field, description: withExamples(field.description, examples) }]);
     return shown.properties === undefined ? shown : { ...shown, properties: Object.fromEntries(properties) as ShownInput["properties"] };
+}
+
+/** Leaves out the largest and smallest whole numbers a computer counts exactly, which zod writes on each and which tell an AI nothing. */
+function withoutSafeLimits(schema: z.core.JSONSchema.BaseSchema): void
+{
+    if (schema.maximum === Number.MAX_SAFE_INTEGER) {
+        delete schema.maximum;
+    }
+
+    if (schema.minimum === Number.MIN_SAFE_INTEGER) {
+        delete schema.minimum;
+    }
 }
 
 /** The command's input, checked as its schema says; what is wrong comes with every parameter the tool takes, for a call made without the schema. */

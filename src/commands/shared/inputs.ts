@@ -7,7 +7,10 @@ import { linkListItems } from "../../pages/index.ts";
 export const textList = z.union([z.string().transform((text) => listInText(text) ?? text), z.array(z.string())]);
 
 /** A whole number, as text from a command line or as a number through MCP. */
-export const wholeNumber = z.preprocess((value) => (typeof value === "string" && /^[+-]?\d+$/.test(value.trim()) ? Number(value) : value), z.number().int());
+export const wholeNumber = z.preprocess(numberInText, z.number().int());
+
+/** A whole number of things, 1 or more. */
+export const countOf = z.preprocess(numberInText, z.number().int().min(1));
 
 /**
  * Fields and their values, as field=value strings from a command line or as an object through MCP; one field=value, an object sent as JSON text, or
@@ -21,7 +24,12 @@ export function textsOf(value: string | string[] | undefined): string[]
     return (value === undefined ? [] : typeof value === "string" ? [value] : value).filter((text) => text.trim() !== "");
 }
 
-/** A list of objects sent as JSON text, alone or as a list of one, as an MCP client or a command line sends it; anything else is left to the input's own check. */
+function numberInText(value: unknown): unknown
+{
+    return typeof value === "string" && /^[+-]?\d+$/.test(value.trim()) ? Number(value) : value;
+}
+
+/** An object or a list of them sent as JSON text, alone or as a list of one, as an MCP client or a command line sends it; anything else is left to the input's own check. */
 export function objectsInText(value: unknown): unknown
 {
     const text = typeof value === "string" ? value : Array.isArray(value) && value.length === 1 && typeof value[0] === "string" ? value[0] : undefined;

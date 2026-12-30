@@ -259,6 +259,7 @@ function askedNow(response: ServerResponse, served: Served): void
                 // Its card, or that one comes, until its widget answers: the page waits for it rather than show the question twice (D-507).
                 ...(asked.card !== undefined ? { card: asked.card } : asked.rows?.card === undefined ? {} : { card: { widget: asked.rows.card.widget, key: asked.rows.card.key, coming: true } }),
                 ...(asked.square ? { square: true } : {}),
+                ...(asked.pick === undefined ? {} : { pick: asked.pick }),
                 ...(spend === undefined ? {} : { who: spend.who, spend }),
             },
     });

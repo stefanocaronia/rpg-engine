@@ -311,8 +311,9 @@ Read-only: no.
 
 - `question` (`string`, required): what is at stake either way, or the choice, in one line, in the player's language
 - `options` (`string | string[]`, optional): for a roll, the checks that fit with their dice, such as Forza 2d6+strength; for a choice, the answers, such as Sì and No; from 1 to 4
-- `who` (`string`, optional): for a roll or a square, the player's character, such as Bruna; the only one there is, if left out
+- `who` (`string`, optional): for a roll, a square or cards, the player's character, such as Bruna; the only one there is, if left out
 - `square` (`boolean`, optional): true to ask where the player's character moves on its place's map
+- `pick` (`object`, optional): a move as cards takes it, for the player to touch its cards. count: how many, 1 if left out; most: up to so many, or none; among: only these slots of the table, as the one where you laid a fan face down. From the deck they get its top cards. Such as {deck: "Worn Deck", from: "Bruna", to: "table", up: true}
 - `recipe` (`string`, optional): the rest's recipe that change named
 - `toss` (`integer`, optional): how many coins the player tosses, 1 to 20, each heads or tails; the question says what is at stake
 - `target` (`string`, optional): for a roll, what the roll must reach to succeed: ">= 10" at least, "> 10" more than, "< 10" less than, "<= 10" at most; a field of who rolls in place of the number; after a comma, a natural face of the one die that decides alone, such as ">= 10, natural 1 fails"; the engine says whether it succeeded
@@ -336,7 +337,7 @@ Handle a deck of cards, for a game at an inn or a reading of tarots: it moves th
 Read-only: no. Positional parameters: `deck`.
 
 - `deck` (`string`, optional): the deck's page
-- `moves` (`object[]`, optional): in order, each {do, cards, count, from, to, slot, up}. Places: deck (its top), bottom (of the deck), table, discard, away (out of play: lost, burnt, up a sleeve), or a character's name for their hand. do: shuffle the deck, with from what goes back into it first, all for everything but what is away; deal count cards to each in to; move from (deck if left out) to a place; turn cards on the table, up true or false; look at cards where they lie, as whoever is in to, or you alone. cards names them, or a slot of the table; else count takes the first ones, from a hand at random; with neither, the top card of the deck, all of any other place. slot names a spot of the table, a number each if left out
+- `moves` (`object[]`, optional): in order, each {do, cards, count, from, to, slot, up}. Places: deck (its top), bottom (of the deck), table, discard, away (out of play: lost, burnt, up a sleeve), or a character's name for their hand. do: shuffle the deck, with from what goes back into it first, all for everything but what is away; deal count cards to each in to; move from (deck if left out) to a place; turn cards on the table, up true or false; look at cards where they lie, as whoever is in to, or you alone. cards names them, or a slot of the table; count takes the first ones, of a slot too, from a hand at random; with neither, the top card of the deck, all of any other place. slot names a spot of the table, a number each if left out
 - `secret` (`boolean`, optional): true for what the player must not know happened, such as a card palmed by a cheat: the log keeps it hidden
 
 ### change
