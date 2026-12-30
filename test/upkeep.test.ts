@@ -1,12 +1,13 @@
 // What the party uses up (D-435, D-447; UPK-1–UPK-4), on the fake system: a day's hardtack outside a settlement under the rigor «rules», the days hungry and the
 // resolve lost past them, a night's lodging in a settlement, what burns spent as it is lit, one night's sleep in 20 hours and the stamina dice of a breather.
 // The 5e's exhaustion is in the 5e's repository.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, linkSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { change } from "../src/commands/change/change.ts";
 import type { Context } from "../src/core/context.ts";
+import { filesIn } from "../src/core/files.ts";
 import { inPlay, makeTempFolder, removeFolder, testContext, useSystem } from "./support.ts";
 
 let folder: string;
@@ -243,6 +244,58 @@ describe("what a rest brings back on the items carried (DAT-4)", () => {
         expect(rested).not.toContain("→ 5/7 (");
         expect(await ok("show", "Copy")).toContain("bark-body: 4/7");
         expect(page("items/Old Bark.md")).toContain("bark-body: 4/7");
+    });
+});
+
+describe("a rest that something stops gives nothing to anyone (DAT-4)", () => {
+    beforeEach(async () => {
+        await ok("write", "Bark", "--type", "item", "--set", "bark-body=7/7", "--set", "mends=1");
+        await ok("write", "Ettore's Bark", "--type", "item", "--set", "item=[[Bark]]", "--set", "bark-body=4/7");
+        await ok("write", "Lena's Bark", "--type", "item", "--set", "item=[[Bark]]", "--set", "bark-body=4/7");
+        await ok("write", "Satchel", "--type", "item", "--add", "contains=[[Ettore's Bark]]");
+        await ok("write", "Ettore", "--set", "grit=3/12", "--add", "inventory=[[Satchel]]");
+        await ok("write", "Lena", "--type", "character", "--set", "role=companion", "--set", "grit=5/9", "--add", "inventory=[[Lena's Bark]]");
+        await ok("move", "Lena", "--to", "Bosco");
+        await ok("effect", "add", "Ettore", "Drained", "--for", "night's sleep");
+        await ok("advance", "--by", "7h");
+    });
+
+    const file = (path: string): string => join(folder, "world", path);
+    const everyFile = (): Record<string, string> => Object.fromEntries(filesIn(folder, () => true).map((path) => [path, readFileSync(path, "utf8")]));
+
+    it.each<[string, () => void, string]>([
+        ["two pages with the name of a thing carried", () => writeFileSync(file("Satchel.md"), "x\n"), "Two pages have the same name: world/Satchel.md and world/items/Satchel.md."],
+        ["two with the name of a thing inside another", () => writeFileSync(file("Ettore's Bark.md"), "x\n"), "Two pages have the same name: world/Ettore's Bark.md"],
+        ["two with the name of a thing the second of the party carries", () => writeFileSync(file("Lena's Bark.md"), "x\n"), "Two pages have the same name: world/Lena's Bark.md"],
+        ["a page that is a link to a file elsewhere", () => linkSync(file("items/Lena's Bark.md"), join(folder, "elsewhere.txt")), "is a link to a file somewhere else"],
+        ["a page that cannot be written", () => chmodSync(file("items/Lena's Bark.md"), 0o444), "Lena's Bark.md"],
+        ["a log that cannot be written", () => chmodSync(join(folder, "log.jsonl"), 0o444), "log.jsonl"],
+    ])("stopped by %s", async (_what, breakIt, why) => {
+        breakIt();
+        const before = everyFile();
+        const { exitCode, output } = await runCommandLine(["change", "--recipe", "night's sleep"], context);
+        [file("items/Lena's Bark.md"), join(folder, "log.jsonl")].forEach((path) => chmodSync(path, 0o644));
+        expect(exitCode, output).toBe(1);
+        expect(output).toContain(why);
+        expect(output).toMatch(/\. Nothing changed\.$/);
+        expect(everyFile()).toEqual(before);
+    });
+
+    it("is given whole once the name is put right as the refusal says", async () => {
+        writeFileSync(file("Lena's Bark.md"), "x\n");
+        const refused = (await runCommandLine(["change", "--recipe", "night's sleep"], context)).output;
+        const [, path, name] = /rename "([^"]+)" "([^"]+)"/.exec(refused) ?? [];
+        await ok("rename", path, name);
+        const rested = await ok("change", "--recipe", "night's sleep");
+        expect(rested).toContain("Ettore: Drained ended; grit 3/12 → 12/12; Ettore's Bark bark-body 4/7 → 5/7.");
+        expect(rested).toContain("Lena: grit 5/9 → 9/9");
+    });
+
+    it("nor does time pass through a dawn that cannot say what the party carries (RST-2)", async () => {
+        writeFileSync(file("Ettore's Bark.md"), "x\n");
+        const before = everyFile();
+        expect((await runCommandLine(["advance", "--by", "1d"], context)).output).toContain("Two pages have the same name");
+        expect(everyFile()).toEqual(before);
     });
 });
 

@@ -91,6 +91,58 @@ describe("the store of a call", () => {
         expect(store.text(join(folder, "log.jsonl"))).toBe("a\nb\n");
     });
 
+    it("holds what a piece of work writes until it is done, reading it meanwhile, and leaves every file as it was when it throws", () => {
+        const [page, made, log] = ["Ennio.md", "new/Lena.md", "log.jsonl"].map((name) => join(folder, name));
+        writeFileSync(page, "uno");
+        writeFileSync(log, "a\n");
+        const store = new FileStore();
+        const listed = (): number => store.files(folder, () => true).length;
+        const onDisk = (): (string | undefined)[] => [page, made, log].map((path) => new FileStore().text(path));
+        expect(listed()).toBe(2);
+
+        const work = (): number => {
+            store.append(log, "b\n");
+            store.write(page, "due");
+            store.write(page, "tre");
+            store.write(made, "lena");
+            store.append(log, "c\n");
+            expect([page, made, log].map((path) => store.text(path))).toEqual(["tre", "lena", "a\nb\nc\n"]);
+            expect(onDisk()).toEqual(["uno", undefined, "a\n"]);
+            return listed();
+        };
+
+        expect(() =>
+            store.allOrNothing(() => {
+                work();
+                throw new Error("stopped");
+            })
+        ).toThrow("stopped");
+        expect(onDisk()).toEqual(["uno", undefined, "a\n"]);
+        expect([page, made, log].map((path) => store.text(path))).toEqual(["uno", undefined, "a\n"]);
+        expect(listed()).toBe(2);
+        expect(store.allOrNothing(work)).toBe(3);
+        expect(onDisk()).toEqual(["tre", "lena", "a\nb\nc\n"]);
+        expect(store.text(log)).toBe("a\nb\nc\n");
+    });
+
+    it("puts back the files already written, the new ones too, when a later one cannot be", () => {
+        const [page, made, log] = ["Ennio.md", "Lena.md", "log.jsonl"].map((name) => join(folder, name));
+        writeFileSync(page, "uno");
+        const store = new FileStore();
+        expect(() =>
+            store.allOrNothing(() => {
+                store.append(log, "a\n");
+                store.write(page, "due");
+                store.write(made, "lena");
+                // A folder in the place of the log: nothing can be added to it.
+                mkdirSync(log);
+            })
+        ).toThrow(/EISDIR|EPERM|EACCES/);
+        expect(readFileSync(page, "utf8")).toBe("uno");
+        expect(store.text(page)).toBe("uno");
+        expect(existsSync(made)).toBe(false);
+    });
+
     it("lists a folder's files as a new store would after its writes: the nearer first, then by path", () => {
         mkdirSync(join(folder, "images", "sub"), { recursive: true });
         writeFileSync(join(folder, "images", "sub", "x.png"), "sub");

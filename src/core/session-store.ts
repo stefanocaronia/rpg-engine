@@ -119,6 +119,11 @@ export class SessionStore extends FileStore
      */
     override fresh(path: string): string | undefined
     {
+        // Written inside allOrNothing, it is not on the disk yet.
+        if (this.held?.has(resolve(path)) === true) {
+            return this.text(path);
+        }
+
         const now = readText(resolve(path));
 
         if (now !== this.text(path)) {

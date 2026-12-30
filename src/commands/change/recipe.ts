@@ -2,6 +2,7 @@
 import { readSettings } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
+import { files } from "../../core/store.ts";
 import { comparableText, valueNamed } from "../../core/text.ts";
 import { readCounter } from "../../counters/index.ts";
 import { findPage, type Page, withPage, type World } from "../../pages/index.ts";
@@ -45,8 +46,8 @@ export interface RecipeOutcome
 }
 
 /**
- * A recipe of the game system applied to a page, or to the living player characters and the companions with them (DAT-4). Every page is checked before any
- * is written.
+ * A recipe of the game system applied to a page, or to the living player characters and the companions with them (DAT-4): to all of them and what they carry,
+ * or, when anything stops it, to none.
  */
 export function recipeResult(
     root: string,
@@ -79,25 +80,33 @@ export function recipeResult(
         throw new Error("There is no living player character, so a recipe without a page goes to no one: give the page. Nothing changed.");
     }
 
-    // A page given was checked when it was found; each must still be the only one of its name, and its effects must read.
-    for (const candidate of pages) {
-        findPage(world, candidate.name);
-        checkEffectsReadable(candidate);
-    }
-
+    pages.forEach(checkEffectsReadable);
     const why = input.why === undefined || input.why.trim() === "" ? recipe.name : input.why;
-    let current = world;
-    const shared = { world, given: new Set<string>() };
-    const outcomes = pages.map((candidate) => {
-        const applied = recipeOn(root, context, current, system, recipe, candidate.name, why, shared);
-        current = applied.world;
-        return applied.outcome;
-    });
     // Where the dashboard serves a page, the player spends their dice there with ask (ASK-14); with physical dice, they roll their own (ASK-8).
     const physical = readSettings(root).dice === "physical";
+    const outcomes = orNothing(() => {
+        let current = world;
+        const shared = { world, given: new Set<string>() };
+        return pages.map((candidate) => {
+            const applied = recipeOn(root, context, current, system, recipe, candidate.name, why, shared);
+            current = applied.world;
+            return applied.outcome;
+        });
+    });
     // A night advanced shorter than the rest, as 6h10 for a long rest of 8h (D-500): said, not refused, since the rest may have begun earlier.
     const short = shortRestNote(root, recipe);
     return { recipe: recipe.name, system: system.name, outcomes, rules: recipe.rules, lasts: recipe.lasts, short, buttons: context.page?.spendDice !== undefined, physical };
+}
+
+/** Writes all that `work` writes, or nothing when anything stops it, and then says so after why. */
+function orNothing<T>(work: () => T): T
+{
+    try {
+        return files().allOrNothing(work);
+    } catch (error) {
+        const why = error instanceof Error ? error.message : String(error);
+        throw new Error(why.endsWith("Nothing changed.") ? why : `${why.replace(/\.$/, "")}. Nothing changed.`, { cause: error });
+    }
 }
 
 /**

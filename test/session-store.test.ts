@@ -260,6 +260,24 @@ describe("the store of a session", () => {
         expect(readFileSync(path, "utf8")).toBe("---\nrole: pc\ngrit: 4/12\numore: teso\n---\n");
     });
 
+    it("stops a recipe before it writes anything when a page it comes to later was changed by hand, and gives it whole at the next call (DAT-4)", async () => {
+        const lenaPath = join(folder, "world", "characters", "Lena.md");
+        const ennioPath = join(folder, "world", "characters", "Ennio.md");
+        await warm("write", "Lena", "--type", "character", "--set", "role=companion", "--set", "grit=2/7");
+        await warm("write", "Locanda", "--add", "contains=[[Lena]]");
+        await warm("effect", "add", "Ennio", "Drained", "--for", "night's sleep");
+        await warm("change", "Ennio", "grit", "--to", "5");
+        writeFileSync(lenaPath, readFileSync(lenaPath, "utf8").replace("2/7", "3/7"));
+        const before = [ennioPath, join(folder, "log.jsonl")].map((path) => readFileSync(path, "utf8"));
+        expect(await warm("change", "--recipe", "night's sleep")).toMatch(/^world\/characters\/Lena\.md was changed by hand since this call read it, so the command wrote nothing: .* Nothing changed\.$/);
+        expect([ennioPath, join(folder, "log.jsonl")].map((path) => readFileSync(path, "utf8"))).toEqual(before);
+        // Ennio's page is written twice, for the effect that ends and for the grit.
+        const rested = await warm("change", "--recipe", "night's sleep");
+        expect(rested).toContain("Ennio: Drained ended; grit 5/12 → 12/12.");
+        expect(rested).toContain("Lena: grit 3/7 → 7/7.");
+        expect(await warm("show", "Ennio")).toBe(await fresh("show", "Ennio"));
+    });
+
     it("says so when a command stops there after it wrote other files, which repeating it would change twice (D-196)", async () => {
         const ennioPath = join(folder, "world", "characters", "Ennio.md");
         await session.ready();

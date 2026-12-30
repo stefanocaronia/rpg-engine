@@ -13,6 +13,14 @@ interface Kept
     readings: Map<string, { value: unknown; } | { error: unknown; }>;
 }
 
+/** A file written inside allOrNothing and not on the disk yet: its text before, undefined for a new file, its text now, and whether text was only added to it. */
+interface Held
+{
+    before: string | undefined;
+    text: string;
+    added: boolean;
+}
+
 /**
  * The files of the installed game systems, kept for the whole process while none changes after it was read: a process that runs many calls, as the tests do,
  * reads and parses a system's pages once (D-194). Only a store given the systems' folders uses them.
@@ -29,6 +37,7 @@ export class FileStore
     private readonly packages: string[];
     protected readonly listings = new Map<string, string[]>();
     private readonly remembered = new Map<string, { value: unknown; dependsOn: (path: string) => boolean; }>();
+    protected held: Map<string, Held> | undefined;
 
     /** `packages` are the folders of the installed game systems, whose files the process keeps from one call to the next while they do not change. */
     constructor(packages: string[] = [])
@@ -158,10 +167,39 @@ export class FileStore
         return value;
     }
 
+    /**
+     * Runs `work`, which reads what it writes, and puts on the disk what it wrote and appended only once it is done: when it throws, or a file cannot be
+     * written, every file is as it was. Only text is held: `work` must not remove or move files, nor write bytes, nor wait.
+     */
+    allOrNothing<T>(work: () => T): T
+    {
+        if (this.held !== undefined) {
+            return work();
+        }
+
+        const held = new Map<string, Held>();
+        this.held = held;
+
+        try {
+            const result = work();
+            this.release(held);
+            this.writeAll(held);
+            return result;
+        } finally {
+            this.release(held);
+        }
+    }
+
     /** Writes a file, with the folders it needs. */
     write(path: string, text: string): void
     {
         refuseLinked(path);
+
+        if (this.held !== undefined) {
+            this.hold(this.held, path, text, false);
+            return;
+        }
+
         mkdirSync(dirname(path), { recursive: true });
         writeFileSync(path, text, "utf8");
         this.changed(path, { text }, true);
@@ -182,6 +220,12 @@ export class FileStore
     append(path: string, text: string): void
     {
         refuseLinked(path);
+
+        if (this.held !== undefined) {
+            this.hold(this.held, path, `${this.text(path) ?? ""}${text}`, true);
+            return;
+        }
+
         const before = this.kept.get(resolve(path));
         appendFileSync(path, text, "utf8");
         // A file never read stays to be read: what is kept of it would be only its end.
@@ -230,6 +274,52 @@ export class FileStore
         this.refresh(from);
         this.refresh(to);
         markWritten();
+    }
+
+    /** Keeps a file's new text for the reads that follow, and off the disk. */
+    private hold(held: Map<string, Held>, path: string, text: string, added: boolean): void
+    {
+        const key = resolve(path);
+        const earlier = held.get(key);
+        held.set(key, { before: earlier === undefined ? this.text(key) : earlier.before, text, added: added && earlier?.added !== false });
+        this.changed(key, { text }, true);
+    }
+
+    /** Stops holding: the store reads again the files as they are on the disk. */
+    private release(held: Map<string, Held>): void
+    {
+        if (this.held === held) {
+            this.held = undefined;
+            held.forEach(({ before }, path) => this.changed(path, { text: before }, before !== undefined));
+        }
+    }
+
+    /** Writes the files held, the log and any other only added to last, since what is added is not taken back; one that fails puts back those written before it. */
+    private writeAll(held: Map<string, Held>): void
+    {
+        const written: [string, Held][] = [];
+
+        try {
+            for (const [path, file] of [...held].sort(([, first], [, second]) => Number(first.added) - Number(second.added))) {
+                if (file.added) {
+                    this.append(path, file.text.slice(file.before?.length ?? 0));
+                } else {
+                    this.write(path, file.text);
+                }
+
+                written.push([path, file]);
+            }
+        } catch (error) {
+            for (const [path, { before }] of written) {
+                if (before === undefined) {
+                    this.remove(path);
+                } else {
+                    this.write(path, before);
+                }
+            }
+
+            throw error;
+        }
     }
 
     protected entry(path: string): Kept

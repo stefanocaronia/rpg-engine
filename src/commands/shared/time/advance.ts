@@ -88,6 +88,9 @@ export function passTime(root: string, context: Context, world: World, now: Game
         ...unreadNotes(world),
     };
 
+    // Read before anything is written: two things of one name among those carried stop it here.
+    const dawn = passed > 0 ? dawnLines(root, world, campaignSystem(root, context), now, reached) : [];
+
     if (passed > 0) {
         changeState(root, { date: result.to });
         appendLogEntry(root, newDatedLogEntry(root, context, "time-advanced", "public", { from: result.from, to: result.to, requested, why }));
@@ -100,7 +103,6 @@ export function passTime(root: string, context: Context, world: World, now: Game
     const newDayPart = result.clocks.length === 0 ? "" : situationPart("new-day", context, campaignSystem(root, context));
     const upkeep = passed > 0 ? [...dailyUpkeep(root, context, campaignSystem(root, context), result.newDays), ...recurringExpenses(root, context, campaignSystem(root, context), now.day, reached.day)] : [];
     const diary = result.newDays > 0 ? diaryDueLine(root, context, world) : "";
-    const dawn = passed > 0 ? dawnLines(root, world, campaignSystem(root, context), now, reached) : [];
     return { ...result, ended, around, newDayPart, ...(upkeep.length === 0 ? {} : { upkeep }), ...(dawn.length === 0 ? {} : { dawn }), ...(diary === "" ? {} : { diary }) };
 }
 
