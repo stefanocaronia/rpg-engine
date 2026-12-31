@@ -171,6 +171,7 @@ function App()
                         system={shown.system === undefined ? undefined : systemNameLabel(shown.system.name)}
                         now={shown.now}
                         calendar={shown.calendar}
+                        real={shown.real}
                         mood={shown.masterMood}
                         moment={game.moment}
                         asleep={asleep}

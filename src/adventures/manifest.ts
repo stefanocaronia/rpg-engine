@@ -30,6 +30,8 @@ export interface AdventureManifest
     length?: string;
     /** For how many characters it is written, in the author's words. */
     party?: string;
+    /** The settings its author chose for whoever plays it, as config takes them: a campaign still in its setup takes those the player has not answered (ADV-9). */
+    setup?: Record<string, string>;
     /** The place it starts in, and its opening page for the master. */
     start?: string;
     opening?: string;
@@ -58,6 +60,7 @@ export const manifestSchema = z.object({
     content: z.array(z.string().trim().min(1)).optional(),
     length: z.string().trim().min(1).optional(),
     party: z.union([z.string(), z.number()]).transform(String).optional(),
+    setup: z.record(z.string().trim().min(1), z.union([z.string().trim().min(1), z.number()]).transform(String), { error: "settings by name, as config takes them, such as lethality: narrative" }).optional(),
     start: z.string().trim().min(1).optional(),
     opening: z.string().trim().min(1).optional(),
     "square-kinds": z.record(z.string(), z.unknown(), { error: "kinds of square by name, as campaign.yaml writes them, such as gallows: {like: pillar}" }).optional(),
@@ -119,6 +122,7 @@ export function writeManifest(manifest: AdventureManifest): string
         ...(content.length === 0 ? {} : { content }),
         ...(rest.length === undefined ? {} : { length: rest.length }),
         ...(rest.party === undefined ? {} : { party: rest.party }),
+        ...(rest.setup === undefined || Object.keys(rest.setup).length === 0 ? {} : { setup: rest.setup }),
         ...(rest.start === undefined ? {} : { start: `[[${rest.start}]]` }),
         ...(rest.opening === undefined ? {} : { opening: `[[${rest.opening}]]` }),
         ...(rest.squareKinds === undefined ? {} : { "square-kinds": rest.squareKinds }),

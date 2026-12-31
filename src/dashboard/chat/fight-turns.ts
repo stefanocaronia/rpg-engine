@@ -44,10 +44,11 @@ export function turnInSight(shown: ChatMessage[]): ChatMessage[]
     return shown.slice(start < 0 ? 0 : shown[start]?.from === "player" ? start + 1 : start);
 }
 
-/** How long a turn takes to read, by its words, in milliseconds: at least a moment to take it in, at most a few seconds, never a wait. */
+/** How long a turn takes to read, by its words, the master's work aside, which the chat keeps closed, in milliseconds: at least a moment to take it in, at most a few seconds, never a wait. */
 export function readingTime(turn: ChatMessage[]): number
 {
-    const words = turn.reduce((count, message) => count + (message.text.match(/\S+/g)?.length ?? 0), 0);
+    const read = turn.filter((message) => message.from !== "master" || message.work !== true);
+    const words = read.reduce((count, message) => count + (message.text.match(/\S+/g)?.length ?? 0), 0);
     return Math.min(mostReading, Math.max(leastReading, words * perWord));
 }
 

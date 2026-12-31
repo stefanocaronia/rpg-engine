@@ -128,6 +128,8 @@ export interface TableChatOptions
     switched?: () => void;
     newToken?: () => string;
     now?: () => number;
+    /** In a game that runs in real time, what time it is and how long since `since`, in milliseconds, for the master; none in any other (TIM-9). */
+    clock?: (since?: number) => string | undefined;
     /** The picture a page shows now, as its file and when it changed; none without one. */
     picture?: (page: string) => string | undefined;
     /** Why the making of a page's picture failed since `since`, in milliseconds, as the log keeps it; none where it did not. */

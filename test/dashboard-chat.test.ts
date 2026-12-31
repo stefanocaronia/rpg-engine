@@ -493,6 +493,8 @@ describe("the chat with the master on the page (D-582)", () => {
         const grown = shown({ messages: [{ id: 4, from: "master", text: "It creaks, and opens." }] });
         expect(lastHeard(grown)).toBeGreaterThan(lastHeard(told));
         expect(lastHeard(shown({ messages: [{ id: 5, from: "table", text: "" }] }))).toBeGreaterThan(lastHeard(grown));
+        // The master's work, which the chat keeps closed, is nothing said (T-618).
+        expect(lastHeard(shown({ messages: [{ id: 4, from: "master", text: "It creaks." }, { id: 5, from: "master", text: "Now Corti arrives.", work: true }] }))).toBe(lastHeard(told));
         // What the page finds as it opens is seen; then a newer message of the master's, or of the table's, is not, until the player is in the chat.
         expect(unseenWords(undefined, 4, false)).toEqual({ seen: 4, unseen: false });
         expect(unseenWords(4, 4, false)).toEqual({ seen: 4, unseen: false });
@@ -583,6 +585,9 @@ describe("the first access to an app, and the model for who does not know them (
         expect(hostState({ ...claude, account: "out" })).toBe("ready");
         expect(hostState(toInstall)).toBe("install");
         expect(hostState({ ...toInstall, installing: true })).toBe("installing");
+        // Updated, its program may not be there for a moment (T-663): never one to install.
+        expect([hostState({ ...claude, updating: true }), hostState({ ...toInstall, updating: true })]).toEqual(["updating", "updating"]);
+        expect(hostStateWords("updating")).toBe("updating…");
         expect(hostState(later)).toBe("later");
         expect(hostState({ ...later, found: false })).toBe("later");
         expect([hostStateWords("ready"), hostStateWords("signIn"), hostStateWords("install")]).toEqual([undefined, "to set up", "to install"]);

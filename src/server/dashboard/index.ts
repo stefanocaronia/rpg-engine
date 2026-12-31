@@ -12,7 +12,7 @@ import { avatarsFolder, themesFolder } from "../../commands/shared/packages/unpa
 import type { Context, HandWritten, Player, SystemTexts } from "../../core/context.ts";
 import { folderPrint, linkedFolders } from "../../core/packages/linked.ts";
 import type { SessionStore } from "../../core/session-store.ts";
-import { withFiles } from "../../core/store.ts";
+import { type FileStore, withFiles } from "../../core/store.ts";
 import { lookUntil } from "../../core/wait.ts";
 import { helperCommand, queueInCodex } from "../../helpers/index.ts";
 import { samePath } from "../../library/index.ts";
@@ -28,6 +28,7 @@ import { closeDoor, homeAddresses, openKeptPhone, type PhoneDoor, type PhoneKeep
 import { type Asked, checkLeftCard, type LeftCard, pagePlayer } from "./player.ts";
 import { campaignPorts, type DashboardAt, dashboardAt } from "./ports.ts";
 import { admittedBy, answer } from "./routes.ts";
+import { keepTurn } from "./turns.ts";
 import type { PackageAction, PackagePhase } from "./writes/index.ts";
 
 export type { ChatQuestion, HostWish, LineMark, MarkedClock, MarkedTurns, ModelMark, PageChat, PageMaster, PageMessage, StoryMarks, TurnSight } from "./master.ts";
@@ -53,6 +54,8 @@ export interface Dashboard
      * queue, and the next chat hears the problems again; what the player did waits for it.
      */
     chatEnded(): void;
+    /** Keeps the campaign as the turn of a fight that passes now leaves it, for the page to read while the chat holds the turns after it; its number (T-644). */
+    keepTurn(): number;
     /** Tells the pages that something changed, and each reads all again. */
     notify(): void;
     /** Tells the pages that the table's chat with the master changed, and each reads that alone. */
@@ -184,6 +187,7 @@ export async function startDashboard(context: Context, session: SessionStore, op
                 port: listening,
                 context,
                 session,
+                turns: new Map<number, FileStore>(),
                 page: options.page ?? builtPage,
                 pages: new Set<ServerResponse>(),
                 pageReturn: options.pageReturn ?? pageReturn,
@@ -290,6 +294,8 @@ export interface Served
     port: number;
     context: Context;
     session: SessionStore;
+    /** The campaign as the last turns of a fight left it, by their numbers (T-644). */
+    turns: Map<number, FileStore>;
     /** The folder of the built page. */
     page: string;
     /** The pages open, which wait for notices. */
@@ -505,6 +511,7 @@ function serve(server: Server, served: Served): Dashboard
             hookChat();
             served.notify();
         },
+        keepTurn: () => keepTurn(served),
         notify: () => served.notify(),
         chatChanged,
         deliver: () => deliverActs(served),

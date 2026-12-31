@@ -57,6 +57,22 @@ export function sectionTitles(text: string): string[]
 
 const rememberedTitles = rememberedByText((text: string): string[] => headingsOf(text.split("\n")).map((heading) => heading.title), 20_000);
 
+/** A text with the title of each section as `change` gives it, the rest as it is. */
+export function withTitles(text: string, change: (title: string) => string): string
+{
+    const lines = text.split("\n");
+
+    for (const heading of headingsOf(lines)) {
+        const title = change(heading.title);
+
+        if (title !== heading.title) {
+            lines[heading.line] = `${"#".repeat(heading.level)} ${title}`;
+        }
+    }
+
+    return lines.join("\n");
+}
+
 /** The names of the secret blocks, written `> [!secret] Name`, in a markdown text. */
 export function secretNames(text: string): string[]
 {

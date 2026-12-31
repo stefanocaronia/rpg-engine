@@ -134,6 +134,18 @@ export function calendarDay(calendar: Calendar, start: CalendarStart, gameDay: n
     return { day: left + 1, month: month.name, ...(month.season === undefined ? {} : { season: month.season }), ...year };
 }
 
+/** The game day that a day of our own calendar is, counting from the start as day 1; undefined before it, for a start without a year or another calendar. A 29 February is the 28th. */
+export function gameDayOf(calendar: Calendar, start: CalendarStart, date: Date): number | undefined
+{
+    if (calendar !== realCalendar || start.year === undefined) {
+        return undefined;
+    }
+
+    const at = (year: number, month: number, day: number): number => year * 365 + calendar.months.slice(0, month).reduce((total, { days }) => total + days, 0) + Math.min(day, calendar.months[month].days);
+    const day = at(date.getFullYear(), date.getMonth(), date.getDate()) - at(start.year, start.month, start.day) + 1;
+    return day < 1 ? undefined : day;
+}
+
 /** A day of the calendar as it is written: 15 April, spring; 15 April 1491, spring; 15 April when the month has no season. */
 export function formatCalendarDay(date: CalendarDay): string
 {

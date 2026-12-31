@@ -285,6 +285,23 @@ export interface HelperFailure
     values?: Record<string, string>;
 }
 
+/** An AI host's program as it starts, with no shell: the command, and the arguments before the host's own. */
+export interface AppProgram
+{
+    command: string;
+    args: string[];
+}
+
+/** The version of an AI host's program, and where a newer one is there, that one and who brings it. */
+export interface AppVersion
+{
+    version: string;
+    newer?: string;
+    /** The engine, at the player's click; the desktop app the program came with, by itself; or the player, by hand, with `command` where it is known. */
+    by?: "engine" | "app" | "hand";
+    command?: string;
+}
+
 /** The player's sign-in of a helper program: waiting for them in the browser, with the link it gave; done; or failed, and why. */
 export type HelperLogin = { state: "waiting"; link?: string; } | { state: "done"; } | ({ state: "failed"; } & HelperFailure);
 
@@ -332,6 +349,12 @@ export interface Helpers
     login(name: HelperName, ended?: (login: HelperLogin) => void): Promise<HelperLogin>;
     /** Stops the sign-in under way, its program and all it started; nothing where none is. */
     cancel(name: HelperName): void;
+    /** The version of a host's program, and the newer one there is, asked of who publishes it once a day; undefined where the program does not say its own. */
+    appVersion?(host: HostId, program: AppProgram): Promise<AppVersion | undefined>;
+    /** Updates a host's program where it is, by the way it was installed, one on this computer at a time: undefined once it says a newer version, else why not. */
+    updateApp?(host: HostId, program: AppProgram): Promise<HelperFailure | undefined>;
+    /** Whether this window of the engine, or another, is updating a host's program: it is not started meanwhile. */
+    updatingApp?(host: HostId): boolean;
 }
 
 /** What writes text from a brief outside the chat (D-406): whether it can now, and its answer, none when it gave none. */

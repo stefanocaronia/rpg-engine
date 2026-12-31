@@ -1,5 +1,6 @@
 import { readSettings } from "../../campaign/index.ts";
 import type { Context, SpendAsked, Spending } from "../../core/context.ts";
+import { allOrNothing } from "../../core/store.ts";
 import { comparableText, valueNamed } from "../../core/text.ts";
 import { logAnswer } from "../shared/asking/buttons.ts";
 import { counterOn, pageNamed, playerCharacter } from "../shared/asking/characters.ts";
@@ -85,7 +86,8 @@ export async function diceSpent(root: string, context: Context, question: string
                     return `${who} has no ${asked} that ${recipe.name} lets one spend.`;
                 }
 
-                const spent = spendDice(root, { ...context, actor: "player" }, now, spending, who, field, 1, { why: `${label(field)}: ${question}`, check: label(field) });
+                const how = { why: `${label(field)}: ${question}`, check: label(field) };
+                const spent = allOrNothing(() => spendDice(root, { ...context, actor: "player" }, now, spending, who, field, 1, how));
                 rolls.push({ id: spent.id, field, face: spent.faces[0] ?? 0, adds: spent.adds, total: spent.total });
                 notes.push(...spent.notes.filter((note) => !notes.includes(note)));
                 return undefined;

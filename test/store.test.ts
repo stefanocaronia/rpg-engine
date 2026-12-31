@@ -2,7 +2,8 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { files, FileStore, isInside, withFiles, withOwnFiles } from "../src/core/store.ts";
+import { Refusal } from "../src/core/refusal.ts";
+import { allOrNothing, files, FileStore, isInside, withFiles, withOwnFiles } from "../src/core/store.ts";
 import { makeTempFolder, removeFolder } from "./support.ts";
 
 let folder: string;
@@ -50,6 +51,20 @@ describe("the store of a call", () => {
         expect(Object.isFrozen(read())).toBe(true);
         expect(store.read(path, "other", (text) => text.length)).toBe(3);
         expect(new FileStore().text(path)).toBe("due");
+    });
+
+    it("gives its files as they are now for later: what changes after shows in neither their texts, their folders nor what was built from them (T-644)", () => {
+        const path = join(folder, "a.md");
+        writeFileSync(path, "uno");
+        const store = new FileStore();
+        const names = (from: FileStore): number => from.files(folder, () => true).length;
+        const built = (from: FileStore): string => from.remember("built", (changed) => changed === path, () => `${from.text(path)}!`);
+        expect([store.text(path), names(store), built(store)]).toEqual(["uno", 1, "uno!"]);
+        const before = store.asNow();
+        store.write(path, "due");
+        store.write(join(folder, "b.md"), "nuovo");
+        expect([store.text(path), names(store), built(store)]).toEqual(["due", 2, "due!"]);
+        expect([before.text(path), names(before), built(before)]).toEqual(["uno", 1, "uno!"]);
     });
 
     it("says a file is missing, and fails a reading that failed again the same way", () => {
@@ -141,6 +156,52 @@ describe("the store of a call", () => {
         expect(readFileSync(page, "utf8")).toBe("uno");
         expect(store.text(page)).toBe("uno");
         expect(existsSync(made)).toBe(false);
+    });
+
+    it("says that nothing changed of a work that had begun to write, a refusal keeping its code, and leaves as it is what stops one before", () => {
+        const store = new FileStore();
+
+        const stopped = (write: boolean, error: Error): unknown => {
+            try {
+                store.allOrNothing(() => {
+                    if (write) {
+                        store.write(join(folder, "Ennio.md"), "due");
+                    }
+
+                    throw error;
+                });
+            } catch (thrown) {
+                return thrown;
+            }
+
+            return undefined;
+        };
+
+        const plain = new Error("No such page.");
+        expect(stopped(false, plain)).toBe(plain);
+        expect(stopped(true, plain)).toMatchObject({ message: "No such page. Nothing changed.", cause: plain });
+        expect(stopped(true, new Refusal("A scene is open.", "scene-open", { scene: "Guado" }))).toMatchObject({ message: "A scene is open. Nothing changed.", code: "scene-open", values: { scene: "Guado" } });
+        expect(stopped(true, new Error("Too many. Nothing changed."))).toMatchObject({ message: "Too many. Nothing changed." });
+        expect(() =>
+            withFiles(store, () =>
+                allOrNothing(() => {
+                    throw plain;
+                }))
+        ).toThrow("No such page. Nothing changed.");
+    });
+
+    it("says in words what keeps a file from being written, and what to do, with the system's code", () => {
+        const path = join(folder, "Ennio.md");
+        mkdirSync(path);
+        let thrown: unknown;
+
+        try {
+            new FileStore().write(path, "uno");
+        } catch (error) {
+            thrown = error;
+        }
+
+        expect(thrown).toMatchObject({ code: "EISDIR", message: `${path} is a folder where the engine writes a file: move the folder away, then try again (EISDIR)` });
     });
 
     it("lists a folder's files as a new store would after its writes: the nearer first, then by path", () => {

@@ -28,6 +28,7 @@ import { givePicture } from "./pictures.ts";
 import { answerAsked, closeCard, listenForChanges, pageSeen, pointsShown, rollNamesOf, spendShown } from "./player.ts";
 import { changePref, sendPrefsScript, sharedPrefs } from "./prefs.ts";
 import { changeTrial, trialNow } from "./trial.ts";
+import { campaignRead } from "./turns.ts";
 import { addPackage, catalogNow, changeLibrary, changePackage, changeSaves, changeSetting, engineNow, exportCampaign, exportedFile, libraryNow, packagesNow, packageUpdatesNow, runForPlayer, takeLayerOff } from "./writes/index.ts";
 
 /** Answers a request to the dashboard: refused unless it comes from its own page at its own address; then by the page's API, else by the page's files. */
@@ -138,7 +139,7 @@ const routes: Record<string, Route> = {
     // The player's preferences of the page, the same on every device of theirs, the phone too (D-605).
     "/api/prefs": { get: ({ response, served }) => sendJson(response, 200, sharedPrefs(served)), post: ({ request, response, served }) => changePref(request, response, served) },
     "/api/modules": { get: ({ response, served }) => modulesNow(response, served) },
-    "/api/widgets": { get: ({ response, served }) => widgetsNow(response, served) },
+    "/api/widgets": { get: ({ response, served, url }) => widgetsNow(response, served, url.searchParams) },
     "/api/widget": { get: ({ response, served, url }) => widgetForCard(response, served, url.searchParams) },
     // The door to the player's phone on the home network (T-317, D-597): opened and closed, and its devices forgotten, from the computer's page alone.
     "/api/phone": {
@@ -311,7 +312,7 @@ async function runCommand(name: string, parameters: URLSearchParams, response: S
 
     // A flag of the command comes in the address as true or false, as view's map.
     const shape = command.input.shape as Record<string, z.ZodType>;
-    const given = [...parameters].map(([name, value]) => [name, shape[name] !== undefined && isBoolean(shape[name]) ? value === "true" : value]);
+    const given = [...parameters].filter(([name]) => name !== "turn").map(([name, value]) => [name, shape[name] !== undefined && isBoolean(shape[name]) ? value === "true" : value]);
     const parsed = command.input.strict().safeParse(Object.fromEntries(given));
 
     if (!parsed.success) {
@@ -320,8 +321,8 @@ async function runCommand(name: string, parameters: URLSearchParams, response: S
     }
 
     try {
-        await served.session.ready();
-        const result = await command.run(parsed.data, { ...served.context, texts: served.texts });
+        const { context } = await campaignRead(served, parameters);
+        const result = await command.run(parsed.data, { ...context, texts: served.texts });
         keepProblems(served, result);
         sendJson(
             response,
@@ -366,10 +367,10 @@ async function widgetForCard(response: ServerResponse, served: Served, query: UR
     const [owner, name, who] = [query.get("package") ?? "", query.get("widget") ?? "", query.get("who") ?? undefined];
 
     try {
-        await served.session.ready();
-        const shows = await withFiles(served.session, async () => {
-            const root = findCampaign(served.context.folder);
-            return root === undefined ? undefined : await packageWidget(root, served.context, owner, name, who === "" ? undefined : who);
+        const { store, context } = await campaignRead(served, query);
+        const shows = await withFiles(store, async () => {
+            const root = findCampaign(context.folder);
+            return root === undefined ? undefined : await packageWidget(root, context, owner, name, who === "" ? undefined : who);
         });
         sendJson(response, 200, shows === undefined ? {} : { shows });
     } catch (error) {
@@ -378,13 +379,13 @@ async function widgetForCard(response: ServerResponse, served: Served, query: UR
 }
 
 /** The widgets of the campaign's extensions as the page shows them (D-502): where each stands, and what it shows now; none without a campaign. */
-async function widgetsNow(response: ServerResponse, served: Served): Promise<void>
+async function widgetsNow(response: ServerResponse, served: Served, query: URLSearchParams): Promise<void>
 {
     try {
-        await served.session.ready();
-        const widgets = await withFiles(served.session, async () => {
-            const root = findCampaign(served.context.folder);
-            return root === undefined ? [] : await campaignWidgets(root, served.context);
+        const { store, context } = await campaignRead(served, query);
+        const widgets = await withFiles(store, async () => {
+            const root = findCampaign(context.folder);
+            return root === undefined ? [] : await campaignWidgets(root, context);
         });
         sendJson(response, 200, { widgets });
     } catch (error) {

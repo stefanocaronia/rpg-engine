@@ -413,7 +413,7 @@ function shownBetweenSessions(written: string): string
 
     const same = (way: string): boolean => {
         const offered = readBetweenSessions(way);
-        return read === "stops" || offered === "stops" ? read === offered : read !== undefined && offered !== undefined && read.game * offered.real === offered.game * read.real;
+        return typeof read === "string" || typeof offered === "string" ? read === offered : read !== undefined && offered !== undefined && read.game * offered.real === offered.game * read.real;
     };
 
     return betweenSessionsWays.find(same) ?? written;

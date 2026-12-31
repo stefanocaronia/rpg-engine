@@ -3,6 +3,7 @@ import { changeState, requireCampaign } from "../campaign/index.ts";
 import type { Context } from "../core/context.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
+import { allOrNothing } from "../core/store.ts";
 import { addDuration, formatDuration, formatGameDate, type GameDate, lastGameDay, minutesBetween, readDuration, readGameDate } from "../time/index.ts";
 import { newStateChecks } from "./shared/campaign/checks.ts";
 import { firstInChat } from "./shared/campaign/parts.ts";
@@ -40,8 +41,10 @@ export const advance = defineCommand({
             }
 
             const start = formatGameDate(request.to);
-            changeState(root, { date: start });
-            appendLogEntry(root, newDatedLogEntry(root, context, "time-advanced", "public", { to: start, why }));
+            allOrNothing(() => {
+                changeState(root, { date: start });
+                appendLogEntry(root, newDatedLogEntry(root, context, "time-advanced", "public", { to: start, why }));
+            });
             const next = nextAfter(plannedEvents(world).filter(isDated), request.to);
             const calendar = calendarText(root, context, request.to);
             const extensionLines = await timePassedLines(root, context, request.to, request.to);
@@ -75,7 +78,7 @@ export const advance = defineCommand({
             throw new Error(`${formatGameDate(end)} is before now, ${formatGameDate(now)}: time never goes back.`);
         }
 
-        const passed = passTime(root, context, world, now, wanted, why, input.by ?? input.to ?? "");
+        const passed = allOrNothing(() => passTime(root, context, world, now, wanted, why, input.by ?? input.to ?? ""));
         const lines = passed.passed === 0 ? passed : { ...passed, extensionLines: await timePassedLines(root, context, now, addDuration(now, passed.passed)) };
         // What the time passed leaves that cannot be true together, as one knocked out who woke at 0 (CHK-3).
         const checks = newStateChecks(root, context);

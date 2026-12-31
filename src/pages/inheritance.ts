@@ -42,6 +42,16 @@ export function baseChain(world: World, page: Page): Page[]
     return chain;
 }
 
+/** The pages that share the name a page's chain of bases stops at, so that it reads nothing from there on (INH-3), those it may derive from first; undefined when it stops at none. */
+export function sharedBase(world: World, page: Page): Page[] | undefined
+{
+    const last = [page, ...baseChain(world, page)].at(-1) ?? page;
+    const field = baseFieldOf(last.type);
+    const [name] = field === undefined ? [] : linksIn(last.fields[field]);
+    const found = name === undefined || last.system !== undefined ? [] : pagesWithName(world, name);
+    return found.length > 1 ? [...found].sort((first, second) => Number(second.type === field) - Number(first.type === field)) : undefined;
+}
+
 /** A page's fields with what it inherits (INH-4–INH-8): what it holds wins, then the nearest base; a name in another case is the same field, an empty value is missing. */
 export function inheritedFields(world: World, page: Page): Record<string, unknown>
 {

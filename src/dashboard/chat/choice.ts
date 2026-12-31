@@ -5,14 +5,18 @@ import { t } from "../text.ts";
 
 /**
  * How an app stands for the player (T-290): ready to play; to sign in to, or waiting for the browser where the player signs in; to install, or being
- * installed; or one the page cannot drive yet. An account not known counts as signed in: if it is not, opening the chat says so.
+ * installed; being updated, when its program may not be there for a moment; or one the page cannot drive yet. An account not known counts as signed in: if it is not, opening the chat says so.
  */
-export type HostState = "ready" | "signIn" | "signingIn" | "install" | "installing" | "later";
+export type HostState = "ready" | "signIn" | "signingIn" | "install" | "installing" | "updating" | "later";
 
 export function hostState(host: ChatHost): HostState
 {
     if (!host.ready) {
         return "later";
+    }
+
+    if (host.updating === true) {
+        return "updating";
     }
 
     if (!host.found) {
@@ -41,6 +45,7 @@ export function hostStateWords(state: HostState): string | undefined
         signingIn: t("signing in…"),
         install: t("to install"),
         installing: t("installing…"),
+        updating: t("updating…"),
         later: t("not yet"),
     };
 

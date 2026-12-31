@@ -67,6 +67,8 @@ const acrossOut = 0.75;
 const acrossMore = 0.24;
 // How narrow a few cards side by side may be, rather than larger in two lines.
 const leastAbreast = 62;
+// How many cards on the table lie apart, each whole, though of one slot: a reading, whatever slot the master gives.
+const mostApart = 5;
 // The room of a name over a hand alone.
 const leastName = 130;
 // Under this width the discards lie beside the deck, not over it.
@@ -328,7 +330,9 @@ function laySlots(slots: ToLay[], box: Box, room: Room): Spot[][]
 {
     const gap = gapOf(room.phone);
     const across = box.right - box.left;
-    const stepOf = ({ count, isPile }: ToLay, width: number): number => (count < 2 ? 0 : isPile ? pileEdge / (count - 1) : Math.min(width * (count < 4 ? 0.3 : 0.5), (across - width) / (count - 1)));
+    const isApart = slots.reduce((sum, { count, isPile }) => sum + (isPile ? 1 : count), 0) <= mostApart;
+    const shareOf = (count: number): number => (isApart ? 1.08 : count < 4 ? 0.3 : 0.5);
+    const stepOf = ({ count, isPile }: ToLay, width: number): number => (count < 2 ? 0 : isPile ? pileEdge / (count - 1) : Math.min(width * shareOf(count), (across - width) / (count - 1)));
     const widthOf = (slot: ToLay, width: number): number => width + stepOf(slot, width) * (slot.count - 1);
     const tallOf = (width: number): number => width * cardRatio + 4;
 
@@ -350,7 +354,7 @@ function laySlots(slots: ToLay[], box: Box, room: Room): Spot[][]
     };
 
     // A few cards side by side, as a hand of tarots is read, rather than larger in two lines.
-    const abreast = (across - gap * (slots.length - 1)) / slots.reduce((sum, { count, isPile }) => sum + 1 + (count < 2 || isPile ? 0 : 0.3 * (count - 1)), 0);
+    const abreast = (across - gap * (slots.length - 1)) / slots.reduce((sum, { count, isPile }) => sum + 1 + (count < 2 || isPile ? 0 : (isApart ? shareOf(count) : 0.3) * (count - 1)), 0);
     let width = Math.min(room.phone ? 118 : room.width > 900 ? 190 : 150, across, slots.length < 5 && abreast >= leastAbreast ? abreast : Infinity);
 
     while (width > 8 && linesOf(width).length * (tallOf(width) + gap) - gap > box.bottom - box.top) {

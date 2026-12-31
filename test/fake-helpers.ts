@@ -1,9 +1,16 @@
 // Codex and Claude Code as a test drives them: how each stands, its look held until the test answers it, and its sign-in and installation ended when the test says.
-import type { AppName, HelperFailure, HelperLogin, HelperName, Helpers, HelperState } from "../src/core/context.ts";
+import type { AppName, AppVersion, HelperFailure, HelperLogin, HelperName, Helpers, HelperState } from "../src/core/context.ts";
+import type { HostId } from "../src/core/hosts.ts";
 
 /** Fake programs and their controls: what was asked, the looks waiting, and the ends of the sign-ins and installations under way. */
 export interface DrivenHelpers extends Helpers
 {
+    /** What each host's program says of its version, none where not given. */
+    versions: Partial<Record<HostId, AppVersion>>;
+    /** The hosts another window of the engine is updating. */
+    updatedElsewhere: Set<HostId>;
+    /** Ends the update of a host's program under way: undefined once done, else why not. */
+    endUpdate(host: HostId, failed: HelperFailure | undefined): void;
     states: Partial<Record<HelperName, HelperState>>;
     asked: string[];
     /** Answers every look waiting, as the programs stand now. */
@@ -21,6 +28,9 @@ export function drivenHelpers(states: Partial<Record<HelperName, HelperState>> =
     const looks: (() => void)[] = [];
     const logins = new Map<HelperName, (login: HelperLogin) => void>();
     const installs = new Map<AppName, (failed: HelperFailure | undefined) => void>();
+    const updates = new Map<HostId, (failed: HelperFailure | undefined) => void>();
+    const versions: Partial<Record<HostId, AppVersion>> = {};
+    const updatedElsewhere = new Set<HostId>();
 
     const tryInstall = (name: AppName): Promise<HelperFailure | undefined> => {
         asked.push(`install ${name}`);
@@ -29,7 +39,19 @@ export function drivenHelpers(states: Partial<Record<HelperName, HelperState>> =
 
     return {
         states,
+        versions,
+        updatedElsewhere,
         asked,
+        appVersion: (host) => {
+            asked.push(`version ${host}`);
+            return Promise.resolve(versions[host]);
+        },
+        updateApp: (host) => {
+            asked.push(`update ${host}`);
+            return new Promise((done) => updates.set(host, done));
+        },
+        updatingApp: (host) => updatedElsewhere.has(host),
+        endUpdate: (host, failed) => updates.get(host)?.(failed),
         state: () => {
             throw new Error("the blocking status was asked");
         },

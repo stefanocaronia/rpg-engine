@@ -5,6 +5,7 @@ import type { PackageOrigin } from "../../packages/index.ts";
 import type { ThemePreview } from "../../themes/index.ts";
 import type { AdventureExported, AdventureInstalled, AdventureRemoved } from "../shared/books/adventures.ts";
 import type { InstalledLanguage, InstalledSystem } from "./here.ts";
+import type { SetupAnswered } from "./setup.ts";
 
 /** A kind of square that went with a package, and the places of the campaign whose maps still draw it (GRD-7). */
 export interface NeutralKind
@@ -52,7 +53,7 @@ export type PackageResult =
     }
     /** A game system or an extension package new made, by its title, npm name and the name its commands start with, in its folder. */
     | { kind: "package-made"; made: "system" | "extension"; title: string; package: string; name: string; folder: string; }
-    | ({ kind: "adventure-installed"; } & AdventureInstalled)
+    | ({ kind: "adventure-installed"; setup?: SetupAnswered; } & AdventureInstalled)
     | ({ kind: "adventure-removed"; } & AdventureRemoved)
     | ({ kind: "exported"; } & AdventureExported);
 

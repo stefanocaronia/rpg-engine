@@ -245,6 +245,24 @@ describe("the keeper of the models", () => {
         expect(asks).toHaveLength(1);
     });
 
+    it("asks again at the next look once the host's program is another file, whatever time its list had left, and never for the same one", async () => {
+        const { keeper, asks } = keeping();
+        void keeper.ready("claudeCode", "2.1.332");
+        await asks[0].answer(opus);
+        keeper.models("claudeCode", "2.1.332");
+        expect(asks).toHaveLength(1);
+        // Updated while its chat was open: only what is known is read, and nothing starts beside it.
+        expect(keeper.known("claudeCode")).toEqual(opus);
+        expect(asks).toHaveLength(1);
+        expect(keeper.models("claudeCode", "2.1.358")).toEqual(opus);
+        expect(asks).toHaveLength(2);
+        // Changed again while it is asked: the answer may be the old one's.
+        keeper.models("claudeCode", "2.1.359");
+        await asks[1].answer(sonnet);
+        keeper.models("claudeCode", "2.1.359");
+        expect(asks).toHaveLength(3);
+    });
+
     it("keeps a list ten minutes, then asks again when shown, and tells only when it changed", async () => {
         const { keeper, asks, changes, move } = keeping();
         keeper.models("claudeCode");

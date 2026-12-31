@@ -10,6 +10,8 @@ export interface Shown
     system?: { name: string; title: string; attribution?: string; };
     now?: string;
     calendar?: CalendarDay;
+    /** The game runs in real time: the top shows the player's own clock (TIM-9). */
+    real?: true;
     party: Member[];
     /** With more than one player character, the one in the foreground, whose place the page shows (VIEW-12). */
     foreground?: string;
@@ -113,6 +115,7 @@ export function shownOf({ view, member, page, asked, pack, choices }: Reading, b
         system: played?.system,
         now: played?.now,
         calendar: played?.calendar,
+        real: played?.real,
         party: played?.party ?? [],
         foreground: played?.foreground,
         chosen: member?.name,

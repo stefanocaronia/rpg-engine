@@ -38,6 +38,7 @@ export const change = defineCommand({
         + "recipe applies a rest of the game system once you have advanced its hours. "
         + 'Example: page Bruna, field {{counter}}, by -3, why "bitten by the wolf"; or recipe "{{rest}}".',
     group: "game",
+    allOrNothing: true,
     playOnly: true,
     positionals: ["page", "field"],
     input: z.object({

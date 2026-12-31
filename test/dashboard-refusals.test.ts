@@ -8,14 +8,14 @@ import { chatNews, endedLog, endedWords, tableWords } from "../src/dashboard/cha
 import type { ChatSaid, MasterShown } from "../src/dashboard/data.ts";
 import { setWriting } from "../src/dashboard/kind.ts";
 import { openCampaign } from "../src/dashboard/launcher/api.ts";
-import { campaignWhy, failureText, installWhy, refusalText, signInWhy, tableLineText } from "../src/dashboard/parts/refusals.ts";
+import { campaignWhy, failureText, installWhy, refusalText, signInWhy, tableLineText, updateWhy } from "../src/dashboard/parts/refusals.ts";
 import { appRefusals } from "../src/dashboard/parts/refusals/apps.ts";
 import { chatRefusals } from "../src/dashboard/parts/refusals/chat.ts";
 import { gameRefusals } from "../src/dashboard/parts/refusals/game.ts";
 import { launcherRefusals } from "../src/dashboard/parts/refusals/launcher.ts";
 import { packageRefusals } from "../src/dashboard/parts/refusals/packages.ts";
 import { setLanguage } from "../src/dashboard/text.ts";
-import type { InstallCode, SignInCode } from "../src/helpers/index.ts";
+import type { InstallCode, SignInCode, UpdateCode } from "../src/helpers/index.ts";
 import type { EndCode } from "../src/master/index.ts";
 import { pageFolder } from "./i18n/phrases.ts";
 
@@ -83,6 +83,16 @@ const installCodes: Record<InstallCode, string> = {
     "app-install-failed": "why",
 };
 
+/** Why an app's last update failed (`UpdateCode`). */
+const updateCodes: Record<UpdateCode, string> = {
+    "elsewhere": "",
+    "update-in-use": "host",
+    "update-unchanged": "host version",
+    "update-stopped": "host",
+    "update-said": "why",
+    "update-failed": "why",
+};
+
 /** The lines the table writes among the chat's messages, besides why a turn failed. */
 const tableLineCodes: Record<string, string> = { "turn-silent": "", "turn-silent-tool": "tool", "turn-failed": "", "went-back": "save" };
 
@@ -132,6 +142,11 @@ const refusalCodes: Record<string, string> = {
     "signin-not-installed": "host",
     "signin-none-to-cancel": "host",
     "install-from-page": "host page",
+    "update-none": "host",
+    "update-chat-open": "host",
+    "update-chat-elsewhere": "host folder",
+    "update-signing-in": "host",
+    "app-updating": "host",
     // The launcher: a campaign opened, made or added.
     "campaign-gone": "root",
     "launcher-closing": "",
@@ -248,6 +263,7 @@ describe("what the engine says by a code, in the page's words (T-267, T-325)", (
         // One under way in another window is no failure, and has no why: the app's row says it in its own line.
         expect(unsaid(signInCodes, (code, values) => signInWhy(code, values, "Codex"))).toEqual(["elsewhere"]);
         expect(unsaid(installCodes, installWhy)).toEqual(["elsewhere"]);
+        expect(unsaid(updateCodes, updateWhy)).toEqual(["elsewhere"]);
     });
 
     it("keeps each refusal's code to one part of the page's words", () => {

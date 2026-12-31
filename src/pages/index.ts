@@ -23,13 +23,14 @@ export {
     removedFieldName,
     sameAsBase,
     sectionFollowersOf,
+    sharedBase,
     shownPart,
     uniquePage,
     writtenFieldName,
 } from "./inheritance.ts";
 export { layeredPage, layeredPages, layerFolder, type LayerMark, layerParts, layersFolderName, layerTakes, systemOriginal } from "./layers.ts";
 export { type Level, levelOf, levelProblems, levelsOf, readLevel } from "./levels.ts";
-export { carriedWeight, entriesWeight, type LoadRule, poundsInKilograms, weightUnit } from "./load.ts";
+export { carriedWeight, entriesWeight, holdsWeightless, type LoadRule, poundsInKilograms, weightUnit } from "./load.ts";
 export { type MapField, mapKey, mapOf, mapProblems, type PlaceMap, readMapField, sameFrame } from "./maps.ts";
 export {
     everyGoalTicked,
@@ -52,12 +53,12 @@ export {
     withoutSecretBlocks,
     withoutUnreadSecrets,
 } from "./markdown.ts";
-export { entryNamed, entryReference, type ListHolder, namingListsOf, pageListType, sectionInLanguage, strayEntry } from "./page-lists.ts";
+export { entryNamed, entryReference, type ListHolder, namingListsOf, ownSection, pageListType, sectionInLanguage, strayEntry } from "./page-lists.ts";
 export { formatHexLine, formatPosition, hexLinePoints, hexLinesHelp, type Position, readHexLine, readPosition, widestHexLine } from "./positions.ts";
 export { applyRename, planRename, type Renamed, renamedLinks, type RenamePlan, withoutAliases } from "./rename-page.ts";
 export { readStops, type Stops } from "./roads.ts";
 export { countedText, entryOfKind, type EntryReading, readEntry, withStackCount } from "./stacks/entry.ts";
-export { carriesKind, carriesNamed, entryKind, entryPage, goodsNamed, type HeldStack, heldStacks, heldStacksOfKind, isKind, kindNamed, ownStack, pageNamedQuietly, type Stack, stackName, stacksOf } from "./stacks/kinds.ts";
+export { carriesKind, carriesNamed, entryKind, entryPage, goodsNamed, type HeldStack, heldStacks, heldStacksOfKind, isKind, kindNamed, notKindReason, ownStack, pageNamedQuietly, type Stack, stackName, stacksOf } from "./stacks/kinds.ts";
 export { type OpenedPack, openPacks } from "./stacks/packs.ts";
 export { canHold, containerFieldOf, isCoreField, isCounterField, isEmptyField, isStandardField, listFieldNames, misspelledFieldProblem, misspelledStandardField, newPageFields, standardValues } from "./standard-fields.ts";
 export { alwaysInList, declaredKind, hidingMessage, isDeclaredUncounted, kindIn, kindMessage, readOnlyMessage, systemKnowsReason, systemLabel } from "./system-pages.ts";
@@ -98,6 +99,7 @@ export {
     playerCharacters,
     searchPages,
     searchSystemPages,
+    sharedNameMessage,
     sharedNames,
     systemFirstFix,
     type SystemInfo,

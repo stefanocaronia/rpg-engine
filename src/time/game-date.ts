@@ -72,10 +72,11 @@ export function readTimeRate(text: string): TimeRate | undefined
     return game === undefined || real === undefined || more.length > 0 ? undefined : { game, real };
 }
 
-/** The game time between sessions as a setting writes it (D-133): stops, or a rate of game time to real time; undefined when it reads as neither. */
-export function readBetweenSessions(text: string): "stops" | TimeRate | undefined
+/** The game time between sessions as a setting writes it (D-133): stops, real, the player's own clock, or a rate of game time to real time; undefined when it reads as none. */
+export function readBetweenSessions(text: string): "stops" | "real" | TimeRate | undefined
 {
-    return text.trim().toLowerCase() === "stops" ? "stops" : readTimeRate(text);
+    const word = text.trim().toLowerCase();
+    return word === "stops" || word === "real" ? word : readTimeRate(text);
 }
 
 /** A duration as it is written: 1d 6h, 45m; 0m for no time. */

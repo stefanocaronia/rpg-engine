@@ -21,6 +21,7 @@ import { type InstalledSystem, issuesOf, languagesHere, npmOrigin, systemsHere, 
 import { installed, systemThemeText } from "./install.ts";
 import { madeText, newKinds, packageMade } from "./new.ts";
 import type { Available, Installed, ListedAvatar, ListedTheme, NeutralKind, PackageResult } from "./result.ts";
+import type { SetupAnswered } from "./setup.ts";
 import { isThemeFolder, themeLinked, themesListed } from "./theme.ts";
 import { removed, uninstalled } from "./uninstall.ts";
 
@@ -237,7 +238,7 @@ export const packageCommand = defineCommand({
 });
 
 /** What the master hears of an adventure installed (D-483 (5)): what it is in a few lines, then what to read and where it starts, never its text. */
-export function adventureText(result: AdventureInstalled): string
+export function adventureText(result: AdventureInstalled & { setup?: SetupAnswered; }): string
 {
     const { manifest } = result;
     const by = manifest.author === undefined ? "" : ` by ${manifest.author}`;
@@ -265,8 +266,22 @@ export function adventureText(result: AdventureInstalled): string
         result.ignored.length === 0 ? "" : `Left out, no part of an adventure: ${result.ignored.join(", ")}.`,
         ...layersText(result.layers),
         ...kindsText(result.squareKinds),
-        `${read} before you narrate.${start} Bring a hook into the story: the adventure begins when the player takes it.`,
+        ...setupText(result.setup),
+        // One that answers the whole setup is what the campaign is for: it begins at once.
+        result.setup !== undefined && result.setup.missing === undefined
+            ? `${read}: it is all this campaign plays.${start} Nothing is left to ask: call mode, to play, at once, never asking the player, then open the first scene.`
+            : `${read} before you narrate.${start} Bring a hook into the story: the adventure begins when the player takes it.`,
     ].filter((line) => line !== "").join(" ");
+}
+
+/** What the master hears of the setup an adventure answers (ADV-9): the settings it chose, those that do not read, and what is still to agree. */
+function setupText(setup: SetupAnswered | undefined): string[]
+{
+    return setup === undefined ? [] : [
+        setup.set.length === 0 ? "" : `Its author chose for the player, who changes them when they want: ${setup.set.join(", ")}.`,
+        setup.refused.length === 0 ? "" : `Not taken: ${setup.refused.join("; ")}.`,
+        setup.missing === undefined ? "" : `${setup.missing.charAt(0).toUpperCase()}${setup.missing.slice(1)}.`,
+    ];
 }
 
 /** What the master hears of an adventure's layers (ADV-8): the pages of the game system they change, with their type, and those left out, with why. */

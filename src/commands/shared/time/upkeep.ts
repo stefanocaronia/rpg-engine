@@ -158,7 +158,7 @@ function alikeOnce(lines: string[], unit = "days"): string[]
     return [...alike.values()].map(({ line, days }) => (days === 1 ? line : `${line} (${days} ${unit} alike; the last shown)`));
 }
 
-/** One member's day, which never stops the time that has passed: a page that cannot be written becomes a line with what to do (UPK-1). */
+/** One member's day, which never stops the time that has passed: a page that does not take it, as one of two by one name, becomes a line with what to do (UPK-1). */
 function safeUpkeep(root: string, context: Context, name: string, upkeep: NonNullable<GameSystem["upkeep"]>): string
 {
     try {

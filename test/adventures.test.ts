@@ -351,6 +351,128 @@ describe("package export (ADV-7)", () => {
     });
 });
 
+describe("an adventure that brings its player and answers the setup (ADV-9)", () => {
+    const withSetup = (setup: string): string => `${manifest}\nsetup: ${setup}`;
+    const guest = { "world/characters/Tu.md": "---\nrole: pc\n---\n\nWhoever comes in.\n" };
+
+    // The same with the whole sheet the fake system asks.
+    const wholeGuest = "---\nrole: pc\nvocations: ['[[Warden]] 1']\nrenown: 0\nmight: 1\ngrace: 1\nwit: 1\nskilled: [hiding]\ngrit: 5/5\nresolve: 1/1\nstride: 9 m\n---\n\nWhoever comes in.\n";
+
+    /** A campaign just made, still in its setup, with nothing answered but its system. */
+    async function newCampaign(): Promise<{ root: string; run: (...args: string[]) => ReturnType<typeof runCommandLine>; }>
+    {
+        const root = makeTempFolder();
+        const own: Context = { ...testContext(root), confirm: { ask: () => Promise.resolve("yes") } };
+        const run = (...args: string[]) => runCommandLine(args, own);
+        expect((await run("init", "--name", "Nuova", "--system", "fake")).exitCode).toBe(0);
+        return { root, run };
+    }
+
+    it("sets what the player has not answered, in the setup alone, and says what is still to agree and what does not read", async () => {
+        const { root, run } = await newCampaign();
+        await run("config", "lethality", "epic");
+        const result = await run("package", "install", adventureFolder(guest, withSetup("{language: it, lethality: narrative, difficulty: story, units: furlongs}")));
+        expect(result.exitCode).toBe(0);
+        const settings = readFileSync(join(root, "campaign.yaml"), "utf8");
+        expect(settings).toContain("language: it");
+        expect(settings).toContain("lethality: epic");
+        expect(settings).toContain("difficulty: story");
+        expect(result.output).toContain("Its author chose for the player, who changes them when they want: language it, difficulty story.");
+        expect(result.output).toMatch(/Not taken: units furlongs \(.*\)\./);
+        expect(result.output).toContain("Still to agree with the player:");
+        expect(result.output).toContain("Bring a hook into the story");
+        expect(existsSync(join(root, "world", "characters", "Il pozzo", "Tu.md"))).toBe(true);
+    });
+
+    it("has the master enter play at once, asking nothing, when it answers it all and brings the player's character", async () => {
+        const { run } = await newCampaign();
+        const asked = (await run("status")).output;
+        const answers = {
+            language: "it",
+            difficulty: "story",
+            lethality: "narrative",
+            mentor: "off",
+            saves: "free",
+            rigor: "smooth",
+            dice: "digital",
+            "master-rolls": "behind the screen",
+            units: "metric",
+            character: "the player's own",
+            companions: "none",
+            "calendar-start": "today",
+            "between-sessions": "real",
+            pictures: "none",
+            "pictures-by": "chat",
+            lines: "none",
+            veils: "none",
+            premise: "A well.",
+            preparation: "on the fly",
+            length: "one evening",
+            harshness: "gentle",
+        };
+        const result = await run("package", "install", adventureFolder({ "world/characters/Tu.md": wholeGuest }, withSetup(JSON.stringify(answers))));
+        expect(asked).toContain("till to agree with the player");
+        expect(result.output).not.toContain("Not taken");
+        expect(result.output).toContain("Nothing is left to ask: call mode, to play, at once, never asking the player, then open the first scene.");
+        const entered = (await run("mode", "play")).output;
+        // The game's first date is the player's own hour, never one the master picks (TIM-9).
+        expect(entered).toMatch(/Call advance, to "day 1, \d\d:\d\d", first\./);
+        expect(entered).not.toContain("such as day 1, 18:00");
+    });
+
+    it("asks nothing of the sheet its author left blank in free play, before play and in it, under another name too", async () => {
+        const root = makeTempFolder();
+        const run = (...args: string[]) => runCommandLine(args, { ...testContext(root), confirm: { ask: () => Promise.resolve("yes") } });
+        await run("init", "--name", "Nuova", "--system", "free");
+        const free = manifest.replace(/^(needs|levels):.*\n/gm, "");
+        const result = await run("package", "install", adventureFolder(guest, free));
+        expect(result.exitCode, result.output).toBe(0);
+        expect((await run("status")).output).not.toContain("Tu's sheet");
+        writeFileSync(join(root, "state.yaml"), "mode: play\n");
+        expect((await run("rename", "Tu", "Marta")).exitCode).toBe(0);
+        expect((await run("status")).output).not.toContain("still lacks");
+        // One made here is still asked its sheet.
+        await run("write", "Ettore", "--type", "character", "--set", "role=pc");
+        expect((await run("status")).output).toContain("Ettore's sheet still lacks, by these names: concept, abilities.");
+    });
+
+    it("leaves the settings of a campaign in play alone, and is refused where the campaign has its own player character", async () => {
+        const result = await rpg("package", "install", adventureFolder({}, withSetup("{difficulty: brutal}")));
+        expect(result.output).not.toContain("Its author chose");
+        expect(readFileSync(join(folder, "campaign.yaml"), "utf8")).not.toContain("brutal");
+        const other = await newCampaign();
+        await other.run("write", "Ettore", "--type", "character", "--set", "role=pc");
+        const refused = await other.run("package", "install", adventureFolder(guest));
+        expect(refused.exitCode).toBe(1);
+        expect(refused.output).toContain("Il pozzo cannot be installed here: it is played as Tu, and the campaign has its own player character, Ettore. Install it in a new campaign. Nothing changed.");
+        expect(existsSync(join(other.root, "world", "places", "Il pozzo"))).toBe(false);
+    });
+
+    it("goes out of a campaign for writing with its player character and its answers", async () => {
+        const root = makeTempFolder();
+        const own = testContext(root);
+
+        const run = async (...args: string[]) => {
+            const result = await runCommandLine(args, own);
+            expect(result.output, args.join(" ")).toBeDefined();
+            expect(result.exitCode, result.output).toBe(0);
+            return result.output;
+        };
+
+        await run("init", "--name", "Il pozzo", "--kind", "writing", "--system", "fake", "--language", "it");
+        await run("write", "Pozzo", "--type", "place", "--text", "Un pozzo.");
+        await run("write", "Tu", "--type", "character", "--set", "role=pc", "--text", "Chi entra.");
+        await run("write", "Apertura", "--type", "topic", "--add", "tags=opening", "--set", "start=[[Pozzo]]", "--text", "Leggi [[Pozzo]].");
+        await run("config", "adventure", "setup: {lethality: narrative, difficulty: story}");
+        await run("package", "export");
+        const zip = join(root, "exports", "Il pozzo.adventure.zip");
+        const { run: other, root: there } = await newCampaign();
+        const result = await other("package", "install", zip);
+        expect(result.output).toContain("lethality narrative, difficulty story");
+        expect(readFileSync(join(there, "world", "characters", "Il pozzo", "Tu.md"), "utf8")).toContain("role: pc");
+    });
+});
+
 describe("the layers an adventure carries over its game system (ADV-8, SYS-11)", () => {
     const layersFolder = "layers/fake/world/creatures";
     const houndLayer = `${layersFolder}/Bog Hound.md`;

@@ -35,6 +35,7 @@ export const cards = defineCommand({
         + "To give a card away for good, or sell it, write an item in its new owner with card set to its name and deck to a link to its deck: the card leaves the deck by itself, and is back once the item is inside the deck. "
         + 'Example: deck "Worn Deck", moves [{do: "shuffle", from: "all"}, {do: "deal", to: ["Kira", "Varro"], count: 3}, {do: "move", to: "bottom", up: true}].',
     group: "game",
+    allOrNothing: true,
     playOnly: true,
     positionals: ["deck"],
     input: z.object({

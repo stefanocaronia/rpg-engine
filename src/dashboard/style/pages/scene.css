@@ -159,8 +159,10 @@
         cursor: pointer;
     }
 
-    /* While the scene goes by turns, the place in one line: its mark, name and what holds there; its text opens under it. */
+    /* While the scene goes by turns, and wherever the place has a map (D-675), the place in one line: its mark, name and what holds there; its picture and its
+       text open under it. */
     .place-line {
+        margin-bottom: var(--gap);
         border: 1px solid var(--rule);
         border-radius: var(--radius-l);
         background: var(--panel);
@@ -595,6 +597,12 @@
 
         .place-band.over .place-about {
             padding: 12px 14px 14px;
+        }
+
+        /* The button stays beside the name, what holds there under them. */
+        .place-line .place-env {
+            order: 1;
+            flex-basis: 100%;
         }
 
         .place-line-text {
@@ -1521,17 +1529,19 @@
             --size: 48px;
         }
 
-        /* On a phone the band, the place, the order, the map, then the character's card; on the player's turn the card comes up under the place. */
+        /* On a phone the band, the place, a package's card that comes first, the order, the map, then the character's card; on the player's turn that card
+           comes up over the map. */
         .in-turns > .scene-body {
             display: flex;
             flex-direction: column;
+            align-items: stretch;
         }
 
         .in-turns > .scene-body > .turn-band {
             order: -3;
         }
 
-        .in-turns > .scene-body > :is(.place-line, .place-band) {
+        .in-turns > .scene-body > :is(.place-line, .place-band, .widget-cards.lead) {
             order: -2;
         }
 

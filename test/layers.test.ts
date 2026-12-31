@@ -241,12 +241,39 @@ describe("SYS-11: the merge of a layer, with the system's translation (D-542)", 
     it.each([
         ["a field under the name the system gives it, the translation kept", { fields: { grit: "12/12" }, body: "" }, { Grit: "12/12", guard: 7 }, page.body, page.translated],
         ["a section the translation has, replaced in both", { fields: {}, body: "## Bite\n\nTre dadi." }, page.fields, "A long dog.\n\n## Bite\n\nTre dadi.", "Un cane lungo.\n\n## Bite\n\nTre dadi."],
-        ["a section the translation lacks: the translation goes", { fields: {}, body: "## Howl\n\nUlula." }, page.fields, "A long dog.\n\n## Bite\n\nTwo dice.\n\n## Howl\n\nUlula.", undefined],
+        ["a section of the layer's own, added to both", { fields: {}, body: "## Howl\n\nUlula." }, page.fields, "A long dog.\n\n## Bite\n\nTwo dice.\n\n## Howl\n\nUlula.", "Un cane lungo.\n\n## Bite\n\nDue dadi.\n\n## Howl\n\nUlula."],
+        [
+            "a secret, added to both as a secret",
+            { fields: {}, body: "> [!secret] Tana\n> Nel fango." },
+            page.fields,
+            "A long dog.\n\n## Bite\n\nTwo dice.\n\n> [!secret] Tana\n> Nel fango.",
+            "Un cane lungo.\n\n## Bite\n\nDue dadi.\n\n> [!secret] Tana\n> Nel fango.",
+        ],
         ["the introduction, in both", { fields: {}, body: "Un cane solo." }, page.fields, "Un cane solo.\n\n## Bite\n\nTwo dice.", "Un cane solo.\n\n## Bite\n\nDue dadi."],
         ["a field no layer changes, read from the system all the same", { fields: { tags: ["x"], name: "Cane" }, body: "" }, page.fields, page.body, page.translated],
         ["a heading with no text of its own, which takes nothing away", { fields: {}, body: "## Bite\n" }, page.fields, page.body, page.translated],
         ["a heading with no text and nothing under it, which is no section", { fields: {}, body: "## Howl\n" }, page.fields, page.body, page.translated],
-        ["a section written under one the page has, added inside it a level below", { fields: {}, body: "# Bite\n\n## Lock\n\nIt holds." }, page.fields, "A long dog.\n\n## Bite\n\nTwo dice.\n\n### Lock\n\nIt holds.", undefined],
+        [
+            "a section written under one the page has, added inside it a level below",
+            { fields: {}, body: "# Bite\n\n## Lock\n\nIt holds." },
+            page.fields,
+            "A long dog.\n\n## Bite\n\nTwo dice.\n\n### Lock\n\nIt holds.",
+            "Un cane lungo.\n\n## Bite\n\nDue dadi.\n\n### Lock\n\nIt holds.",
+        ],
+        [
+            "a line after the system's text, which goes after the translation's",
+            { fields: {}, body: "A long dog.\n\nNero.\n\n## Bite\n\nTwo dice.\n\nAvvelenato." },
+            page.fields,
+            "A long dog.\n\nNero.\n\n## Bite\n\nTwo dice.\n\nAvvelenato.",
+            "Un cane lungo.\n\nNero.\n\n## Bite\n\nDue dadi.\n\nAvvelenato.",
+        ],
+        [
+            "a line after the translation's text, which goes after the system's",
+            { fields: {}, body: "Un cane lungo.\n\nNero.\n\n## Bite\n\nDue dadi.\n\nAvvelenato." },
+            page.fields,
+            "A long dog.\n\nNero.\n\n## Bite\n\nTwo dice.\n\nAvvelenato.",
+            "Un cane lungo.\n\nNero.\n\n## Bite\n\nDue dadi.\n\nAvvelenato.",
+        ],
     ])("%s", (_, layer, fields, body, translated) => {
         const merged = layeredPage(page, layer, "layers/fake/world/creatures/Bog Hound.md");
         expect(merged.fields).toEqual(fields);
@@ -254,6 +281,121 @@ describe("SYS-11: the merge of a layer, with the system's translation (D-542)", 
         expect(merged.translated).toBe(translated);
         expect(merged).toMatchObject({ name: "Bog Hound", system: "fake", title: "Cane di palude" });
         expect(systemOriginal(merged)).toBe(page);
+    });
+});
+
+describe("SYS-11: a layer's section by its title in either language", () => {
+    // Traits and Actions by the system's words, the others by their place.
+    const words = { Traits: "Tratti", Actions: "Azioni" };
+    const stalker: Page = {
+        name: "Reed Stalker",
+        type: "creature",
+        path: "world/creatures/Reed Stalker.md",
+        fields: {},
+        body: "A thin hunter.\n\n## Traits\n\n### Nimble Escape\n\nIt slips away.\n\n## Actions\n\n### Knife\n\nOne die.",
+        system: "fake",
+        translated: "Un cacciatore magro.\n\n## Tratti\n\n### Fuga agile\n\nSguscia via.\n\n## Azioni\n\n### Coltello\n\nUn dado.",
+    };
+    const merged = (body: string, page = stalker): Page => layeredPage(page, { fields: {}, body }, "layer", undefined, words);
+
+    it.each([["Knife"], ["Coltello"]])("replaces a section named %s in both texts, each under its own title", (title) => {
+        const page = merged(`## ${title}\n\nTre dadi.`);
+        expect(page.body).toBe(stalker.body.replace("One die.", "Tre dadi."));
+        expect(page.translated).toBe(stalker.translated?.replace("Un dado.", "Tre dadi."));
+        expect(page.layer?.sections).toEqual(["Knife"]);
+    });
+
+    it.each([["Traits"], ["Tratti"]])("adds a section written under %s inside it in both texts", (title) => {
+        const page = merged(`## ${title}\n\n### Branco\n\nCaccia in due.`);
+        expect(page.body).toBe(stalker.body.replace("It slips away.", "It slips away.\n\n### Branco\n\nCaccia in due."));
+        expect(page.translated).toBe(stalker.translated?.replace("Sguscia via.", "Sguscia via.\n\n### Branco\n\nCaccia in due."));
+    });
+
+    it("takes no section for another where the translation orders them otherwise: one it cannot tell takes the translation away, one a word names stays", () => {
+        const page = { ...stalker, translated: "Un cacciatore magro.\n\n## Azioni\n\n### Coltello\n\nUn dado.\n\n## Tratti\n\n### Fuga agile\n\nSguscia via." };
+        expect(merged("## Knife\n\nTre dadi.", page).translated).toBeUndefined();
+        expect(merged("## Actions\n\nColpisce due volte.", page).translated).toContain("## Azioni\n\nColpisce due volte.\n\n### Coltello\n\nUn dado.");
+    });
+
+    it("is the same section for write, named in one language or in the other: a line after the player's text, the text given back, nothing twice", async () => {
+        const systems = makeTempFolder();
+        cpSync(join(import.meta.dirname, "systems", "fake"), join(systems, "fake"), { recursive: true });
+        writeFileSync(join(systems, "fake", stalker.path), `${stalker.body}\n`);
+        mkdirSync(join(systems, "fake", "translations", "it", "world", "creatures"), { recursive: true });
+        writeFileSync(join(systems, "fake", "translations", "it", stalker.path), `---\nname: Cacciatore di canne\n---\n\n${stalker.translated}\n`);
+        context = { ...context, systemFolders: [systems, ...context.systemFolders] };
+        const layer = "layers/fake/world/creatures/Reed Stalker.md";
+        await ok("write", "Cacciatore di canne#Coltello", "--layer", "--append", "--text", "È avvelenato.");
+        expect(layerText(layer)).toBe("## Knife\n\nOne die.\n\nÈ avvelenato.\n");
+        expect(await ok("show", "Reed Stalker")).toContain("### Coltello\n\nUn dado.\n\nÈ avvelenato.");
+        await ok("write", "Reed Stalker#Knife", "--layer", "--append", "--text", "Brucia.");
+        expect(await ok("show", "Reed Stalker")).toContain("### Coltello\n\nUn dado.\n\nÈ avvelenato.\n\nBrucia.");
+        expect(await ok("show", "Reed Stalker#Coltello")).toContain("One die.\n\nÈ avvelenato.\n\nBrucia.");
+        // The introduction too, the rest of the page still in the campaign's language.
+        await ok("write", "Reed Stalker", "--layer", "--append", "--text", "Ha paura del fuoco.");
+        expect(await ok("show", "Reed Stalker")).toContain("Un cacciatore magro.\n\nHa paura del fuoco.\n\n## Tratti\n\n### Fuga agile");
+        await ok("write", "Reed Stalker", "--layer", "--text", "Un cacciatore magro.");
+        await ok("write", "Reed Stalker#Coltello", "--layer", "--text", "Un dado.");
+        expect(layerText(layer)).toBeUndefined();
+        expect(await ok("validate")).toBe("No problems.");
+    });
+});
+
+describe("SYS-11: a layer over a translated page never gives a text to another section, nor a secret to the player (T-645)", () => {
+    const file = "layers/fake/world/creatures/Reed Stalker.md";
+    const own = "A thin hunter.\n\n## Traits\n\n### Nimble Escape\n\nIt slips away.\n\n## Actions\n\n### Knife\n\nOne die.\n\n## Legendary Actions\n\n### Knife (legendary)\n\nTwo dice.";
+    const translated = "Un cacciatore magro.\n\n## Tratti\n\n### Fuga agile\n\nSguscia via.\n\n## Azioni\n\n### Coltello\n\nUn dado.\n\n## Azioni leggendarie\n\n### Coltello\n\nDue dadi.";
+
+    beforeEach(() => {
+        const systems = makeTempFolder();
+        cpSync(join(import.meta.dirname, "systems", "fake"), join(systems, "fake"), { recursive: true });
+        writeFileSync(join(systems, "fake", "world", "creatures", "Reed Stalker.md"), `${own}\n`);
+        mkdirSync(join(systems, "fake", "translations", "it", "world", "creatures"), { recursive: true });
+        writeFileSync(join(systems, "fake", "translations", "it", "world", "creatures", "Reed Stalker.md"), `---\nname: Cacciatore di canne\n---\n\n${translated}\n`);
+        context = { ...context, systemFolders: [systems] };
+    });
+
+    it("of two sections with one translated title, the first alone is known by it: a line for the second never lands on the first", async () => {
+        await ok("write", "Reed Stalker#Knife (legendary)", "--layer", "--append", "--text", "Brucia.");
+        expect(await ok("show", "Reed Stalker")).toContain("### Knife\n\nOne die.\n\n## Legendary Actions\n\n### Knife (legendary)\n\nTwo dice.\n\nBrucia.");
+        await ok("write", "Reed Stalker", "--layer", "--reset");
+        await ok("write", "Reed Stalker#Coltello", "--layer", "--append", "--text", "Punge.");
+        expect(await ok("show", "Reed Stalker")).toContain("### Coltello\n\nUn dado.\n\nPunge.\n\n## Azioni leggendarie\n\n### Coltello\n\nDue dadi.");
+    });
+
+    it.each([["Knife"], ["Coltello"]])("a secret called %s, as a section of the page, is refused, and one written by hand stays a secret beside it", async (title) => {
+        expect(await refused("write", `Reed Stalker#${title}`, "--layer", "--secret", "--text", "Teme il sale.")).toBe(
+            '"Knife" is a section of Reed Stalker, not a secret: write it without secret, or give the secret another name. Nothing changed.',
+        );
+        expect(layerText(file)).toBeUndefined();
+        handWrite(file, `> [!secret] ${title}\n> Teme il sale.\n`);
+        const shown = await ok("show", "Reed Stalker");
+        expect(shown).toContain("### Coltello\n\nUn dado.");
+        expect(shown).toContain(`> [!secret] ${title}\n> Teme il sale.`);
+        await ok("write", "Ettore", "--type", "character", "--set", "role=pc", "--set", "creature=[[Reed Stalker]]");
+        expect(await ok("view", "Ettore")).not.toContain("Teme il sale");
+        expect(await ok("view", "Reed Stalker")).not.toContain("Teme il sale");
+    });
+
+    it("a layer that writes one section by both its titles, as an old one may, keeps the two texts", async () => {
+        handWrite(file, "## Knife\n\nTre dadi.\n\n## Coltello\n\nQuattro dadi.\n");
+        await ok("write", "Reed Stalker#Knife", "--layer", "--append", "--text", "Brucia.");
+        await ok("write", "Reed Stalker#Coltello", "--layer", "--append", "--text", "Punge.");
+        expect(layerText(file)).toBe("## Knife\n\nTre dadi.\n\nBrucia.\n\n## Coltello\n\nQuattro dadi.\n\nPunge.\n");
+    });
+
+    it("a text that goes on from the translation's is kept from the system's own, so that it holds in any language", async () => {
+        await ok("write", "Reed Stalker#Fuga agile", "--layer", "--text", "Sguscia via.\n\nSempre.");
+        expect(layerText(file)).toBe("## Nimble Escape\n\nIt slips away.\n\nSempre.\n");
+        expect(await ok("show", "Reed Stalker")).toContain("### Fuga agile\n\nSguscia via.\n\nSempre.");
+        await ok("config", "language", "en");
+        expect(await ok("show", "Reed Stalker")).toContain("### Nimble Escape\n\nIt slips away.\n\nSempre.");
+    });
+
+    it("a row added under a table stays in it, in both texts", () => {
+        const page: Page = { name: "Rope", type: "item", path: "world/items/Rope.md", fields: {}, body: "| m | kg |\n|---|---|\n| 10 | 2 |", system: "fake", translated: "| metri | chili |\n|---|---|\n| 10 | 2 |" };
+        const merged = layeredPage(page, { fields: {}, body: `${page.body}\n| 20 | 4 |` }, "layer");
+        expect([merged.body, merged.translated]).toEqual([`${page.body}\n| 20 | 4 |`, `${page.translated ?? ""}\n| 20 | 4 |`]);
     });
 });
 

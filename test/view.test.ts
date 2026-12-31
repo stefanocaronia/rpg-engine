@@ -517,6 +517,28 @@ describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
         expect(place.here.map((person: { name: string; }) => person.name)).toEqual(["Kira", "Bran", "Varro"]);
     });
 
+    it("in a wide place, as a town or a quarter, leaves out whom it knows somewhere in it, but not in an inn with its rooms nor in a scene there", async () => {
+        const here = async (): Promise<string[]> => JSON.parse(await ok("view", "--json")).place.here.map((person: { name: string; }) => person.name);
+        await ok("write", "Kira", "--add", "knows=[[Varro]]");
+        await ok("write", "Guado", "--add", "contains=[[Varro]]", "--set", "kind=village");
+        // A village with nothing in it is all in sight.
+        expect(await here()).toEqual(["Kira", "Bran", "Varro"]);
+        await ok("write", "Bottega", "--type", "place", "--in", "Guado");
+        expect(await here()).toEqual(["Kira", "Bran"]);
+        await ok("scene", "open", "--title", "In piazza", "--type", "social", "--place", "Guado", "--with", "Kira", "--with", "Varro");
+        expect(await here()).toEqual(["Kira", "Bran", "Varro"]);
+        await ok("scene", "close", "--summary", "Due parole.");
+        expect(await here()).toEqual(["Kira", "Bran"]);
+        await ok("write", "Guado", "--set", "kind=inn");
+        expect(await here()).toEqual(["Kira", "Bran", "Varro"]);
+        // With no kind written, a place is wide once it holds many.
+        await ok("write", "Guado", "--unset", "kind");
+        expect(await here()).toEqual(["Kira", "Bran", "Varro"]);
+        await ok("write", "Stalla", "--type", "place", "--in", "Guado");
+        await ok("write", "Pozzo", "--type", "place", "--in", "Guado");
+        expect(await here()).toEqual(["Kira", "Bran"]);
+    });
+
     it("VIEW-3: leaves out an entry of the environment that is only a link the character cannot read, and writes such a link among other words as its words", async () => {
         await ok("write", "Guado#Patto col barone", "--secret", "--text", "Il villaggio paga il barone.");
         await ok("write", "Guado#Incontri", "--text", "> [!secret]\n> Un orso nei lecci.");

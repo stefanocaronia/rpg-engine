@@ -40,6 +40,7 @@ export const mood = defineCommand({
         + "neutral takes a mood away. "
         + "Example: master worried; master surprised, moment; Lena afraid.",
     group: "game",
+    allOrNothing: true,
     playOnly: true,
     positionals: ["who", "mood"],
     input: z.object({

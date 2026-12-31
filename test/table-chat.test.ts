@@ -340,6 +340,20 @@ describe("the table's chat with the master", () => {
         expect(chat.shown().messages).toEqual([{ id: 1, from: "player", text: "I open the chest." }]);
     });
 
+    it("tells the master what time it is with the words, in a game that runs in real time, and never shows it as the player's (TIM-9)", () => {
+        let now = 1000;
+        const asked: (number | undefined)[] = [];
+        const { chat, master } = opened({ now: () => now, clock: (since) => (asked.push(since), since === undefined ? undefined : "It is 15:47.") });
+        chat.say("I come in.");
+        now = 5000;
+        master.emit({ type: "turnEnd", reason: "done" });
+        now = 9000;
+        chat.say("I am back.");
+        expect(asked).toEqual([undefined, 5000]);
+        expect(master.sent).toEqual(["I come in.", "I am back.\n\n[From the table, not the player: It is 15:47.]"]);
+        expect(chat.shown().messages.filter(({ from }) => from === "player").map((message) => "text" in message && message.text)).toEqual(["I come in.", "I am back."]);
+    });
+
     it("keeps the files the player attached with their words, in the chat and in its flow, which reads back only a list of names (D-589 (4))", () => {
         const { chat, master } = opened();
         const files = ["inbox/map.png", "inbox/sheet.pdf"];
@@ -688,6 +702,7 @@ describe("the table's chat with the master", () => {
         master.emit({ type: "turnEnd", reason: "done" });
         chat.say("Go in");
         master.emit({ type: "text", block: 0, text: "Inside." });
+        master.emit({ type: "turnEnd", reason: "done" });
         expect(chat.shown().messages).toEqual([
             { id: 1, from: "player", text: "Look around" },
             { id: 2, from: "master", text: "The hall is dark.\n\nA door creaks." },
@@ -923,6 +938,7 @@ describe("what the engine tells the table's chat between the master's words", ()
         master.emit({ type: "text", block: 0, text: "Roll it." });
         chat.rolled("Ettore: 1d20 = 12", roll);
         master.emit({ type: "text", block: 0, text: "A hit." });
+        master.emit({ type: "turnEnd", reason: "done" });
         expect(chat.shown().messages.slice(1)).toEqual([
             { id: 2, from: "master", text: "Roll it." },
             { id: 3, from: "roll", text: "Ettore: 1d20 = 12", roll },
@@ -1137,6 +1153,47 @@ describe("the models a host offers at the table", () => {
         await settle();
         expect(asked).toHaveLength(2);
         expect(chat.shown().hosts.find((host) => host.id === "claudeCode")?.models).toEqual(listed);
+    });
+
+    it("updates the host's program at the page's click, opening no chat meanwhile; updated while a chat is open, its models are asked once the chat closes (T-663)", async () => {
+        const program = join(makeTempFolder(), "claude-program");
+        writeFileSync(program, "old");
+        const helpers = drivenHelpers({ claude: "ready" }, true);
+        helpers.versions.claudeCode = { version: "2.1.332", newer: "2.1.358", by: "engine" };
+        listed = [{ id: "opus", name: "Opus 5.5", efforts: [] }];
+        let clock = 0;
+        const chat = chatWith({ helpers, now: () => clock, driver: (host) => (host === "claudeCode" ? { ...driver, program: () => ({ command: program, args: [] }) } : undefined) });
+
+        const shownHost = async (): Promise<unknown> => {
+            chat.shown();
+            await settle();
+            return chat.shown().hosts.find((host) => host.id === "claudeCode");
+        };
+
+        expect(await shownHost()).toMatchObject({ version: "2.1.332", newer: "2.1.358", update: { by: "engine" }, models: listed });
+
+        expect(chat.hostWish({ update: { host: "claudeCode" } })).toBeUndefined();
+        expect(chat.open(choice)).toMatchObject({ code: "app-updating", values: { host: "Claude Code" } });
+        writeFileSync(program, "the new one");
+        helpers.versions.claudeCode = { version: "2.1.358" };
+        listed = [{ id: "opus", name: "Opus 5.6", efforts: [] }];
+        helpers.endUpdate("claudeCode", undefined);
+        await settle();
+        expect(await shownHost()).toMatchObject({ version: "2.1.358", models: listed });
+
+        // With its chat open, another program updates it: nothing is asked beside the chat, however long the page reads.
+        expect(chat.open(choice)).toBeUndefined();
+        const before = asked.length;
+        writeFileSync(program, "a newer one still");
+        const earlier = listed;
+        listed = [{ id: "opus", name: "Opus 6", efforts: [] }];
+        clock = 60_000;
+        expect(await shownHost()).toMatchObject({ models: earlier });
+        expect(asked).toHaveLength(before);
+        expect(chat.hostWish({ update: { host: "claudeCode" } })).toMatchObject({ code: expect.stringMatching(/^update-/) as unknown });
+        chat.close();
+        expect(await shownHost()).toMatchObject({ models: listed });
+        expect(asked).toHaveLength(before + 1);
     });
 
     it("never asks the models of the host whose chat is open or opening, only those known; the other hosts' as always", async () => {
@@ -1806,8 +1863,8 @@ describe("the master's work between calls (T-511)", () => {
         chat.say("I climb down to the yard.");
         master.emit({ type: "text", block: 0, text: "One moment, " });
         master.emit({ type: "text", block: 0, text: "I set up the dock." });
-        // While the master writes them, the words are the message in course, as ever.
-        expect(saidOf(chat).at(-1)).toEqual(["master", "One moment, I set up the dock.", undefined]);
+        // While the master writes them, the page reads none of the words: they may still be work (T-618).
+        expect(saidOf(chat)).toEqual([["player", "I climb down to the yard.", undefined]]);
         master.emit(tool("t1", "show"));
         master.emit({ type: "text", block: 1, text: "Now Spillo descends and Identifies." });
         master.emit(tool("t2", "rules"));
@@ -1857,6 +1914,39 @@ describe("the master's work between calls (T-511)", () => {
         expect(saidOf(chat).at(-1)).toEqual(["master", "You lie in the wet grass for an hour.", undefined]);
     });
 
+    it("shows the words that come once they are more than a note's, tell a roll, speak out of the game, or the turn ends, never a note before it is one (T-618)", () => {
+        const { chat, master } = opened();
+        const story = "The rain has stopped, and the yard smells of rust and wet rope. Somewhere above you a door opens, then closes, and a man coughs twice, slowly, in the dark.";
+        chat.say("I shoot at the camera.");
+        master.emit({ type: "text", block: 0, text: "Zinco missed the camera" });
+        master.emit({ type: "text", block: 0, text: "; now Spillo acts." });
+        expect(saidOf(chat).slice(1)).toEqual([]);
+        expect(chat.shown().chat?.writes).toBe(true);
+        master.emit(tool("t1", "roll"));
+        expect(saidOf(chat).slice(1)).toEqual([["master", "Zinco missed the camera; now Spillo acts.", true]]);
+        // Story by its length, as it comes; and the few words after it, held until they are said to be work or story.
+        master.emit({ type: "text", block: 1, text: story });
+        expect(saidOf(chat).at(-1)).toEqual(["master", story, undefined]);
+        master.emit(tool("t2", "ask"));
+        expect(saidOf(chat).at(-1)).toEqual(["master", story, true]);
+        master.emit({ type: "text", block: 2, text: "The lens cracks [roll 745a16b9]." });
+        expect(saidOf(chat).at(-1)).toEqual(["master", "The lens cracks [roll 745a16b9].", undefined]);
+        master.emit(tool("t3", "scene"));
+        master.emit({ type: "text", block: 3, text: "Now Corti arrives." });
+        expect(saidOf(chat).at(-1)).toEqual(["master", "The lens cracks [roll 745a16b9].", undefined]);
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(saidOf(chat).at(-1)).toEqual(["master", "The lens cracks [roll 745a16b9].\n\nNow Corti arrives.", undefined]);
+    });
+
+    it("says that the master wrote nothing where all they wrote in the turn is work, which the page keeps closed (T-618)", () => {
+        const { chat, master } = opened();
+        chat.say("I wait.");
+        master.emit({ type: "text", block: 0, text: "Now Corti arrives." });
+        master.emit(tool("t1", "scene"));
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(saidOf(chat).slice(1).map(([from, , work]) => [from, work])).toEqual([["master", true], ["table", undefined]]);
+    });
+
     it("counts no work as story before a question, and keeps the co-author's proposals before an ask in an adventure being written", () => {
         const { chat, master } = opened();
         chat.say("I watch the yard.");
@@ -1882,9 +1972,9 @@ describe("the master's work between calls (T-511)", () => {
         chat.say("I swing.");
         chat.turnTold("Your mace lands hard on his shoulder and he drops to one knee.");
         master.emit({ type: "text", block: 0, text: "Now the brigand." });
-        expect(chat.shown().passed).toBeUndefined();
+        // Words that may be work are not shown yet, nor what comes of the turn they would open; once work, they never open it.
+        expect(chat.shown().passed).toEqual(passed);
         master.emit(tool("t1", "scene"));
-        // The words became work: the page holds the view as the turn passed again, until the story of the next.
         expect(chat.shown().passed).toEqual(passed);
         master.emit({ type: "text", block: 1, text: "He spits blood and comes on." });
         master.emit({ type: "turnEnd", reason: "done" });
@@ -2197,6 +2287,7 @@ describe("the fight's turns as the master tells them in scene next's told (T-402
         chat.say("I swing at the brigand.");
         chat.turnTold("The mace cracks against his shoulder and he reels back.");
         master.emit({ type: "text", block: 0, text: "He lunges back at you, blade low." });
+        master.emit({ type: "turnEnd", reason: "done" });
         expect(chat.shown().messages.at(-1)).toMatchObject({ from: "master", fightTurn: true });
         expect(chat.shown().messages.at(-1)?.sight).toBeUndefined();
         expect(logged.at(-1)).toContain("the scene is torn");
@@ -2622,8 +2713,8 @@ describe("the engine's marks of clocks and turns in the master's words (D-586)",
         });
         chat.say("I run.");
         master.emit({ type: "text", block: 0, text: "The bells ring. [clock La marcia] " });
-        // While the master writes, the message has no values yet.
-        expect(chat.shown().messages.at(-1)).toEqual({ id: 2, from: "master", text: "The bells ring. [clock La marcia] " });
+        // While the master writes, the message's marks are not resolved yet.
+        expect(asked).toEqual([]);
         master.emit({ type: "text", block: 0, text: "[clock Nebbia] Run." });
         master.emit({ type: "turnEnd", reason: "done" });
         expect(asked).toEqual(["The bells ring. [clock La marcia] [clock Nebbia] Run."]);

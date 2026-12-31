@@ -1,13 +1,14 @@
 // How each AI host's account stands on this computer and how the player gets there: Claude Code's and Codex's asked of their own status in the background,
 // their sign-in started and cancelled from the page, their installation by the engine, as OpenCode's (D-587); the other hosts sign in from their own app, and
 // install from their page.
-import type { AppName, HelperFailure, HelperLogin, HelperName, Helpers, HelperState } from "../core/context.ts";
+import type { AppName, AppProgram, HelperFailure, HelperLogin, HelperName, Helpers, HelperState } from "../core/context.ts";
 import { type HostId, hosts } from "../core/hosts.ts";
 import { type RefusalBody, refusalWords } from "../core/refusal.ts";
 import { hostApp, hostHelper, type InstallCode, type SignInCode } from "./programs.ts";
+import { type AppUpdate, updateKeeper } from "./update-keeper.ts";
 
-/** A host's account as the page shows it, how its sign-in and installation are reached, and how one under way or failed stands. */
-export interface HostAccess
+/** A host's account as the page shows it, how its sign-in and installation are reached, how one under way or failed stands, and its program's version. */
+export interface HostAccess extends AppUpdate
 {
     /** Signed in, out, or not known: a host that cannot tell without opening a chat, or one not looked at yet. */
     account: "in" | "out" | "unknown";
@@ -53,6 +54,10 @@ export interface AccessKeeper
     cancelSignIn(host: HostId): string | undefined;
     /** Installs a host in the engine's folder, once however often it is asked: why not, else undefined. */
     install(host: HostId): string | undefined;
+    /** Updates a host's program, once however often it is asked: why not, else undefined. */
+    tryUpdate(host: HostId): RefusalBody | undefined;
+    /** Why a host's program cannot start now, as it is being updated in this window of the engine or another; undefined where it can. */
+    updating(host: HostId): RefusalBody | undefined;
     /** As signIn, cancelSignIn and install: why not as a refusal, the words with their code and values for the page to say in its language. */
     trySignIn(host: HostId): RefusalBody | undefined;
     tryCancelSignIn(host: HostId): RefusalBody | undefined;
@@ -66,7 +71,11 @@ export interface AccessOptions
     changed(): void;
     /** Whether a chat of the host is open, or opening: its program's status is not asked meanwhile, as the chat tells by itself when the player is signed out. */
     busy?: (host: HostId) => boolean;
-    /** A host's account changed, signed in or out, or installed: told before `changed`. */
+    /** A host's program on this computer, the one its chat starts: its version is read from it. */
+    program?: (host: HostId) => AppProgram | undefined;
+    /** The folder of another campaign with a chat of the host open on this computer: its program is not updated meanwhile. */
+    playedIn?: (host: HostId) => string | undefined;
+    /** A host's account changed, signed in or out, or installed, or its program was updated: told before `changed`. */
     accountChanged?: (host: HostId) => void;
     /** Where each look is said, with its time, as it starts and as it ends: in, out or not known, nothing of what the program printed. */
     log?: (line: string) => void;
@@ -104,6 +113,7 @@ export function accessKeeper(options: AccessOptions): AccessKeeper
 {
     const now = options.now ?? Date.now;
     const kept = new Map<AppName, Kept>();
+    const updates = updateKeeper({ ...options, updated: (host) => options.accountChanged?.(host), now });
 
     const busy = (name: AppName): boolean => {
         const host = helperHost.get(name);
@@ -139,8 +149,10 @@ export function accessKeeper(options: AccessOptions): AccessKeeper
     const look = (name: HelperName, why: "first" | "asked" | "ended"): void => {
         const one = entry(name);
 
-        // While its chat is open or its sign-in or installation runs, the last known stands: what ends them looks again.
-        if (busy(name) || one.signingIn === true || one.installing === true) {
+        const host = helperHost.get(name);
+
+        // While its chat is open or its sign-in, installation or update runs, the last known stands: what ends them looks again.
+        if (busy(name) || one.signingIn === true || one.installing === true || (host !== undefined && updates.updating(host))) {
             return;
         }
 
@@ -211,12 +223,29 @@ export function accessKeeper(options: AccessOptions): AccessKeeper
     const known = (host: HostId): HostAccess => {
         const name = hostHelper[host];
         const app = hostApp[host];
+        const update = updates.shown(host);
 
         if (name !== undefined) {
-            return { ...shownOf(entry(name)), signIn: "page", install: { page: installPages[host], engine: true } };
+            return { ...shownOf(entry(name)), signIn: "page", install: { page: installPages[host], engine: true }, ...update };
         }
 
-        return app === undefined ? { account: "unknown", install: { page: installPages[host] } } : { ...shownOf(entry(app)), install: { page: installPages[host], engine: true } };
+        return app === undefined
+            ? { account: "unknown", install: { page: installPages[host] }, ...update }
+            : { ...shownOf(entry(app)), install: { page: installPages[host], engine: true }, ...update };
+    };
+
+    const updating = (host: HostId): RefusalBody | undefined => {
+        const app = hosts[host].name;
+        return updates.updating(host) ? refusalWords(`${app} is being updated: wait for it to end, then try again.`, "app-updating", { host: app }) : undefined;
+    };
+
+    const tryUpdate = (host: HostId): RefusalBody | undefined => {
+        const name = hostHelper[host];
+        const app = hosts[host].name;
+
+        return name !== undefined && entry(name).signingIn === true
+            ? refusalWords(`The sign-in to ${app} is under way: finish it or cancel it, then update.`, "update-signing-in", { host: app })
+            : updates.tryUpdate(host);
     };
 
     const trySignIn = (host: HostId): RefusalBody | undefined => {
@@ -235,6 +264,12 @@ export function accessKeeper(options: AccessOptions): AccessKeeper
 
         if (one.signingIn === true) {
             return undefined;
+        }
+
+        const held = updating(host);
+
+        if (held !== undefined) {
+            return held;
         }
 
         const attempt = ++one.attempt;
@@ -281,6 +316,13 @@ export function accessKeeper(options: AccessOptions): AccessKeeper
 
         if (entry(name).installing === true) {
             return undefined;
+        }
+
+        const held = updating(host);
+
+        // Not there for a moment while its update puts the new one in its place.
+        if (held !== undefined) {
+            return held;
         }
 
         shown(name, (one) => {
@@ -330,6 +372,8 @@ export function accessKeeper(options: AccessOptions): AccessKeeper
                 look(name, "first");
             }
 
+            updates.look(host);
+
             return known(host);
         },
         known,
@@ -340,6 +384,8 @@ export function accessKeeper(options: AccessOptions): AccessKeeper
         signIn: (host) => trySignIn(host)?.error,
         cancelSignIn: (host) => tryCancelSignIn(host)?.error,
         install: (host) => tryInstall(host)?.error,
+        tryUpdate,
+        updating,
         trySignIn,
         tryCancelSignIn,
         tryInstall,

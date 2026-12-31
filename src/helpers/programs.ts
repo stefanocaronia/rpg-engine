@@ -5,12 +5,14 @@ import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { accessSync, constants, existsSync, readFileSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import type { AppName, HelperFailure, HelperLogin, HelperName, Helpers, HelperState, PicturesReady } from "../core/context.ts";
+import type { AppName, AppProgram, HelperFailure, HelperLogin, HelperName, Helpers, HelperState, PicturesReady } from "../core/context.ts";
 import { isProgramStub } from "../core/files.ts";
-import type { HostId } from "../core/hosts.ts";
-import { claimMark, releaseMark } from "../core/process-mark.ts";
+import { type HostId, hosts } from "../core/hosts.ts";
+import { claimMark, markHolder, releaseMark } from "../core/process-mark.ts";
 import { endingOf, stopGently, stopTree, whenEnded } from "../core/process.ts";
+import { isNewerVersion } from "../core/version.ts";
 import { desktopProgram } from "./desktop.ts";
+import { lastSaid, newestKeeper, programVersion, runProgram, updateArguments, type UpdateCode, type UpdateWay, updateWay } from "./updates.ts";
 
 // The npm package of each program, and its name for the player.
 const packages: Record<AppName, string> = { codex: "@openai/codex", claude: "@anthropic-ai/claude-code", opencode: "@opencode/cli" };
@@ -44,6 +46,9 @@ const signInSaid = (said: string): HelperFailure => signInFailure("signin-said",
 const npmStopped = (name: AppName): HelperFailure => installFailure("app-install-stopped", `npm stopped without installing ${packages[name]}`, { package: packages[name] });
 const npmSaid = (said: string): HelperFailure => installFailure("app-install-said", `npm said: ${said}`, { why: said });
 
+// Why an update fails, as for an installation; the program's name for the player is the value `host`.
+const updateFailure = (code: UpdateCode, why: string, values?: Record<string, string>): HelperFailure => ({ why, code, ...(values === undefined ? {} : { values }) });
+
 // How long the player has to sign in, in the browser that opened (neither program stops waiting by itself).
 const loginWait = 10 * 60 * 1000;
 
@@ -52,6 +57,9 @@ const linkWait = 5000;
 
 // How long an installation may take: the probe's took 13 to 21 seconds.
 const installWait = 5 * 60 * 1000;
+
+// How long a program's own update may take: it downloads hundreds of megabytes.
+const updateWait = 15 * 60 * 1000;
 
 // How long a program may take to say its status or its version.
 const statusWait = 15_000;
@@ -63,14 +71,15 @@ const queueWait = 15_000;
 const ownGroup = process.platform !== "win32";
 
 // The sign-ins under way, or failed and not yet told, by program; the installations under way; how each program stood when last asked; how many times one
-// came ready here, after which the makers of pictures ask again; and how many installations run here, which hold the computer's mark.
+// came ready here, after which the makers of pictures ask again; and the last installation or update asked here, which the next waits for, and how many run or wait.
 const logins = new Map<HelperName, LoginRun>();
 // The programs whose sign-in program still runs, cancelled or out of time ones too, as it ends gently: another started meanwhile would write the same sign-in.
 const signingIn = new Map<HelperName, ChildProcess>();
 const installs = new Map<AppName, Promise<HelperFailure | undefined>>();
 const states = new Map<HelperName, HelperState>();
 let changes = 0;
-let installsHere = 0;
+let lastWork: Promise<unknown> = Promise.resolve();
+let works = 0;
 
 /** A sign-in under way, or failed and not yet told: how it stands, its program, who waits for its end, and how it is stopped. */
 interface LoginRun
@@ -95,12 +104,41 @@ export function computerHelpers(folder = toolsFolder(), environment: NodeJS.Proc
 {
     const tryInstall = (name: AppName): Promise<HelperFailure | undefined> => {
         // One installation of a program at a time: a call the host gave up on and asked again waits for the first.
-        const running = installs.get(name) ?? installAlone(name, folder).finally(() => installs.delete(name));
+        const running = installs.get(name) ?? alone(folder, () => installHelper(name, folder)).finally(() => installs.delete(name));
         installs.set(name, running);
         return running;
     };
 
+    const newest = newestKeeper();
+    const wayOf = (host: HostId, program: AppProgram): UpdateWay => updateWay(host, program, { packageName: packageOf(host), folder, environment });
+
     return {
+        appVersion: async (host, program) => {
+            const version = await programVersion(program, appEnvironment(host));
+
+            if (version === undefined) {
+                return undefined;
+            }
+
+            const way = wayOf(host, program);
+            const newer = await newest(host, packageOf(host), way.stable === true);
+            return newer === undefined || !isNewerVersion(newer, version) ? { version } : { version, newer, by: way.by, ...(way.command === undefined ? {} : { command: way.command }) };
+        },
+        updateApp: async (host, program) => {
+            // Said on the computer before anything runs: no window opens a chat with a program being replaced.
+            const mark = markFile(folder, `update-${host}`);
+
+            if (!claimMark(mark)) {
+                return installElsewhere;
+            }
+
+            try {
+                return await alone(folder, () => updateProgram(host, program, wayOf(host, program)));
+            } finally {
+                releaseMark(mark);
+            }
+        },
+        updatingApp: (host) => markHolder(markFile(folder, `update-${host}`)) !== undefined,
         state: (name) => helperState(name, folder, environment).state,
         look: async (name) => noteState(name, await lookAtHelper(name, folder, environment)),
         install: async (name) => (await tryInstall(name))?.why,
@@ -236,6 +274,12 @@ export async function lookAtHelper(name: HelperName, folder = toolsFolder(), env
     }
 
     return said;
+}
+
+/** Whether an installation or an update runs here, or waits its turn: this process does not end meanwhile, which would leave a program half replaced. */
+export function programsAtWork(): boolean
+{
+    return works > 0;
 }
 
 /** How many times a program came ready on this computer since the engine started: a maker that said no asks again after one. */
@@ -535,29 +579,27 @@ function packageBin(name: AppName, modules: string): string | undefined
 }
 
 /**
- * Installs a program as installHelper does, one installation in the engine's folder on this computer: another window of the engine, a table or the launcher,
- * may have one under way in the same folder, which npm cannot share.
+ * An installation or an update, one at a time in this process and on this computer: two windows of the engine, a table and the launcher, may ask for one in
+ * the same folder, which npm cannot share.
  */
-async function installAlone(name: AppName, folder: string): Promise<HelperFailure | undefined>
+function alone(folder: string, work: () => Promise<HelperFailure | undefined>): Promise<HelperFailure | undefined>
 {
     const mark = markFile(folder, "install");
 
-    if (!claimMark(mark)) {
-        return installElsewhere;
-    }
+    works++;
+    const turn = lastWork.then(async () => {
+        if (!claimMark(mark)) {
+            return installElsewhere;
+        }
 
-    installsHere++;
-
-    try {
-        return await installHelper(name, folder);
-    } finally {
-        // The mark is this process's: it goes once its last installation ended.
-        installsHere--;
-
-        if (installsHere === 0) {
+        try {
+            return await work();
+        } finally {
             releaseMark(mark);
         }
-    }
+    }).finally(() => works--);
+    lastWork = turn.catch(() => undefined);
+    return turn;
 }
 
 /** The file of a mark of work done alone in the engine's folder, as a sign-in or an installation. */
@@ -566,22 +608,76 @@ function markFile(folder: string, work: string): string
     return join(folder, "marks", work);
 }
 
-/**
- * Installs a program in the engine's folder with npm, never globally (D-425), its package's own setup run by the engine, as npm 12 runs none unasked and
- * refuses to be asked for a folder of its own: undefined once it answers there, else why not.
- */
+/** Installs a program in the engine's folder with npm, never globally (D-425): undefined once it answers there, else why not. */
 async function installHelper(name: AppName, folder: string): Promise<HelperFailure | undefined>
 {
-    const installed = await runStep(`npm install --prefix "${folder}" ${packages[name]} --ignore-scripts --no-audit --no-fund --loglevel=error`, tmpdir());
-    const setUp = installed.code === 0 ? await packageSetUp(join(folder, "node_modules", ...packages[name].split("/"))) : installed;
+    const ran = await npmInstall(packages[name], folder);
     const line = installedLine(name, folder);
 
-    if (setUp.code === 0 && line !== undefined && await answersLater(name, line)) {
+    if (ran.code === 0 && line !== undefined && await answersLater(name, line)) {
         return undefined;
     }
 
-    const said = setUp.errors.trim().split("\n").filter((one) => one.trim() !== "").at(-1)?.trim();
+    const said = lastSaid(ran.errors);
     return said === undefined ? npmStopped(name) : npmSaid(said);
+}
+
+/**
+ * The newest of a package put in a folder with npm, or in the global folder whose prefix it is; its own setup run by the engine, as npm 12 runs none unasked
+ * and refuses to be asked for a folder of its own.
+ */
+async function npmInstall(packageName: string, folder: string, globally = false): Promise<{ code: number | null; errors: string; }>
+{
+    const installed = await runStep(`npm install ${globally ? "-g " : ""}--prefix "${folder}" ${packageName}@latest --ignore-scripts --no-audit --no-fund --loglevel=error`, tmpdir());
+    const modules = globally && process.platform !== "win32" ? join(folder, "lib", "node_modules") : join(folder, "node_modules");
+    return installed.code === 0 ? packageSetUp(join(modules, ...packageName.split("/"))) : installed;
+}
+
+/**
+ * Updates a host's program by the way it was installed: with npm in the folder npm put it in, else by its own command; the engine installs no program anew.
+ * Done only once the program says a newer version than before, whatever the command said of itself.
+ */
+async function updateProgram(host: HostId, program: AppProgram, way: UpdateWay): Promise<HelperFailure | undefined>
+{
+    const name = hosts[host].name;
+    const environment = appEnvironment(host);
+    const before = await programVersion(program, environment);
+    const packageName = packageOf(host);
+    const ran = way.npm !== undefined && packageName !== undefined
+        ? await npmInstall(packageName, way.npm.folder, way.npm.globally)
+        : await runProgram(program, [updateArguments[host]], { ...environment, CODEX_NON_INTERACTIVE: "1" }, updateWait);
+    const after = await programVersion(program, environment);
+
+    if (after !== undefined && (before === undefined || isNewerVersion(after, before))) {
+        return undefined;
+    }
+
+    // On Windows a file another program holds is refused as EPERM.
+    if (/\bEBUSY\b/.test(ran.errors) || (process.platform === "win32" && /\bEPERM\b/.test(ran.errors))) {
+        return updateFailure("update-in-use", `a file of ${name} is in use: close the other programs that use ${name}, then try again`, { host: name });
+    }
+
+    const said = lastSaid(ran.errors);
+
+    if (ran.code === 0 && after !== undefined) {
+        return updateFailure("update-unchanged", `the update ended, and ${name} is still at version ${after}`, { host: name, version: after });
+    }
+
+    return said === undefined ? updateFailure("update-stopped", `the update of ${name} stopped before the end`, { host: name }) : updateFailure("update-said", `it said: ${said}`, { why: said });
+}
+
+/** The npm package of a host's program; undefined for one npm does not have. */
+function packageOf(host: HostId): string | undefined
+{
+    const name = hostApp[host];
+    return name === undefined ? undefined : packages[name];
+}
+
+/** The environment a host's program says its version in, or updates itself; Antigravity's looks for no update on its own meanwhile. */
+function appEnvironment(host: HostId): NodeJS.ProcessEnv
+{
+    const name = hostApp[host];
+    return name === undefined ? { ...process.env, AGY_CLI_DISABLE_AUTO_UPDATE: "1" } : helperEnvironment(name);
 }
 
 /**

@@ -1,6 +1,6 @@
 // The pages of the game system the campaign changed with a layer (SYS-11), as the player may see them: what changed, and what the system gave
 import { comparableText, sameName, valueNamed, valueText } from "../../core/text.ts";
-import { baseChain, type Page, partContent, systemOriginal, type World } from "../../pages/index.ts";
+import { baseChain, type Page, partContent, sectionInLanguage, systemOriginal, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { inKnownWords, type Knowledge, knowsPage } from "../shared/characters/knowledge.ts";
 import type { Measures } from "../shared/places/index.ts";
@@ -17,7 +17,7 @@ export interface ShownLayer
     type?: string;
     /** The fields the layer changes: each as the system gives it, none for one the layer adds, and as the campaign has it, its measures in the story's units; none of a page the player may not read. */
     fields: { field: string; system?: string; campaign: string; }[];
-    /** The sections the layer writes, by name: never a secret, and none of a page the player may not read. */
+    /** The sections the layer writes, by their title in the campaign's language: never a secret, and none of a page the player may not read. */
     sections: string[];
     /** Whether the layer writes the introduction, of a page the player may read. */
     introduction?: true;
@@ -50,7 +50,7 @@ export function shownLayers(world: World, knowledge: Knowledge, system: GameSyst
                 const given = valueNamed(original, field);
                 return { field: sameName(Object.keys(original), field) ?? field, ...(given === undefined ? {} : { system: text(field, given) }), campaign: text(field, valueNamed(page.fields, field)) };
             }),
-            sections: (page.layer?.sections ?? []).filter((section) => partContent(page.body, section)?.secret === false),
+            sections: (page.layer?.sections ?? []).filter((section) => partContent(page.body, section)?.secret === false).map((section) => sectionInLanguage(world, page, section) ?? section),
             ...(page.layer?.introduction === true ? { introduction: true as const } : {}),
         };
     }).sort((one, other) => one.name.localeCompare(other.name));

@@ -35,6 +35,7 @@ export const roll = defineCommand({
         + 'Example: notation {{roll}}, why "notice the trap", who Lena, check Notice, target ">= 10"; table "Colli di Vallerana#Incontri", why "a night on the hills", check Incontri; oracle likely, why "is the ferryman awake?"; '
         + 'toss 2, why "does the rope hold?", who Lena.',
     group: "game",
+    allOrNothing: true,
     playOnly: true,
     positionals: ["notation"],
     input: z.object({

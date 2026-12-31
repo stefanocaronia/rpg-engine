@@ -45,6 +45,8 @@ export type ViewResult =
         now?: string;
         /** The day of the calendar it is now, when the campaign has one (TIM-8). */
         calendar?: CalendarDay;
+        /** The game runs in real time: now is the player's own clock (TIM-9). */
+        real?: true;
         /** The master's mood, which the robot shows, and their last moment, which the dashboard shows for a few seconds when it is new (MOOD-4, MOOD-6). */
         master: { mood: Mood; moment?: MoodMoment; };
         party: PartyMember[];

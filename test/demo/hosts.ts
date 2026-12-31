@@ -7,18 +7,20 @@
 //   none   nothing installed: the engine installs Claude Code, Codex and OpenCode; Antigravity from its site
 //   out    Claude Code and Codex to set up in the browser, Antigravity ready, OpenCode to install
 //   key    as ready, but Claude Code signed in with an API key, each answer paid apart
+//   old    everything ready but older than the newest: the engine updates Claude Code, Codex, whose first update fails, and Antigravity; OpenCode was put
+//          there by another program, and is updated by hand
 //   busy   as none, but Claude Code's first install and first sign-in say they are under way from another window of RPG Engine, with the table's code
 //          `elsewhere`; looking at the apps again a moment later finds that window's install or sign-in done
 // Not part of the tests.
 import { type RefusalBody, refusalWords } from "../../src/core/refusal.ts";
 
 /** The states the demo's apps start in. */
-export type DemoHostsState = "ready" | "none" | "out" | "key" | "busy";
+export type DemoHostsState = "ready" | "none" | "out" | "key" | "old" | "busy";
 
 /** The state a word asks for, as --hosts gives it: ready for any other. */
 export function hostsState(word: string | undefined): DemoHostsState
 {
-    return word === "none" || word === "out" || word === "key" || word === "busy" ? word : "ready";
+    return word === "none" || word === "out" || word === "key" || word === "old" || word === "busy" ? word : "ready";
 }
 
 // Why a first try fails where another window of RPG Engine does the same, as the table says it.
@@ -50,10 +52,17 @@ export interface DemoHost
     installWhy?: string;
     installCode?: string;
     installValues?: Record<string, string>;
+    version?: string;
+    newer?: string;
+    update?: { by: "engine" | "app" | "hand"; command?: string; };
+    updating?: true;
+    updateWhy?: string;
+    updateCode?: string;
+    updateValues?: Record<string, string>;
 }
 
 /** What the page asks of an app. */
-export type DemoHostWish = { signIn: { host: string; cancel?: boolean; }; } | { install: { host: string; }; } | { hosts: true; };
+export type DemoHostWish = { signIn: { host: string; cancel?: boolean; }; } | { install: { host: string; }; } | { update: { host: string; }; } | { hosts: true; };
 
 /** The demo's apps, which tell whoever listens when they change. */
 export interface DemoHosts
@@ -213,6 +222,33 @@ export function demoHosts(state: DemoHostsState = "ready"): DemoHosts
         return undefined;
     };
 
+    const update = (host: DemoHost): RefusalBody | undefined => {
+        if (host.updating === true) {
+            return undefined;
+        }
+
+        if (host.update?.by !== "engine") {
+            return refusalWords(`There is no newer ${host.name} to install from here.`, "update-none", { host: host.name });
+        }
+
+        delete host.updateWhy;
+        delete host.updateCode;
+        delete host.updateValues;
+        host.updating = true;
+        later(installTime, () => {
+            delete host.updating;
+
+            if (firstTry("update", host.id)) {
+                Object.assign(host, { updateWhy: `a file of ${host.name} is in use: close the other programs that use ${host.name}, then try again`, updateCode: "update-in-use", updateValues: { host: host.name } });
+            } else {
+                host.version = host.newer;
+                delete host.newer;
+                delete host.update;
+            }
+        });
+        return undefined;
+    };
+
     const signIn = (host: DemoHost, cancel: boolean): RefusalBody | undefined => {
         if (host.signIn === undefined) {
             return cancel ? refusalWords(`${host.name} signs in from its own app: there is no sign-in here to cancel.`, "signin-none-to-cancel", { host: host.name }) : ownSignIn[host.id];
@@ -289,14 +325,14 @@ export function demoHosts(state: DemoHostsState = "ready"): DemoHosts
                 return undefined;
             }
 
-            const id = "install" in wish ? wish.install.host : wish.signIn.host;
+            const id = "install" in wish ? wish.install.host : "update" in wish ? wish.update.host : wish.signIn.host;
             const host = hosts.find((one) => one.id === id);
 
             if (host === undefined) {
                 return { error: `No app ${id} here.` };
             }
 
-            const refused = "install" in wish ? install(host) : signIn(host, wish.signIn.cancel === true);
+            const refused = "install" in wish ? install(host) : "update" in wish ? update(host) : signIn(host, wish.signIn.cancel === true);
             changed();
             return refused;
         },
@@ -366,6 +402,15 @@ function startingHosts(state: DemoHostsState): DemoHost[]
 
     if (state === "out") {
         return [{ ...claude, account: "out", models: [] }, codex, { ...antigravity, found: true, model: "gemini-3-pro", models: antigravityModels() }, { ...openCode, found: false, models: [] }];
+    }
+
+    if (state === "old") {
+        return [
+            { ...claude, version: "2.1.332", newer: "2.1.358", update: { by: "engine" } },
+            { ...codex, account: "in", models: codexModels(), version: "0.172.0", newer: "0.180.0", update: { by: "engine" } },
+            { ...antigravity, found: true, model: "gemini-3-pro", models: antigravityModels(), version: "1.6.4", newer: "1.6.7", update: { by: "engine" } },
+            { ...openCode, version: "2.3.0", newer: "2.7.0", update: { by: "hand", command: "brew upgrade opencode" } },
+        ];
     }
 
     return [state === "key" ? { ...claude, metered: true } : claude, codex, antigravity, openCode];

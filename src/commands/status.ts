@@ -12,7 +12,7 @@ import { bookBehind } from "./shared/campaign/book.ts";
 import { allStateChecks, type Contradiction, markStateChecksTold } from "./shared/campaign/checks.ts";
 import { picturesNote } from "./shared/campaign/images.ts";
 import { inboxLine } from "./shared/campaign/inbox.ts";
-import { campaignMode, campaignNote } from "./shared/campaign/mode.ts";
+import { campaignMode, campaignNote, sheetLacks } from "./shared/campaign/mode.ts";
 import { campaignCoins } from "./shared/campaign/money.ts";
 import { heldSystemSettings, isFixedSetting, playedEngineSetting, playedRigor } from "./shared/campaign/offers.ts";
 import { adventurePart, firstInChat, situationPart } from "./shared/campaign/parts.ts";
@@ -35,7 +35,7 @@ import { type ClosedScene, closedScenes, copyCounters, copyPage, partyAwayText, 
 import { countersText, pageCounters, partyCounters } from "./shared/sheet/counters.ts";
 import { effectiveFields, effectsOf } from "./shared/sheet/effect-layer.ts";
 import { experienceOf, levelDueNote, levelWay } from "./shared/sheet/experience.ts";
-import { missingSheetFields, overLoad, type SheetSummary, sheetSummary } from "./shared/sheet/shown/index.ts";
+import { overLoad, type SheetSummary, sheetSummary } from "./shared/sheet/shown/index.ts";
 import { clocksToMove, dueAdvice, dueText, isDated, isDue, plannedEvents, plannedText, worldFacts } from "./shared/time/events.ts";
 import { datedText, problemText, readPresent, sessionGoesOn, timeBetweenSessions } from "./shared/time/time.ts";
 import { translationOffer } from "./translate.ts";
@@ -318,7 +318,7 @@ async function campaignStatus(root: string, context: Context)
         sheet: system === undefined ? undefined : sheetSummary(system),
         // A dead character's sheet is no longer kept (D-190); before play, the checklist says what it lacks.
         incompleteSheets: mode !== "play" ? [] : characters.filter(isInParty).flatMap((page) => {
-            const missing = missingSheetFields(system, world, page);
+            const missing = sheetLacks(root, system, world, page);
             return missing.length === 0 ? [] : [`${characterName(page)}'s sheet still lacks, by these names: ${missing.join(", ")}.`];
         }),
         // A level the points reach, until the classes rise (PRO-6).

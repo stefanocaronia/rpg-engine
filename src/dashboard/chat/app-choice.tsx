@@ -1,5 +1,5 @@
 // The AI apps to choose one of, where a chat is opened (T-307): a row each, its name at the start and, at the row's end, how it stands in words, out of
-// any button's shape; the light that waits while it installs or signs in. A radio group: the arrows move among the rows and choose, passing over an app
+// any button's shape; the light that waits while it installs, updates or signs in. A radio group: the arrows move among the rows and choose, passing over an app
 // the page cannot open yet, one stop of Tab.
 import type { ChatHost } from "../data.ts";
 import { nextOn } from "../parts/choosing.ts";
@@ -59,8 +59,8 @@ export function AppChoice({ hosts, value, label, described, onPick }: {
                             <TrialMark id={host.id} />
                         </span>
                         <span class="app-state">
-                            {(state === "installing" || state === "signingIn") && <span class="chat-waits" aria-hidden="true" />}
-                            <StateWords state={state} metered={host.metered === true} />
+                            {(state === "installing" || state === "signingIn" || state === "updating") && <span class="chat-waits" aria-hidden="true" />}
+                            <StateWords state={state} metered={host.metered === true} newer={host.newer !== undefined} />
                         </span>
                     </button>
                 );

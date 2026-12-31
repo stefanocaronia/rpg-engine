@@ -190,6 +190,26 @@ describe("what a rest brings back on the items carried (DAT-4)", () => {
         expect(written[0]).toContain('"before":"4/7","after":"5/7"');
     });
 
+    it("says of whom rests, and of what they carry, whose base two pages share by name, that it brought back nothing they read from it, with the way out (T-620)", async () => {
+        writeFileSync(join(folder, "world", "Bark.md"), "Un'altra corteccia.\n");
+        await ok("advance", "--by", "7h");
+        const rested = await rest();
+        expect(rested).toContain("Ettore: grit 3/12 → 12/12.");
+        expect(rested).toContain("Ettore's Bark reads nothing from its base, so this brought back nothing its base says. Two pages have the same name: ");
+        const fix = /such as (rename "[^"]+" "a new name")/.exec(rested)?.[1] ?? "";
+        expect(rested).toContain("Then give with change what is missing.");
+        // The remedy as it is printed: the one renamed is the other, and the next night gives what the page says.
+        const [, path] = /rename "([^"]+)"/.exec(fix) ?? [];
+        await ok("rename", path, "Corteccia vecchia");
+        await ok("advance", "--by", "20h");
+        const next = await rest();
+        expect(next).not.toContain("reads nothing from its base");
+        expect(next).toContain("Ettore's Bark bark-body 4/7 → 5/7");
+        // Whom a rest gives nothing is told nothing of it.
+        writeFileSync(join(folder, "world", "Bark.md"), "Un'altra corteccia.\n");
+        expect(await rest()).not.toContain("reads nothing from its base");
+    });
+
     it("gives nothing from a rest that gives its wearer nothing, and as many as the rests passed at once, never past the most (RST-1)", async () => {
         await ok("advance", "--by", "7h");
         await rest();

@@ -1,12 +1,14 @@
 // What an AI app needs before the master plays in it (T-290), with what does it from the page: to install it, which the engine does with a click or the app's
 // own site where it cannot; to sign in to it, in the browser; and the wait for either. Where a chat is opened, in place of the model,
 // and in a list of the apps, in the chat and in the launcher, while none is ready. Beside an app that is not ready, a button looks at the apps again now.
+// And of an app that is here, that its maker published a newer one, with what updates it (T-663): a note, never an alarm, as the app plays as it is.
 import { useEffect, useState } from "preact/hooks";
 import type { HostWish } from "../api.ts";
 import type { ChatHost } from "../data.ts";
 import { Icon } from "../parts/icons.tsx";
 import { OutLink } from "../parts/out-link.tsx";
-import { installWhy, signInWhy } from "../parts/refusals.ts";
+import { installWhy, signInWhy, updateWhy } from "../parts/refusals.ts";
+import { Command } from "../settings/command.tsx";
 import { t, tParts } from "../text.ts";
 import { hostFacts, type HostState, hostState, hostStateWords, installSiteWords } from "./choice.ts";
 
@@ -21,6 +23,10 @@ function HostNeed({ host, onWish, row = false }: { host: ChatHost; onWish(wish: 
 
     if (state === "installing") {
         return <Waiting words={row ? t("Installing…") : t("Installing {name}: it can take a minute…", { name })} />;
+    }
+
+    if (state === "updating") {
+        return <Waiting words={row ? t("Updating…") : t("Updating {name}: it can take a minute…", { name })} />;
     }
 
     if (state === "signingIn") {
@@ -40,7 +46,12 @@ function HostNeed({ host, onWish, row = false }: { host: ChatHost; onWish(wish: 
     }
 
     if (state === "signIn") {
-        return <SignIn host={host} row={row} onWish={onWish} />;
+        return (
+            <>
+                <SignIn host={host} row={row} onWish={onWish} />
+                <HostUpdate host={host} onWish={onWish} />
+            </>
+        );
     }
 
     return null;
@@ -80,7 +91,7 @@ export function HostRows({ hosts, onWish }: { hosts: ChatHost[]; onWish(wish: Ho
                                 {host.name}
                                 <TrialMark id={host.id} />
                                 {/* Waiting, the row's own line says it, with its light. */}
-                                {state !== "installing" && state !== "signingIn" && <StateWords state={state} />}
+                                {state !== "installing" && state !== "signingIn" && state !== "updating" && <StateWords state={state} />}
                             </span>
                             <HostNeeds id={host.id} />
                             <div class="chat-app-act">
@@ -159,10 +170,13 @@ export function Independent()
     return <p class="chat-independent">{t("RPG Engine is an independent project, not affiliated with or endorsed by Anthropic, OpenAI, Google or the OpenCode team.")}</p>;
 }
 
-/** An app's state in two words, after its name, quiet: none for one that is ready, but that it is paid by the answer, on an API key (`metered`). */
-export function StateWords({ state, metered = false }: { state: HostState; metered?: boolean; })
+/**
+ * An app's state in two words, after its name, quiet: none for one that is ready, but that there is a newer version of it (`newer`), else that it is paid by
+ * the answer, on an API key (`metered`).
+ */
+export function StateWords({ state, metered = false, newer = false }: { state: HostState; metered?: boolean; newer?: boolean; })
 {
-    const words = hostStateWords(state) ?? (metered && state === "ready" ? t("Pay per use") : undefined);
+    const words = hostStateWords(state) ?? (state !== "ready" ? undefined : newer ? t("new version") : metered ? t("Pay per use") : undefined);
     return words === undefined ? null : <span class={`host-state state-${state}`}>{words}</span>;
 }
 
@@ -209,6 +223,55 @@ function Install({ host, row, onWish }: { host: ChatHost; row: boolean; onWish(w
             <p id={`install-site-${host.id}`} class="chat-hint">{page === undefined ? t("Install it, then come back here.") : installSiteWords(host)}</p>
         </>
     );
+}
+
+/**
+ * That there is a newer version of an app on this computer, and what brings it: a button where the engine does it, saying why the last try failed or quietly
+ * that another window is at it; else who does, with the command to type where it is known. Nothing for an app up to date, or whose version is not known.
+ */
+export function HostUpdate({ host, onWish }: { host: ChatHost; onWish(wish: HostWish): void; })
+{
+    const { name, version, newer, update } = host;
+
+    if (version === undefined || newer === undefined || update === undefined) {
+        return null;
+    }
+
+    const elsewhere = host.updateCode === "elsewhere";
+    const failed = elsewhere ? undefined : updateWhy(host.updateCode, host.updateValues) ?? host.updateWhy;
+    return (
+        <div class="chat-update">
+            <Icon name="download" />
+            <div class="chat-update-body">
+                <p>{t("{name} {newer} is out, and you have {version}. New versions often bring new models.", { name, newer, version })}</p>
+                {elsewhere && <Said calm words={t("{name} is being updated from another window of RPG Engine: once it is done, check again.", { name })} />}
+                {failed !== undefined && <Said words={t("It did not update: {why}", { why: failed })} />}
+                {update.by === "engine" && (
+                    <div class="chat-need-buttons">
+                        <button type="button" class="button" onClick={() => onWish({ update: { host: host.id } })}>
+                            {failed === undefined ? t("Update {name}", { name }) : t("Try again")}
+                        </button>
+                        {elsewhere && <LookAgain onWish={onWish} />}
+                    </div>
+                )}
+                {update.by === "app" && <p class="chat-hint">{t("It came with a desktop app, which updates it by itself: open that app, then come back here.")}</p>}
+                {update.by === "hand" && (
+                    <p class="chat-hint">
+                        {update.command === undefined
+                            ? t("From here it cannot be updated: update it the way you installed it, then come back here.")
+                            : t("From here it cannot be updated: open a terminal, write this command, then come back here.")}
+                    </p>
+                )}
+                {update.by === "hand" && update.command !== undefined && <Command text={update.command} />}
+            </div>
+        </div>
+    );
+}
+
+/** That a newer version of the app the open chat plays in is out, and that it waits for the chat to close; none where there is none. */
+export function newerWhilePlaying(host: ChatHost | undefined): string | undefined
+{
+    return host?.newer === undefined ? undefined : t("A new version of {name} is out, maybe with new models. To update, disconnect {name}: the story stays.", { name: host.name });
 }
 
 /**

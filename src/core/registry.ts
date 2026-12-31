@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import type { Context } from "./context.ts";
-import { FileStore, withFiles } from "./store.ts";
+import { files, FileStore, withFiles } from "./store.ts";
 
 /** A command is defined once: the command line, the MCP server and later the dashboard API are generated from it. */
 export interface Command<Schema extends z.ZodObject = z.ZodObject, Result = unknown>
@@ -33,6 +33,8 @@ export interface Command<Schema extends z.ZodObject = z.ZodObject, Result = unkn
     writingDescription?: string;
     /** The command may take minutes, as an installation: the MCP server reports its progress meanwhile, so that a host does not give up on it. */
     slow?: boolean;
+    /** All it writes goes to the disk together at its end, or nothing does when anything stops it: for a command that only writes text, and never waits. */
+    allOrNothing?: true;
     run(input: z.infer<Schema>, context: Context): Result | Promise<Result>;
     /** Plain-text rendering of the result. */
     format(result: Result): string;
@@ -52,7 +54,8 @@ export interface CommandPicture
 export function defineCommand<Schema extends z.ZodObject, Result>(command: Command<Schema, Result>): Command<Schema, Result>
 {
     // Each call reads and writes through a store of its own, which reads each file once, or through the session's that the MCP server keeps (D-137).
-    return { ...command, run: (input, context) => withFiles(context.files ?? new FileStore(context.systemFolders), () => command.run(input, context)) };
+    const run: typeof command.run = (input, context) => (command.allOrNothing === true ? files().allOrNothing(() => command.run(input, context)) : command.run(input, context));
+    return { ...command, run: (input, context) => withFiles(context.files ?? new FileStore(context.systemFolders), () => run(input, context)) };
 }
 
 /**

@@ -46,8 +46,24 @@ const shortRoadSlack = { share: 0.01, metres: 15 };
 // The area of a hex of the grid, in square metres: a region that paints measures its hexes (POS-6, POS-9).
 const hexArea = (Math.sqrt(3) / 2) * hexWidth ** 2;
 
-/** The kinds of place that name a town, which write reminds of a fabric (CIT-1). */
+/** The kinds of place that name a town, which write reminds of a fabric (CIT-1) and which are wide (VIEW-6). */
 const settlementKinds: string[] = ["city", "town", "village"];
+
+// How many places one with no kind written holds before it is wide (VIEW-6): a quarter holds many, an inn a room or two.
+const wideHolds = 3;
+
+/**
+ * Whether a place is too wide to be in sight of all it holds (VIEW-6), as a town, a quarter, a stretch of land: it holds other places, and it is a region (POS-6)
+ * or a town by its kind, or has no kind and holds many. An inn with its rooms, or a square with its shops, is not.
+ */
+export function isWide(world: World, place: Page): boolean
+{
+    const inside = world.pages.filter((page) => page.type === "place" && page !== place && locate(world, page).chain[0] === place).length;
+    const { kind, radius, hexes } = place.fields;
+    const region = !isEmptyField(radius) || !isEmptyField(hexes);
+    const named = typeof kind === "string" && !isEmptyField(kind);
+    return inside > 0 && (region || (named ? settlementKinds.includes(comparableText(kind.trim())) : inside >= wideHolds));
+}
 
 /**
  * Where a page is on the map (POS-4): the first of its chain, itself first, with a position: its own; for a stop, on the line between the nearest stops of its

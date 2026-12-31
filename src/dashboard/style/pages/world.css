@@ -642,7 +642,7 @@
         border-radius: var(--radius-s);
         background: color-mix(in srgb, var(--m-halo) 75%, transparent);
         color: var(--m-ink);
-        font-size: 11px;
+        font-size: var(--text-eyebrow);
         line-height: 1.5;
         text-align: end;
         cursor: auto;
@@ -799,11 +799,9 @@
     .key-way .trail {
         stroke-width: 8;
     }
-}
 
-/* The map's labels share the name .label with the labels of a card's lines, whose own rules must still win: in the parts' layer. */
-@layer parts {
-    .label {
+    /* The names written on the map, sized as the drawing is. */
+    .map-label {
         font-size: 13.5px;
         font-weight: 600;
         fill: var(--m-ink);
@@ -812,9 +810,7 @@
         stroke-width: 3.5px;
         stroke-linejoin: round;
     }
-}
 
-@layer pages {
     .place-label.big {
         font-size: 16px;
         font-variant: small-caps;

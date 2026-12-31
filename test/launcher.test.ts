@@ -48,6 +48,7 @@ import {
     windowsIdentity,
     windowTitles,
 } from "../src/desktop/index.ts";
+import { computerHelpers } from "../src/helpers/index.ts";
 import type { HostOffered, MasterDriver, MasterModel } from "../src/master/index.ts";
 import { type Dashboard, type LauncherWay, startDashboard } from "../src/server/dashboard/index.ts";
 import {
@@ -897,25 +898,39 @@ describe("the AI apps from the launcher's page", () => {
             status: 400,
             body: { error: "Give a host the launcher knows: claudeCode, codex, antigravity, openCode." },
         });
-        expect(helpers.asked.filter((one) => !one.startsWith("look"))).toEqual([]);
+        expect(helpers.asked.filter((one) => !/^(look|version)/.test(one))).toEqual([]);
 
         await launcher.end("a launcher given no programs comes next");
         const bare = await startLauncher({ hosts: appHosts({ codex: false }) });
         expect(await call(bare.url, "POST", "/api/launcher", { hosts: true })).toMatchObject({ status: 409, body: { error: expect.stringContaining("start it again with rpg launcher"), code: "no-access-launcher" } });
     });
 
+    it("does not end while a program is being updated, though its last page went: its exit would leave it half replaced (T-663)", async () => {
+        const program = join(makeTempFolder(), "program.cjs");
+        writeFileSync(program, `if (process.argv[2] !== "--version") { setTimeout(() => {}, 400); } else { console.log("1.0.0"); }`);
+        const launcher = await startLauncher({ idle: 1, idleEvery: 20 });
+        let ended = false;
+        void launcher.ended.then(() => (ended = true));
+        const update = computerHelpers(makeTempFolder()).updateApp?.("antigravity", { command: process.execPath, args: [program] });
+        await new Promise((done) => setTimeout(done, 300));
+        expect(ended).toBe(false);
+        await update;
+        await vi.waitFor(() => expect(ended).toBe(true));
+    });
+
     it("looks at every host again when the page asks, at most once a minute", async () => {
         const helpers = drivenHelpers({ claude: "logged out", codex: "logged out" }, true);
         let time = Date.now();
         const launcher = await startLauncher({ helpers, hosts: appHosts({ codex: true }), now: () => time });
+        const looks = (): number => helpers.asked.filter((one) => one.startsWith("look")).length;
         await call(launcher.url, "GET", "/api/launcher");
-        await vi.waitFor(() => expect(helpers.asked.length).toBe(2));
+        await vi.waitFor(() => expect(looks()).toBe(2));
 
         // As the page's window comes back to the front, again and again: nothing within the minute.
         helpers.states.claude = "ready";
         expect((await call(launcher.url, "POST", "/api/launcher", { hosts: true })).status).toBe(200);
         expect((await call(launcher.url, "POST", "/api/launcher", { hosts: true })).status).toBe(200);
-        expect(helpers.asked).toHaveLength(2);
+        expect(looks()).toBe(2);
 
         time += 61_000;
         expect((await call(launcher.url, "POST", "/api/launcher", { hosts: true })).status).toBe(200);

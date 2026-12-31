@@ -2,7 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { ElicitRequestSchema, type ElicitResult, LATEST_PROTOCOL_VERSION } from "@modelcontextprotocol/sdk/types.js";
 import { type ChildProcessByStdio, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Readable, Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
@@ -343,6 +343,31 @@ describe("what the player changed on the dashboard (D-341)", () => {
         await plain.callTool({ name: "status", arguments: {} });
         const answer = await plain.callTool({ name: "ask", arguments: { question: "Scavalcare il muro?", options: ["Avanti", "Indietro"], who: "Bruna" } });
         expect((answer.content as { text: string; }[])[0].text).toMatch(/^The player set dice to physical on the dashboard: .+\n\n\S/);
+        await plain.close();
+    });
+
+    it("tells at the next call the part of the instructions that a refused one never told (D-97)", async () => {
+        await runCommandLine(["init", "--name", "Rocca", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice"], testContext(folder));
+        inPlay(folder);
+        await runCommandLine(["advance", "--to", "day 1, 20:00"], testContext(folder));
+        await runCommandLine(["write", "La marcia", "--type", "event", "--set", "status=planned", "--set", "clock=1/4"], testContext(folder));
+        const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+        await createMcpServer(testContext(folder), tableChat).connect(serverTransport);
+        const plain = new Client({ name: "plain", version: "1.0.0" });
+        await plain.connect(clientTransport);
+        const advance = async (): Promise<string> => ((await plain.callTool({ name: "advance", arguments: { by: "8h" } })).content as { text: string; }[])[0].text;
+        const log = join(folder, "log.jsonl");
+        chmodSync(log, 0o444);
+        const refused = await advance().finally(() => chmodSync(log, 0o644));
+        expect(refused).toContain("Nothing changed.");
+        expect(refused).not.toContain("Move each clock");
+        const passed = await advance();
+        expect(passed).toContain("day 1, 20:00 → day 2, 04:00");
+        expect(passed).toContain("Move each clock");
+        // Told once, it is not told again.
+        await advance();
+        await advance();
+        expect(await advance()).not.toContain("Move each clock");
         await plain.close();
     });
 

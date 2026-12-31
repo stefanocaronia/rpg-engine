@@ -4,9 +4,9 @@ import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { EngineInstall, EngineUpdater } from "../core/context.ts";
+import { latestOnNpm } from "../core/npm-registry.ts";
 import { npmError, npmErrorCode, type NpmRun, pastBrokenCache, runNpm } from "./npm.ts";
 
-const registry = "https://registry.npmjs.org";
 // npm's latest rpg-engine, kept in the player's folder for a day (T-219).
 const latestFile = "engine-update.json";
 const latestHolds = 24 * 60 * 60 * 1000;
@@ -17,15 +17,7 @@ export function npmEngine(folder = fileURLToPath(new URL("../../", import.meta.u
     const sound = pastBrokenCache(run);
 
     return {
-        latest: async () => {
-            try {
-                const answer = await fetch(`${registry}/rpg-engine/latest`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
-                const read = answer.ok ? (await answer.json() as { version?: unknown; }) : undefined;
-                return typeof read?.version === "string" ? { version: read.version } : { failed: `npm's registry answered ${answer.status} ${answer.statusText}` };
-            } catch (error) {
-                return { failed: `npm's registry could not be reached: ${error instanceof Error ? error.message : String(error)}` };
-            }
-        },
+        latest: () => latestOnNpm("rpg-engine"),
         installed: async () => engineInstall(folder, await sound("root -g")),
         onDisk: () => {
             try {

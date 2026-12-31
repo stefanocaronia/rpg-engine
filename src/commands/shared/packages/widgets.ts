@@ -92,8 +92,10 @@ const widgetSpots = [...widgetPlaces.filter((place) => place !== "page" && place
 const hookTime = 2000;
 const mostShown = 12_000;
 
-// The hooks still at work, by campaign, extension and widget: a reading that comes meanwhile waits on the same call, never calls again.
-const working = new Map<string, Promise<Widget | undefined>>();
+// The hooks still at work, by campaign, extension and widget: a reading that comes meanwhile waits on the same call, never calls again. Apart for each store a
+// context keeps, as the campaign a turn of a fight left is not the one now (T-644).
+const working = new WeakMap<object, Map<string, Promise<Widget | undefined>>>();
+const noStore = {};
 
 /**
  * The widgets of the campaign's packages, its game system's first, in the order of the packages and of their widgets, each where it stands and with what its
@@ -244,7 +246,7 @@ async function widgetNow(
     }
 
     try {
-        const answer = await Promise.race([hookCall(root, extension, name, () => hook(gameViewOf(root, context, extension))), late]);
+        const answer = await Promise.race([hookCall(root, context, extension, name, () => hook(gameViewOf(root, context, extension))), late]);
 
         if (answer === "late") {
             return { ...base, problem: `it gave nothing in ${hookTime / 1000} seconds` };
@@ -276,7 +278,7 @@ async function peopleNow(
 {
     const shown = await Promise.all(party.map(async (who): Promise<{ shows?: [string, ShownContent]; problem?: string; }> => {
         try {
-            const answer = await Promise.race([hookCall(root, extension, `${name}#person#${who}`, () => hook(gameViewOf(root, context, extension), { who })), late]);
+            const answer = await Promise.race([hookCall(root, context, extension, `${name}#person#${who}`, () => hook(gameViewOf(root, context, extension), { who })), late]);
 
             if (answer === "late") {
                 return { problem: `it gave nothing in ${hookTime / 1000} seconds` };
@@ -300,17 +302,20 @@ function partyNames(root: string, context: Context): string[]
 }
 
 /** A hook's call, or the one already at work for the same widget of the same campaign. */
-function hookCall(root: string, extension: CodePackage, widget: string, call: () => Widget | undefined | Promise<Widget | undefined>): Promise<Widget | undefined>
+function hookCall(root: string, context: Context, extension: CodePackage, widget: string, call: () => Widget | undefined | Promise<Widget | undefined>): Promise<Widget | undefined>
 {
     const key = `${root}|${extension.package}@${extension.version}|${widget}`;
-    const running = working.get(key);
+    const store = context.files ?? noStore;
+    const here = working.get(store) ?? new Map<string, Promise<Widget | undefined>>();
+    working.set(store, here);
+    const running = here.get(key);
 
     if (running !== undefined) {
         return running;
     }
 
-    const started = Promise.resolve().then(call).finally(() => working.delete(key));
-    working.set(key, started);
+    const started = Promise.resolve().then(call).finally(() => here.delete(key));
+    here.set(key, started);
     return started;
 }
 
@@ -620,7 +625,7 @@ async function widgetFor(root: string, context: Context, extension: CodePackage,
             timer = setTimeout(() => done("late"), hookTime).unref();
         });
         // Its own call for its key or who, never one at work for the column or another card.
-        const answer = await Promise.race([hookCall(root, extension, `${name}#${asked.key ?? ""}#${asked.who ?? ""}`, () => hook(gameViewOf(root, context, extension), asked)), late]).finally(() => clearTimeout(timer));
+        const answer = await Promise.race([hookCall(root, context, extension, `${name}#${asked.key ?? ""}#${asked.who ?? ""}`, () => hook(gameViewOf(root, context, extension), asked)), late]).finally(() => clearTimeout(timer));
         const words = wordsOf(extension, readTextSetting(root, "language")).read;
         return answer === "late" || answer === undefined ? undefined : shownContent(extension, words, answer, campaignSystem(root, context)?.counterLooks ?? {}, () => sceneMap(root, context));
     } catch {

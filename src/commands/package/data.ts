@@ -17,6 +17,7 @@ import { largestDataZip } from "../shared/packages/unpacked.ts";
 import { avatarInstalled } from "./avatar.ts";
 import { dataLanguageInstalled } from "./language.ts";
 import type { PackageResult } from "./result.ts";
+import { answerSetup } from "./setup.ts";
 import { themeInstalled } from "./theme.ts";
 
 /** What a package of data alone is, by the file at its top. */
@@ -136,7 +137,9 @@ export function zipDataPackage(bytes: Uint8Array, label: string, source: string)
 export async function installDataPackage(root: string, context: Context, data: DataPackage, from: string): Promise<PackageResult>
 {
     if (data.kind === "adventure") {
-        return { kind: "adventure-installed", ...installAdventure(root, context, readAdventureEntries(data.label, data.entries), from) };
+        const installed = installAdventure(root, context, readAdventureEntries(data.label, data.entries), from);
+        const setup = await answerSetup(root, context, installed.manifest);
+        return { kind: "adventure-installed", ...installed, ...(setup === undefined ? {} : { setup }) };
     }
 
     checkEngine(data);

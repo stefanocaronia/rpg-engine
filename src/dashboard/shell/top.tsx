@@ -10,7 +10,7 @@ import { writing } from "../kind.ts";
 import { type NavPage, ownKey } from "../packages/page-code.tsx";
 import { Drawn, WidgetChips } from "../packages/widgets.tsx";
 import { useMedia } from "../parts/card.tsx";
-import { calendarDayLabel, gameDateLabel } from "../parts/game-words.ts";
+import { calendarDayLabel, gameDateLabel, hourLabel, realDay } from "../parts/game-words.ts";
 import { Icon } from "../parts/icons.tsx";
 import { PhoneSheet } from "../parts/phone-sheet.tsx";
 import { listText, t } from "../text.ts";
@@ -28,6 +28,8 @@ interface TopOf
     now?: string;
     /** The day of the game's calendar, when the campaign has one (TIM-8). */
     calendar?: CalendarDay;
+    /** The game runs in real time: the player's own clock is shown, which goes on by itself (TIM-9). */
+    real?: true | undefined;
     mood?: Mood;
     moment?: Moment;
     /** The chat is away: the robot sleeps. */
@@ -85,23 +87,46 @@ export function Top(top: TopOf)
             <div class="place-strip">
                 {top.path !== undefined && <PlacePath path={top.path} />}
                 <div class="top-world">
-                    {top.now !== undefined && (
-                        <span class="top-time">
-                            <Icon name="clock" />
-                            {gameDateLabel(top.now)}
-                        </span>
-                    )}
-                    {top.now !== undefined && top.calendar !== undefined && (
-                        <span class="top-time top-day">
-                            <Icon name="calendar" />
-                            {calendarDayLabel(top.calendar)}
-                        </span>
-                    )}
+                    {top.now !== undefined && (top.real === true && top.calendar !== undefined
+                        ? <RealTime calendar={top.calendar} />
+                        : <GameTime time={gameDateLabel(top.now)} day={top.calendar} />)}
                     <StatusChips />
                 </div>
             </div>
         </header>
     );
+}
+
+/** The game's time, and its day of the calendar when it has one. */
+function GameTime({ time, day }: { time: string; day?: CalendarDay | undefined; })
+{
+    return (
+        <>
+            <span class="top-time">
+                <Icon name="clock" />
+                {time}
+            </span>
+            {day !== undefined && (
+                <span class="top-time top-day">
+                    <Icon name="calendar" />
+                    {calendarDayLabel(day)}
+                </span>
+            )}
+        </>
+    );
+}
+
+/** The player's own clock, in a game that runs in real time (TIM-9): the hour and the day alone, never how many days the game has lasted, moving with no reading of the game. */
+function RealTime({ calendar }: { calendar: CalendarDay; })
+{
+    const [now, setNow] = useState(() => new Date());
+
+    useEffect(() => {
+        const ticking = window.setInterval(() => setNow((shown) => (hourLabel(shown) === hourLabel(new Date()) ? shown : new Date())), 1000);
+        return () => window.clearInterval(ticking);
+    }, []);
+
+    return <GameTime time={hourLabel(now)} day={realDay(now, calendar)} />;
 }
 
 /** On a phone: the robot and the campaign's name, the menu beside them, small and the same all down the page. */

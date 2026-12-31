@@ -10,6 +10,7 @@ export {
     pagesWithNameOrAlias,
     pageWithPath,
     parsePageReference,
+    sharedNameMessage,
     sharedNames,
     systemFirstFix,
     systemPageNamed,

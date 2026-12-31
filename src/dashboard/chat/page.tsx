@@ -17,6 +17,7 @@ import { sectionScroller } from "../shell/frame.ts";
 import { PageHead } from "../shell/pages.tsx";
 import { tableSection } from "../shell/table.tsx";
 import { t } from "../text.ts";
+import { newerWhilePlaying } from "./apps.tsx";
 import { chatApp, chatNews, chatOffer, type ChatPlace, type ChatView, chatView, choiceLine, endedLog, endedWords } from "./chat.ts";
 import { effortsOf, proposedEffort } from "./choice.ts";
 import { runCommand } from "./commands/run.ts";
@@ -196,7 +197,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                         answers={shown.chat.answers === true && asking?.words !== false && holding === undefined}
                         sending={chat.sending}
                         holds={holding !== undefined || shown.chat.renewing === true}
-                        played={{ host: chatApp(shown) ?? shown.chat.host, plays: choiceLine(shown, shown.chat), app: playing?.name, model: switcher, memory }}
+                        played={{ host: chatApp(shown) ?? shown.chat.host, plays: choiceLine(shown, shown.chat), app: playing?.name, model: switcher, memory, newer: newerWhilePlaying(playing) }}
                         sheet={phone ? sheet : undefined}
                         attached={chat.attached}
                         speakers={speakers}
@@ -260,6 +261,7 @@ function ModelSwitch({ chat, open, host, phone, onPicked }: { chat: MasterChat; 
             model={open.model}
             effort={open.effort}
             efforts={open.efforts}
+            newer={newerWhilePlaying(host)}
             off={open.state === "turn" ? (writing() ? t("You can change it when the co-author has answered.") : t("You can change it when the master has answered.")) : undefined}
             author={writing()}
             onPick={(model) => {

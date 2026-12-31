@@ -3,6 +3,7 @@
 // under its title, none marked as advised; a search over it where the models are more than fit in sight; and at its foot how much the master thinks,
 // always a level of the model's own. The list alone scrolls, with no bar, a shade at its edge where there is more. The arrows move, Enter chooses,
 // Escape closes, and the focus goes back to the button.
+import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { ChatHost, ChatModel } from "../data.ts";
 import { Icon } from "../parts/icons.tsx";
@@ -20,9 +21,9 @@ const sheetUnder = 600;
 /**
  * The button and its list. `model` and `effort` are those chosen. `onPick` has a model of the list; `onEffort` a level of thinking. `foot`, the small
  * one under the open chat's words; `off`, why it cannot be opened now, as in the master's turn. `efforts`, the model's levels where the app said them
- * once it was chosen, in place of its list's. `author`, where the AI is the co-author of a campaign for writing (D-627).
+ * once it was chosen, in place of its list's. `newer`, that the app has a newer version, said at the list's foot to who misses a new model there. `author`, where the AI is the co-author of a campaign for writing (D-627).
  */
-export function ModelPicker({ host, model, effort, efforts: told, id, labelledBy, describedBy, foot = false, off, author = false, onPick, onEffort }: {
+export function ModelPicker({ host, model, effort, efforts: told, id, labelledBy, describedBy, foot = false, off, newer, author = false, onPick, onEffort }: {
     host: ChatHost;
     model: string;
     effort: string | undefined;
@@ -32,6 +33,7 @@ export function ModelPicker({ host, model, effort, efforts: told, id, labelledBy
     describedBy?: string;
     foot?: boolean;
     off?: string | undefined;
+    newer?: ComponentChildren;
     author?: boolean;
     onPick(model: string): void;
     onEffort(effort: string): void;
@@ -230,6 +232,7 @@ export function ModelPicker({ host, model, effort, efforts: told, id, labelledBy
                 </div>
                 {sections.length === 0 && <p class="model-more">{t("No model by that name.")}</p>}
                 {host.models.some((one) => one.metered === true) && <p class="model-more">{t("Pay per use: it may cost extra; whoever provides the model decides.")}</p>}
+                {newer !== undefined && <div class="model-more model-newer">{newer}</div>}
                 {efforts.length > 0 && <Thinking id={id} efforts={efforts} effort={effort} author={author} onEffort={onEffort} />}
             </div>
         </>

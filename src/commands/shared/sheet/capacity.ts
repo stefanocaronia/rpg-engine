@@ -4,7 +4,22 @@
 import { numberOf } from "../../../core/formula/index.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText, valueNamed } from "../../../core/text.ts";
-import { containerFieldOf, entriesWeight, type FieldChange, inheritedFields, type Page, pagesWithName, type PageType, readEntry, systemPageNamed, textsIn, thingListsOf, weightUnit, type World } from "../../../pages/index.ts";
+import {
+    containerFieldOf,
+    entriesWeight,
+    type FieldChange,
+    holdsWeightless,
+    inheritedFields,
+    type Page,
+    pagesWithName,
+    type PageType,
+    readEntry,
+    systemPageNamed,
+    textsIn,
+    thingListsOf,
+    weightUnit,
+    type World,
+} from "../../../pages/index.ts";
 import { effectiveFields } from "./effect-layer.ts";
 import { formulaValue } from "./formula-scope.ts";
 import { fieldsAfter } from "./limits.ts";
@@ -42,6 +57,13 @@ export function checkMoveRoom(world: World, destination: Page, pages: Page[], pi
     const listed = (page: Page): boolean => before.some((entry) => comparableText(readEntryPage(entry) ?? "") === comparableText(page.name));
     const coming = [...pages.filter((page) => !listed(page)).map((page) => `[[${page.name}]]`), ...pieces.map((piece) => `[[${piece.kind.name}]] ${piece.count}`)];
     checkRoom(world, { name: destination.name, type: destination.type, fields: effectiveFields(world, destination) }, field, before, [...before, ...coming], ending);
+}
+
+/** Whether the system makes an item to hold others: it gives it room for them, or says that what it holds weighs nothing. */
+export function isMadeToHold(world: World, item: Page): boolean
+{
+    const load = world.system?.load;
+    return (roomOf(world, containerFieldOf(item.type) ?? "", effectiveFields(world, item))?.most ?? 0) > 0 || (load !== undefined && holdsWeightless(world, load, item));
 }
 
 /** Lists of things written by hand past what they hold (LIM-3, LIM-4): a container's contents, and what a character has equipped. */

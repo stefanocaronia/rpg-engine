@@ -38,11 +38,11 @@ const mostLength = 1_000_000;
 
 /**
  * How far what the master or the table said has come, as one number that only grows: the last message that is not the player's own, by its number, and
- * within it by how long it is, as the master's message grows while they answer; 0 with none.
+ * within it by how long it is, as the master's message grows while they answer; their work, which stays closed, is nothing said; 0 with none.
  */
 export function lastHeard(shown: MasterShown | undefined): number
 {
-    const last = shown?.messages.findLast((message) => message.from !== "player");
+    const last = shown?.messages.findLast((message) => message.from !== "player" && (message.from !== "master" || message.work !== true));
     return last === undefined ? 0 : last.id * mostLength + Math.min(last.text.length, mostLength - 1);
 }
 
@@ -276,7 +276,7 @@ function spokeLast(messages: ChatMessage[]): boolean
             return false;
         }
 
-        if (message.from === "master" && worded(message.text)) {
+        if (message.from === "master" && message.work !== true && worded(message.text)) {
             return true;
         }
     }

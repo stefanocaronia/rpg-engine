@@ -90,6 +90,25 @@ describe("the values of the parts and the pages", () => {
         expect(sized.map(said)).toEqual([]);
     });
 
+    // A drawing's own units are for what is drawn: a word of the page's, even one laid over the drawing, grows with the reader's own size (T-638).
+    it("sizes in a drawing's units only what is drawn, never an element of the page's", () => {
+        const drawn = new Set(["g", "svg", "text", "textPath", "tspan"]);
+        const written = new Set(
+            [...pageCode.matchAll(/<([a-z][a-zA-Z0-9]*)\s[^<]*?\bclass=(?:"([^"]*)"|\{([^}]*)\})/g)]
+                .filter(([, tag]) => !drawn.has(tag))
+                .flatMap(([, , plain, code]) => (plain ?? [...code.matchAll(/["`]([^"`]*)/g)].map((match) => match[1]).join(" ")).split(/\s+/)),
+        );
+        const sized = sheets.filter((sheet) => drawings.includes(sheet.file)).flatMap(({ file, text }) =>
+            [...text.matchAll(/([^{};]+)\{([^{}]*)\}/g)]
+                .filter(([, , body]) => /(?<![-\w])font(-size)?\s*:[^;]*\dpx/.test(body))
+                .flatMap(([, selectors]) => selectors.split(",").map((selector) => selector.trim().split(/[\s>+~]+/).at(-1) ?? ""))
+                .filter((last) => last.includes(".") && [...last.matchAll(/\.([a-z][a-z0-9-]*)/g)].every((match) => written.has(match[1])))
+                .map((last) => `${file}: ${last}`)
+        );
+        expect(written.has("map-credit")).toBe(true);
+        expect(sized).toEqual([]);
+    });
+
     // In place stay only lines, rings and the edge of a small drawn thing, blurred 3px at most, of a token's colour or plain black or white.
     it("casts no shadow by hand: a wide one is a token or a custom property of the part that draws with it, the inner line of 1px --line-inside", () => {
         const cast = partDeclarations().filter(({ property, value }) => /shadow$|^filter$/.test(property) && shadowsOf(value).some((shadow) => shadow.blur > 3 || shadow.insideLine || shadow.tinted));

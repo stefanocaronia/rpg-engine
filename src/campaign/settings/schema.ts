@@ -109,10 +109,10 @@ export const settingsSchema = z.object({
     ),
     companions: z.enum(companionWays).optional().describe("how the companions come: none, made with the player or made by the master in session zero, or met in play"),
     // Checked by the time module against the calendar (TIM-8).
-    "calendar-start": z.string().min(1).optional().describe("when the story starts: day 1 to count only the days, or the day of the world's calendar that is day 1, such as 14 April 1491"),
+    "calendar-start": z.string().min(1).optional().describe("when the story starts: day 1 to count only the days, the day of the world's calendar that is day 1, such as 14 April 1491, or today, the real day"),
     // The rate is read by the time module, which status uses (D-133); written wrongly, the game time stops between sessions.
     "between-sessions": z.string().min(1).optional().describe(
-        "whether the game time runs between sessions: stops (unset, the default) or the game time that passes for a real time, such as 1d per 7d",
+        "whether the game time runs between sessions: stops (unset, the default), the game time that passes for a real time, such as 1d per 7d, or real, the player's own clock, during a session too",
     ),
     // new places and new places and quests, as campaigns wrote it before quests and then those met had pictures, are read as the value that took their place (D-388, D-420).
     pictures: z.preprocess((value) => (value === "new places" || value === "new places and quests" ? "new elements" : value), z.enum(pictureWays)).optional().describe(
@@ -171,7 +171,7 @@ export const settingsSchema = z.object({
     ),
     // Checked by the adventures module when it is written and exported, as the coins by the money module (D-627).
     adventure: z.unknown().optional().describe(
-        "while an adventure is written, what who will run the adventure needs to know, by entry: levels (1-3, or 5), party, length, content (a list of strong themes), author, license, version",
+        "while an adventure is written, what who will run the adventure needs to know, by entry: levels (1-3, or 5), party, length, content (a list of strong themes), setup (the settings answered for whoever plays it, so that they are never asked), author, license, version",
     ),
     // Checked against the campaign's extensions when it is written (D-502): one written wrongly by hand leaves the extension's place.
     widgets: z.unknown().optional().describe("where the dashboard shows the extensions' widgets, by extension.widget: top, side, scene, sheet, world, journal or off, such as weather.today: side"),

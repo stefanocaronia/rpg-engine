@@ -5,7 +5,7 @@ import { withoutMapBlock } from "../../../grid/index.ts";
 import { environmentAt, isPlayerCharacter, links, locate, type Page, pagesWithName, pagesWithNameOrAlias, parsePageReference, placesAround } from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
 import { inKnownWords, knownSecretsApart, knownText, knowsPage, readsLink } from "../../shared/characters/knowledge.ts";
-import { mapPlaceOf, placeGrid } from "../../shared/places/index.ts";
+import { isWide, mapPlaceOf, placeGrid } from "../../shared/places/index.ts";
 import { copyPage, copyPlace, readOpenScene, scenePlace } from "../../shared/scene/scene.ts";
 import { effectsOf } from "../../shared/sheet/effect-layer.ts";
 import { type SceneFigure, shownLevels } from "../levels.ts";
@@ -75,13 +75,15 @@ export function shownPlace(sight: PlaceSight, looked?: Page): ShownPlace | undef
         ...placesAround(world, place).flatMap((holder) => effectsOf(holder).map((effect) => ({ effect: effect.name, ...(effect.end === undefined ? {} : { end: effect.end }), ...placed(holder) }))),
     ];
     const scene = readOpenScene(sight.root).scene;
+    const grid = placeGrid(place)?.grid;
+    // Somewhere in a town or a quarter is not beside the character, who would take them for near (VIEW-6): in its places, its scenes and on its map they are.
+    const apartInIt = grid === undefined && !sceneHere && isWide(world, place);
     // One the open scene gives by what the character sees of them is there in the scene alone, as one it does not know (D-568).
     const present = world.pages.filter((page) =>
         page.type === "character" && page.fields.status !== "dead" && locate(world, page).chain[0] === place
-        && (sight.party.includes(page) || (!afar && knowsPage(knowledge, page) && !seenInScene(world, sight.party, scene, page.name)))
+        && (sight.party.includes(page) || (!afar && !apartInIt && knowsPage(knowledge, page) && !seenInScene(world, sight.party, scene, page.name)))
     );
     const image = picture(sight, place);
-    const grid = placeGrid(place)?.grid;
     const text = knownText(world, knowledge, place);
     const apart = knownSecretsApart(world, knowledge, place);
     const levels = shownLevels(sight, sceneCopies(sight, scene), sceneOthers(sight, scene));

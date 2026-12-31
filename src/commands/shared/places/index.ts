@@ -8,7 +8,7 @@ export { levelMapNotes, levelMapProblems, outsidePlace, passageBetween, passageO
 export { hoursText, lengthText, type Measures, measuresOf } from "./world/measures.ts";
 export { paintedOf, paintedRegions } from "./world/painted.ts";
 export { chainOnMap, edgeOfTown, isBuilt, measuredStops, placedPosition, type Region, regionsOf } from "./world/placed.ts";
-export { checkLeftOutLengths, mapLookNotes, nearPlaces, pointOf, pointText, positionFromWrite, positionOf, regionAt, relationText, shortRoadNotes, shortRoadProblems, unmeasuredProblems } from "./world/positions.ts";
+export { checkLeftOutLengths, isWide, mapLookNotes, nearPlaces, pointOf, pointText, positionFromWrite, positionOf, regionAt, relationText, shortRoadNotes, shortRoadProblems, unmeasuredProblems } from "./world/positions.ts";
 export {
     dayHours,
     durationText,

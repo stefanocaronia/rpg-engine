@@ -34,6 +34,10 @@ beforeEach(async () => {
         writeFileSync(file, `---\nname: ${title}\n---\n\nTesto in italiano.\n`);
     }
 
+    // Two things that keep something of their own through their base (T-614): a counter without a maximum, and room for others.
+    writeFileSync(join(systems, "fake", "world", "items", "Glowstone.md"), "---\nglow: 2\nheft: 1 kg\n---\n\nA stone that glows.\n");
+    writeFileSync(join(systems, "fake", "world", "items", "Chip Case.md"), "---\noption-slots: 2\nheft: 1 kg\n---\n\nA case with two slots.\n");
+
     folder = makeTempFolder();
     context = { ...testContext(folder), systemFolders: [systems, ...testSystemFolders] };
     await ok("init", "--name", "Guadoscuro", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice");
@@ -200,6 +204,17 @@ describe("CON-13: after the game of Elena, 3 December (T-394)", () => {
         expect(await ok("write", "Lanterna del faro", "--type", "item", "--set", "item=[[Lantern]]", "--text", "Ha guidato le barche per trent'anni.")).not.toContain("nothing of its own");
         expect(await ok("write", "Lanterna cieca", "--type", "item", "--set", "item=[[Lantern]]", "--set", "weight=2")).not.toContain("nothing of its own");
         expect(await ok("write", "Lucernina", "--type", "item", "--set", "item=[[Lucerna]]")).not.toContain("nothing of its own");
+    });
+
+    it.each([
+        ["uses with a maximum", "Herb Pouch"],
+        ["a counter without a maximum", "Glowstone"],
+        ["room for other things", "Chip Case"],
+        ["what it holds weighing nothing", "Hollow Sack"],
+    ])("says nothing of a thing whose base gives it %s (T-614)", async (_case, base) => {
+        const born = await ok("write", "Il suo", "--type", "item", "--set", `item=[[${base}]]`, "--in", "Lena");
+        expect(born).not.toContain("No page for");
+        expect(born).not.toContain("nothing of its own");
     });
 
     it("refuses a link to an alias in every list of things, as validate tells it, with the link to the page's name and the alias as its label (LNK-4)", async () => {

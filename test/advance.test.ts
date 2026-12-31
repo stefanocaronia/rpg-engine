@@ -353,9 +353,57 @@ describe("the game time between sessions (D-133)", () => {
         expect(await statusLater(days(7))).not.toContain("real time since the last move");
     });
 
+    it("is the player's own clock with real: status says what time it is for them, how long since the last move and what to advance to (TIM-9)", async () => {
+        // The test's clock is UTC, the player's is their computer's.
+        const at = new Date(Date.parse("2026-10-02T10:00:00Z"));
+        const clock = (minutes: number): string => new Date(at.getTime() + minutes * 60_000).toTimeString().slice(0, 5);
+        expect((await rpg("config", "calendar-start", `${at.getDate()} October 2026`)).exitCode).toBe(0);
+        expect((await rpg("config", "between-sessions", "Real")).exitCode).toBe(0);
+        const back = await statusLater(days(5) + 5);
+        expect(back).toContain(`for the player it is ${at.getDate() + 5} October 2026, ${clock(5)}, 5d 5m since the last thing that happened. Call advance, to "day 6, ${clock(5)}", first.`);
+        await runCommandLine(["advance", "--to", `day 6, ${clock(5)}`], later(days(5) + 5));
+        expect(await statusLater(days(5) + 7)).not.toContain("The game runs in real time");
+        expect(await statusLater(days(5) + 12)).toContain(`7m since the last thing that happened. Call advance, to "day 6, ${clock(12)}", first.`);
+    });
+
+    it("can start on the day it is played, and asks for its first date by the clock (TIM-9)", async () => {
+        const day = new Date(Date.parse("2026-10-02T10:00:00Z")).getDate();
+        expect((await runCommandLine(["config", "calendar-start", "Today"], later(0))).output).toContain(`calendar-start: ${day} October 2026`);
+        writeByHand("state.yaml", stateFile().replace(/^date:.*\n/m, ""));
+        await rpg("config", "between-sessions", "real");
+        expect(await statusLater(0)).not.toContain("Call advance by");
+    });
+
+    it("shows the player's own clock on their page with real, before the game has a date and past the one it has; none in any other game (TIM-9)", async () => {
+        await rpg("write", "Ettore", "--type", "character", "--set", "role=pc");
+
+        const seen = async (minutes: number) => {
+            const result = await runCommandLine(["view", "--json"], later(minutes));
+            expect(result.exitCode, result.output).toBe(0);
+            return JSON.parse(result.output) as { now?: string; real?: true; calendar?: { day: number; month: string; year: number; }; };
+        };
+
+        expect((await seen(0)).real).toBeUndefined();
+        const at = new Date(Date.parse("2026-10-02T10:00:00Z"));
+        const clock = (minutes: number): string => new Date(at.getTime() + minutes * 60_000).toTimeString().slice(0, 5);
+        await rpg("config", "calendar-start", `${at.getDate()} October 2026`);
+        await rpg("config", "between-sessions", "real");
+        writeByHand("state.yaml", stateFile().replace(/^date:.*\n/m, ""));
+        expect(await seen(5)).toMatchObject({ now: `day 1, ${clock(5)}`, real: true, calendar: { day: at.getDate(), month: "October", year: 2026 } });
+        await rpg("advance", "--to", `day 1, ${clock(5)}`);
+        expect(await seen(days(2) + 9)).toMatchObject({ now: `day 3, ${clock(9)}`, calendar: { day: at.getDate() + 2 } });
+        // Showing it moves nothing.
+        expect(stateFile()).toContain(`day 1, ${clock(5)}`);
+    });
+
+    it("counts the time alone with real, in a world whose days are not ours", async () => {
+        await rpg("config", "between-sessions", "real");
+        expect(await statusLater(days(2))).toContain("2d since the last thing that happened. Call advance by 2d first.");
+    });
+
     it("reports a value that is neither stops nor a rate, and lets the time stop", async () => {
         writeByHand("campaign.yaml", readFileSync(join(folder, "campaign.yaml"), "utf8") + "between-sessions: a week\n");
-        expect((await rpg("validate")).output).toContain('between-sessions: "a week" is neither stops nor a rate of game time to real time');
+        expect((await rpg("validate")).output).toContain('between-sessions: "a week" is neither stops, real nor a rate of game time to real time');
         expect(await statusLater(days(10))).not.toContain("real time since the last move");
     });
 });
@@ -366,7 +414,7 @@ describe("config between-sessions (D-133)", () => {
         expect(readFileSync(join(folder, "campaign.yaml"), "utf8")).toContain("between-sessions: 2h per 1d\n");
         const refused = await rpg("config", "between-sessions", "a week");
         expect(refused.exitCode).toBe(1);
-        expect(refused.output).toContain('"a week" is no between-sessions: give stops, or the game time that passes for a real time, such as 1d per 7d. Nothing changed.');
+        expect(refused.output).toContain('"a week" is no between-sessions: give stops, the game time that passes for a real time, such as 1d per 7d, or real, for a game whose clock is always the player\'s own. Nothing changed.');
         expect((await rpg("config", "between-sessions", "STOPS")).exitCode).toBe(0);
         expect((await rpg("validate")).output).not.toContain("between-sessions");
     });

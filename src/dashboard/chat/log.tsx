@@ -18,7 +18,7 @@ import { strangerWords } from "../world/known.ts";
 import { aboutModel, answerShown, atEnd, speaker, tableWords, worded } from "./chat.ts";
 import { marksDrawer } from "./drawn-marks.tsx";
 import { SaidFiles } from "./files.tsx";
-import { rollsFirstTold, rollsTold, turnsSaidAgain, withoutTurnsLine } from "./marks.ts";
+import { rollsFirstTold, rollsTold, turnsSaidAgain, withoutTurnsLine, workTogether } from "./marks.ts";
 import { type ChatLinks, namesLinked } from "./names.ts";
 import { type ChatRun, masterBlocks, playerRuns } from "./ooc.ts";
 import { type ChatAsking, ChatQuestion } from "./question.tsx";
@@ -38,6 +38,9 @@ export interface ChatGame
     /** Throws dice for fun as the tray does, for the chat's /roll (T-421): none where the page has no dice. */
     roll?: ((roll: SheetRoll, label: string) => void) | undefined;
 }
+
+// The master's work marks no roll: words that tell one are story (src/server/table/chat/work.ts).
+const noRolls: ReadonlyMap<string, ShownRoll> = new Map();
 
 // How near its top or its end, in pixels, the list still counts as there: no shade for a pixel or two left.
 const edge = 4;
@@ -72,9 +75,12 @@ export function ChatLog({ messages, asking, game, app, foot, undone }: {
     const firstTold = useMemo(() => rollsFirstTold(messages), [messages]);
     const turnsAgain = useMemo(() => turnsSaidAgain(messages), [messages]);
     const partyNames = useMemo(() => game.party.map((member) => member.name), [game.party]);
+    const work = useMemo(() => workTogether(messages, told, undone), [messages, told, undone]);
     // A message as the list draws it.
     const item = (message: ChatMessage, index: number): ComponentChildren =>
-        message.from === "asked"
+        message.from === "master" && message.work === true
+            ? work.has(message.id) && <Work key={message.id} notes={work.get(message.id)!} links={game.links} />
+            : message.from === "asked"
             ? <ChatQuestion key={message.id} message={message} asking={message.state === "waiting" ? asking : undefined} answer={answerShown(messages, index)} />
             : message.from === "roll"
             ? !told.has(message.roll.id.toLowerCase()) && <ChatRollLine key={message.id} roll={message.roll} party={game.party} several={game.several} />
@@ -204,6 +210,26 @@ export function ChatLog({ messages, asking, game, app, foot, undone }: {
     );
 }
 
+/**
+ * What the master wrote with a call after it (T-511): their work, neither story nor aside. A quiet line says that they are at work, and opens on their words,
+ * which may tell what comes of a roll before the story does (T-618); closed, no screen reader reads them.
+ */
+export function Work({ notes, links }: { notes: ChatSaid[]; links?: ChatLinks | undefined; })
+{
+    return (
+        <li class="chat-message from-master work">
+            <details class="chat-work">
+                <summary>{writing() ? t("The co-author at work") : t("The master at work")}</summary>
+                {notes.map((note) => (
+                    <div key={note.id} dir="auto">
+                        <Markdown text={links === undefined ? note.text : namesLinked(note.text, links.names)} link={links?.to} lines own={marksDrawer(noRolls, note.marks)} />
+                    </div>
+                ))}
+            </details>
+        </li>
+    );
+}
+
 /** The player character who said the player's words, as the party has them; one no longer there by their name alone. */
 function saidBy(message: ChatMessage, party: Member[]): Tokened | undefined
 {
@@ -255,18 +281,6 @@ export function Said({ message, rolls, firstTold, turnsAgain, app, links, party 
         const marks = marksDrawer(rolls, message.marks, (mark) => mark.kind !== "roll" || firstTold.get(mark.id) === message.id);
         // The pages the co-author names, each a link to its entry in the document.
         const linked = (text: string): string => (links === undefined ? text : namesLinked(text, links.names));
-
-        // What the master wrote with a call after it (T-511): their work, a quiet line in the text's face that stays and reads, neither story nor aside.
-        if (message.work === true) {
-            return (
-                <li class="chat-message from-master work">
-                    <span class="visually-hidden">{writing() ? t("The co-author at work") : t("The master at work")}</span>
-                    <div class="chat-work" dir="auto">
-                        <Markdown text={linked(message.text)} link={links?.to} lines own={marks} />
-                    </div>
-                </li>
-            );
-        }
 
         return (
             <li class="chat-message from-master">

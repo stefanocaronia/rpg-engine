@@ -1,7 +1,7 @@
 // The engine's marks in the chat's words (D-585, D-586), read with no drawing. The master does not write the game's numbers: where the story needs them,
 // they write a mark, [roll <id>] or [clock <page>]; the table writes [turns] at the head of each turn of a fight told in scene next. The page draws there what
 // the engine told. A mark is square brackets with its word and what names its thing; anything else in brackets is the story's, left as written.
-import type { ChatMessage } from "../data.ts";
+import type { ChatMessage, ChatSaid } from "../data.ts";
 
 /** A roll's mark: the id of the roll, as the chat's roll has it. */
 export interface RollMark
@@ -175,6 +175,31 @@ export function turnsSaidAgain(messages: readonly ChatMessage[]): Set<number>
     }
 
     return again;
+}
+
+/**
+ * The master's work between calls (T-511) in one line for each run of it: by the first message of a run, all of its messages. A roll the words tell, `told`,
+ * has no line of its own and parts no run; what a load undid, `undone`, stands apart from the rest.
+ */
+export function workTogether(messages: readonly ChatMessage[], told: ReadonlySet<string>, undone?: ReadonlySet<number>): Map<number, ChatSaid[]>
+{
+    const runs = new Map<number, ChatSaid[]>();
+    let run: ChatSaid[] | undefined;
+
+    for (const message of messages) {
+        if (message.from === "master" && message.work === true) {
+            if (run === undefined || undone?.has(run[0]!.id) !== undone?.has(message.id)) {
+                run = [];
+                runs.set(message.id, run);
+            }
+
+            run.push(message);
+        } else if (message.from !== "roll" || !told.has(message.roll.id.toLowerCase())) {
+            run = undefined;
+        }
+    }
+
+    return runs;
 }
 
 /** The master's words without the line of the turns the table opens them with, for a message whose line says nothing new: no empty paragraph left. */

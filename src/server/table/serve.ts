@@ -8,13 +8,14 @@ import { chatFolders as hostChatFolders } from "../../chats/index.ts";
 import { copyChatsFrom } from "../../commands/shared/campaign/chats.ts";
 import { commitCampaign } from "../../commands/shared/campaign/git.ts";
 import { newChatBegun, wentBackTo } from "../../commands/shared/campaign/saves.ts";
+import { realTimeNote } from "../../commands/shared/time/time.ts";
 import { type ChatFolders, type Context, forgetChat, userDataFolder } from "../../core/context.ts";
 import { childrenEnded, guardProcess } from "../../core/process.ts";
 import type { SessionStore } from "../../core/session-store.ts";
 import { withFiles } from "../../core/store.ts";
 import { getVersion } from "../../core/version.ts";
 import { lookUntil } from "../../core/wait.ts";
-import { hostCommand } from "../../helpers/index.ts";
+import { hostCommand, programsAtWork } from "../../helpers/index.ts";
 import { hostInstructions } from "../../instructions/index.ts";
 import { copyAfterTurn } from "../chats.ts";
 import { type ChatSide, servedContext } from "../context.ts";
@@ -268,12 +269,16 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
         npmProgram: (host) => hostCommand(host, environment),
         // The marks of the master's words, read through the table's files as its commands read them.
         marks: (text) => withFiles(session, () => storyMarks(root, context, text)),
-        sight: () => withFiles(session, () => turnSight(root, context)),
+        sight: () => {
+            const sight = withFiles(session, () => turnSight(root, context));
+            return sight === undefined || dashboard === undefined ? sight : { ...sight, turn: dashboard.keepTurn() };
+        },
         // Going back to a save, through the table's files: the chat the table opens after it is a new one, confirmed by the table (T-512).
         wentBackTo: () => withFiles(session, () => wentBackTo(root)),
         newChatBegun: () => withFiles(session, () => newChatBegun(root)),
         // An adventure being written, where the co-author's proposals before an ask are no work (T-511).
         writing: () => withFiles(session, () => campaignKind(root)) === "writing",
+        clock: (since) => withFiles(session, () => realTimeNote(root, context, since)),
         // The pictures asked from the page, as they come or fail (T-328), and those the master made in a turn (T-243).
         picture: (page) => withFiles(session, () => pagePicture(root, context, page)),
         pictureRefused: (page, since) => withFiles(session, () => pictureRefusal(root, page, since)),
@@ -437,7 +442,7 @@ async function atWork(options: TableOptions, parts: Parts): Promise<Opened>
 
         if (outdated && (context.chat?.calls ?? 0) === 0 && !chat.inTurn()) {
             void end("the code of a package of the campaign changed on disk since the table loaded it");
-        } else if (seat.taken() || dashboard.pages() > 0) {
+        } else if (seat.taken() || dashboard.pages() > 0 || programsAtWork()) {
             lastBusy = now();
         } else if (now() - lastBusy >= idleFor()) {
             void end(paged ? "its last page went, with no chat" : `no chat and no page for ${Math.round(idleFor() / 1000)} s`);

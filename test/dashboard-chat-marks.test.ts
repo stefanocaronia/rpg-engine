@@ -2,7 +2,7 @@
 // they stand; brackets of the master's own left as written; the rolls the story tells, whose own line goes; and a roll of the engine's as a line of the chat.
 import { describe, expect, it } from "vitest";
 import { rollLine } from "../src/dashboard/chat/chat.ts";
-import { drawnMarks, masterMarks, rollsFirstTold, rollsTold, turnsSaidAgain, withoutTurnsLine } from "../src/dashboard/chat/marks.ts";
+import { drawnMarks, masterMarks, rollsFirstTold, rollsTold, turnsSaidAgain, withoutTurnsLine, workTogether } from "../src/dashboard/chat/marks.ts";
 import type { ChatMessage, ShownRoll } from "../src/dashboard/data.ts";
 
 const roll = (id: string): { kind: "roll"; id: string; } => ({ kind: "roll", id });
@@ -133,6 +133,15 @@ describe("the engine's marks in the chat", () => {
         // Its line goes with no empty paragraph left; one of the master's own within the words stays, which draws nothing.
         expect(withoutTurnsLine("[turns]\n\nSpillo moves. [turns]")).toBe("Spillo moves. [turns]");
         expect(withoutTurnsLine("Spillo moves.")).toBe("Spillo moves.");
+    });
+
+    it("puts the master's work in a row in one line, a roll the words tell between them or not, apart where a load undid some (T-618)", () => {
+        const work = (id: number): ChatMessage => ({ id, from: "master", text: "Now Corti arrives.", work: true });
+        const rolled = (id: number, rollId: string): ChatMessage => ({ id, from: "roll", text: "", roll: { id: rollId, at: "2026-12-31T10:00:00.000Z", by: "master", notation: "1d6", total: 4, text: "1d6 = 4", dice: [] } });
+        const story: ChatMessage = { id: 7, from: "master", text: "The lens cracks [roll 3cb1a2f0]." };
+        const messages = [work(1), work(2), rolled(3, "3cb1a2f0"), work(4), rolled(5, "00ff00ff"), work(6), story, work(8)];
+        const runs = workTogether(messages, new Set(["3cb1a2f0"]), new Set([1]));
+        expect([...runs].map(([first, run]) => [first, run.map((message) => message.id)])).toEqual([[1, [1]], [2, [2, 4]], [6, [6]], [8, [8]]]);
     });
 
     it("says a roll of the engine's in one line: whom and what, its result, and the whole of it for a tooltip", () => {

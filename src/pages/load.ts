@@ -44,9 +44,14 @@ export function entriesWeight(world: World, rule: LoadRule, entries: string[]): 
             return total;
         }
 
-        const weightless = rule.weightless !== undefined && isTrue(valueNamed(inheritedFields(world, page), rule.weightless));
-        return total + weightOf(world, rule.field, page) + (weightless ? 0 : carriedLoad(world, rule, page));
+        return total + weightOf(world, rule.field, page) + (holdsWeightless(world, rule, page) ? 0 : carriedLoad(world, rule, page));
     }, 0);
+}
+
+/** Whether what an item holds weighs nothing, as in a Bag of Holding: the system's weightless field is true on it or on its base. */
+export function holdsWeightless(world: World, rule: LoadRule, item: Page): boolean
+{
+    return rule.weightless !== undefined && isTrue(valueNamed(inheritedFields(world, item), rule.weightless));
 }
 
 /** The unit the system's weights are written in, as lb; undefined when no page says. */
@@ -104,8 +109,7 @@ function carriedLoad(world: World, rule: LoadRule, holder: Page, seen = new Set<
         }
 
         seen.add(page);
-        const weightless = rule.weightless !== undefined && isTrue(valueNamed(inheritedFields(world, page), rule.weightless));
-        return total + weightOf(world, rule.field, page) + (weightless ? 0 : carriedLoad(world, rule, page, seen));
+        return total + weightOf(world, rule.field, page) + (holdsWeightless(world, rule, page) ? 0 : carriedLoad(world, rule, page, seen));
     }, 0);
 }
 

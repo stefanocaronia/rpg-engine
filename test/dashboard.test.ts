@@ -409,6 +409,7 @@ describe("view as data (VIEW-1, D-272)", () => {
                 { value: "stops", means: "the world waits for you: the story picks up at the moment you left it" },
                 { value: "1d per 7d", means: expect.stringMatching(/^a day of the story for each week you are away: /) },
                 { value: "1d per 1d", means: expect.stringMatching(/^a day of the story for each day you are away: /) },
+                { value: "real", means: expect.stringMatching(/^the story's clock is yours: /) },
             ],
         });
         await ok("config", "between-sessions", "2d per 14d");

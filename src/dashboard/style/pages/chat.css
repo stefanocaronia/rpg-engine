@@ -176,12 +176,37 @@
     }
 
     /* The master's work between calls (T-511): no story, so not in its serif; a quieter line in the text's face, the size and colour of the line that
-       says what the master does, which stays in the chat and reads. */
+       says what the master does, which stays in the chat and opens on their words (T-618). */
     .chat-message.from-master.work {
         color: var(--muted);
         font-family: var(--font);
         font-size: var(--text-secondary);
         line-height: 1.45;
+    }
+
+    .chat-work > summary {
+        width: fit-content;
+        margin-inline-start: -4px;
+        padding-inline: 4px 6px;
+        border-radius: var(--radius-s);
+        cursor: pointer;
+    }
+
+    .chat-work > div {
+        margin-block-start: 4px;
+        padding-inline-start: 1.1em;
+    }
+
+    /* A finger's room, half of it in the gaps around the line. */
+    @media (pointer: coarse) {
+        .chat-work > summary {
+            margin-block: -8px;
+            padding-block: calc((var(--target) - 1lh) / 2);
+        }
+
+        .chat-work[open] > summary {
+            margin-block-end: 0;
+        }
     }
 
     .chat-work .markdown > * {
@@ -1459,6 +1484,31 @@
         margin-block-start: 1px;
     }
 
+    /* A newer version of the app is out: a sign as quiet as the line, its words in the tooltip. */
+    .chat-newer {
+        display: inline-flex;
+        flex: none;
+        cursor: default;
+    }
+
+    .chat-newer svg.icon {
+        width: 16px;
+        height: 16px;
+    }
+
+    .chat-sheet-newer {
+        display: flex;
+        align-items: start;
+        gap: 8px;
+    }
+
+    .chat-sheet-newer svg.icon {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        margin-block-start: 2px;
+    }
+
     /* Too short for the app, the model, the memory and Disconnect with the app's name: the name, already at the foot's start, leaves the button. */
     @container chat-foot (max-width: 520px) {
         .chat-foot:has(.chat-memory) .chat-close-host {
@@ -1639,6 +1689,7 @@
     }
 
     .chat-fields > .chat-signed,
+    .chat-fields > .chat-update,
     .chat-fields > .chat-need {
         grid-column-end: -1;
     }
@@ -2305,6 +2356,34 @@
         color: var(--muted);
     }
 
+    /* A newer version of an app (T-663): a note with its button, in the text's own colour, as the app plays as it is; in a wait's place, the light. */
+    .chat-update {
+        display: grid;
+        grid-template-columns: 20px minmax(0, 1fr);
+        gap: 8px;
+        width: 100%;
+        margin-block: 4px;
+    }
+
+    .chat-update > svg.icon {
+        width: 20px;
+        height: 20px;
+        color: var(--muted);
+    }
+
+    .chat-update-body {
+        display: grid;
+        justify-items: start;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .chat-update-body p {
+        margin: 0;
+        overflow-wrap: anywhere;
+        text-wrap: pretty;
+    }
+
     /* Looking at the apps again: the arrow turns while the button says it looks. */
     .chat-look-again[aria-busy="true"] {
         cursor: progress;
@@ -2405,7 +2484,7 @@
         margin-top: 6px;
     }
 
-    .chat-app-act .chat-need-wait {
+    .chat-app-act :is(.chat-need-wait, .chat-update) {
         font-size: var(--text-secondary);
     }
 
@@ -2692,6 +2771,19 @@
         padding: 4px 10px;
         color: var(--muted);
         font-size: var(--text-small);
+    }
+
+    /* That a new version of the app may bring the model looked for. */
+    .model-newer {
+        display: grid;
+        justify-items: start;
+        gap: 6px;
+        padding-block: 8px;
+        border-top: 1px solid var(--rule);
+    }
+
+    .model-newer p {
+        margin: 0;
     }
 
     .model-thinking {

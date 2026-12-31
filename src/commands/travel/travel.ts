@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireCampaign } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { defineCommand } from "../../core/registry.ts";
+import { allOrNothing } from "../../core/store.ts";
 import { locate, type Page, pageNamed, parsePageReference, type World } from "../../pages/index.ts";
 import { addDuration, formatGameDate, type GameDate, minutesBetween } from "../../time/index.ts";
 import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
@@ -100,7 +101,7 @@ export const travel = defineCommand({
         }
 
         const why = plan.goal.to === undefined ? `travel ${plan.goal.heading}` : `travel to ${plan.goal.to.name}`;
-        const walked = walk(root, context, world, movers, plan, now, dayMinutes(plan.hours) - before, why);
+        const walked = allOrNothing(() => walk(root, context, world, movers, plan, now, dayMinutes(plan.hours) - before, why));
         world = walked.world;
         const { stop, here, covered, date } = walked;
         const travelled = before + minutesBetween(now, date);

@@ -2,7 +2,7 @@
 import { readSettings } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
-import { files } from "../../core/store.ts";
+import { allOrNothing } from "../../core/store.ts";
 import { comparableText, valueNamed } from "../../core/text.ts";
 import { readCounter } from "../../counters/index.ts";
 import { findPage, type Page, withPage, type World } from "../../pages/index.ts";
@@ -14,7 +14,7 @@ import { restingEffectsNote } from "../shared/scene/reminders.ts";
 import { keptRolls } from "../shared/sheet/counters.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
 import { spendableDice, spendDice } from "../shared/time/dice-pool.ts";
-import { carriedCounters, carriedTargets, effectsAtRecipe, notBroughtBack, partyPages, recipeChoices, recipeNamed, recipeTargets } from "../shared/time/recipes.ts";
+import { carriedCounters, carriedTargets, effectsAtRecipe, notBroughtBack, partyPages, recipeChoices, recipeNamed, recipeTargets, sharedBaseNotes } from "../shared/time/recipes.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { counterStep } from "./amounts.ts";
 import { applyStep, holderNamed, pageHolder, stepNotes, type StepOutcome } from "./holder.ts";
@@ -37,7 +37,7 @@ export interface RecipeOutcome
     /** The counters below their maximum of the items the page carries, as Wand charges 3/7, whose text says what comes back and when. */
     carried: string[];
     kept: string[];
-    /** The effects without an end still on the page, which a rest may ask something of (EFF-15). */
+    /** The effects without an end still on the page, which a rest may ask something of (EFF-15), and the bases it could not read. */
     resting: string;
     /** Whether the recipe gave the page nothing, at 0 of what it needs or too soon after the last (RST-1). */
     barred: boolean;
@@ -84,29 +84,18 @@ export function recipeResult(
     const why = input.why === undefined || input.why.trim() === "" ? recipe.name : input.why;
     // Where the dashboard serves a page, the player spends their dice there with ask (ASK-14); with physical dice, they roll their own (ASK-8).
     const physical = readSettings(root).dice === "physical";
-    const outcomes = orNothing(() => {
-        let current = world;
-        const shared = { world, given: new Set<string>() };
-        return pages.map((candidate) => {
+    let current = world;
+    const shared = { world, given: new Set<string>() };
+    const outcomes = allOrNothing(() =>
+        pages.map((candidate) => {
             const applied = recipeOn(root, context, current, system, recipe, candidate.name, why, shared);
             current = applied.world;
             return applied.outcome;
-        });
-    });
+        })
+    );
     // A night advanced shorter than the rest, as 6h10 for a long rest of 8h (D-500): said, not refused, since the rest may have begun earlier.
     const short = shortRestNote(root, recipe);
     return { recipe: recipe.name, system: system.name, outcomes, rules: recipe.rules, lasts: recipe.lasts, short, buttons: context.page?.spendDice !== undefined, physical };
-}
-
-/** Writes all that `work` writes, or nothing when anything stops it, and then says so after why. */
-function orNothing<T>(work: () => T): T
-{
-    try {
-        return files().allOrNothing(work);
-    } catch (error) {
-        const why = error instanceof Error ? error.message : String(error);
-        throw new Error(why.endsWith("Nothing changed.") ? why : `${why.replace(/\.$/, "")}. Nothing changed.`, { cause: error });
-    }
 }
 
 /**
@@ -202,7 +191,11 @@ function recipeOn(
         kept: keptRolls(current, pageCalled(current, name)).map(([field, values]) => `${field} ${values.join(", ")}`),
         barred,
         rests,
-        resting: [atZero ? `At 0 ${recipe.needs ?? ""} when it began, ${name} gains nothing from it.` : tooSoon ?? counted, restingEffectsNote(pageCalled(current, name))].filter((note) => note !== "").join(" "),
+        resting: [
+            atZero ? `At 0 ${recipe.needs ?? ""} when it began, ${name} gains nothing from it.` : tooSoon ?? counted,
+            restingEffectsNote(pageCalled(current, name)),
+            ...(barred ? [] : sharedBaseNotes(current, recipe, pageCalled(current, name))),
+        ].filter((note) => note !== "").join(" "),
     };
 
     if (!barred) {

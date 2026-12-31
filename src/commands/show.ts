@@ -16,6 +16,7 @@ import {
     isPartyMember,
     locate,
     namesakes,
+    ownSection,
     type Page,
     pageCalled,
     parsePageReference,
@@ -404,7 +405,7 @@ function coveredValues(world: World, page: Page): string[]
 /** A section or secret of a page; when it has none by that name, the one of its nearest base that has it (INH-13); undefined when none has it. */
 function findPart(world: World, page: Page, name: string): { text: string; from?: string; feature?: true; } | undefined
 {
-    const own = readSection(page.body, name);
+    const own = readSection(page.body, ownSection(world, page, name));
 
     if (own !== undefined) {
         return { text: own };
@@ -413,7 +414,7 @@ function findPart(world: World, page: Page, name: string): { text: string; from?
     const chain = baseChain(world, page);
 
     for (const [index, base] of chain.entries()) {
-        const text = readSection(base.body, name);
+        const text = readSection(base.body, ownSection(world, base, name));
 
         if (text !== undefined) {
             const nearer = new Set([page, ...chain.slice(0, index)].flatMap((holder) => textParts(holder.body).map((part) => comparableText(part.name))));

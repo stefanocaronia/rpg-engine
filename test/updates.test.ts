@@ -1,0 +1,290 @@
+// The version of each AI host's program, the newest its maker publishes, and its update at the player's click (T-663): the way it was installed read from
+// where its file is; the update run on fake programs, done only once they say a newer version; one at a time; never beside a chat; nothing said offline.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { AppProgram } from "../src/core/context.ts";
+import type { HostId } from "../src/core/hosts.ts";
+import { accessKeeper, computerHelpers } from "../src/helpers/index.ts";
+import { lastSaid, updateWay } from "../src/helpers/updates.ts";
+import { type LastChat, writeLastChat } from "../src/server/table/index.ts";
+import { hostPlayedIn } from "../src/server/table/last-chat.ts";
+import { writePlace } from "../src/server/table/place.ts";
+import { drivenHelpers } from "./fake-helpers.ts";
+import { makeTempFolder } from "./support.ts";
+
+afterEach(() => vi.unstubAllGlobals());
+
+/** A file in a folder, with the folders above it. */
+function put(file: string, text = ""): string
+{
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
+    return file;
+}
+
+/** The registry and Antigravity's site as a test has them answer: each address asked is kept, and `versions` holds its answer. */
+function publishing(answers: Record<string, unknown>): string[]
+{
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", (address: string) => {
+        asked.push(address);
+        const body = answers[address];
+        return body === undefined ? Promise.reject(new TypeError("fetch failed")) : Promise.resolve(new Response(JSON.stringify(body)));
+    });
+    return asked;
+}
+
+/** A program made of a script, where a maker's installer would put it: it says the version its file holds, and `upgrade` runs `updates`. */
+function fakeProgram(folder: string, version: string, updates: string): { program: AppProgram; file: string; }
+{
+    const file = put(join(folder, ".opencode", "bin", "version.txt"), version);
+    const script = put(
+        join(folder, ".opencode", "bin", "opencode.cjs"),
+        `const { appendFileSync, readFileSync, writeFileSync } = require("node:fs"); const file = ${JSON.stringify(file)};
+if (process.argv[2] === "--version") { console.log("opencode v" + readFileSync(file, "utf8")); } else if (process.argv[2] === "upgrade") { ${updates} } else { process.exit(9); }`,
+    );
+    return { program: { command: process.execPath, args: [script] }, file };
+}
+
+const openCodeLatest = "https://registry.npmjs.org/@opencode/cli/latest";
+
+describe("how a program is updated, from where its file is", () => {
+    const folder = "/home/ada/.local/share/rpg-engine/tools";
+    const way = (host: HostId, file: string, packageName?: string): ReturnType<typeof updateWay> => updateWay(host, { command: file, args: [] }, { packageName, folder, environment: { CLAUDE_CONFIG_DIR: "/none" } });
+
+    it("by its own command where its maker's installer put it", () => {
+        expect(way("claudeCode", "C:\\Users\\Ada\\.local\\bin\\claude.exe", "@anthropic-ai/claude-code")).toEqual({ by: "engine" });
+        expect(way("claudeCode", "/home/ada/.local/share/claude/versions/2.1.358", "@anthropic-ai/claude-code")).toEqual({ by: "engine" });
+        expect(way("codex", "/home/ada/.codex/packages/standalone/releases/0.180.0/bin/codex", "@openai/codex")).toEqual({ by: "engine" });
+        expect(way("openCode", "/home/ada/.opencode/bin/opencode", "@opencode/cli")).toEqual({ by: "engine" });
+        expect(way("antigravity", "C:\\Users\\Ada\\AppData\\Local\\agy\\bin\\agy.exe")).toEqual({ by: "engine" });
+        expect(way("antigravity", "/home/ada/.local/bin/agy")).toEqual({ by: "engine" });
+    });
+
+    it("by its desktop app, or by hand with the command of the manager that put it there; with no command where that is not known", () => {
+        expect(way("claudeCode", "C:\\Users\\Ada\\AppData\\Roaming\\Claude\\claude-code\\2.1.358\\30b9\\claude.exe", "@anthropic-ai/claude-code")).toEqual({ by: "app" });
+        expect(way("openCode", "C:\\Users\\Ada\\AppData\\Local\\Programs\\ai.opencode.desktop\\resources\\opencode-cli.exe", "@opencode/cli")).toEqual({ by: "app" });
+        expect(way("claudeCode", "/opt/homebrew/Caskroom/claude-code/2.1.352/claude", "@anthropic-ai/claude-code")).toEqual({ by: "hand", command: "brew upgrade claude-code", stable: true });
+        expect(way("claudeCode", "/opt/homebrew/Caskroom/claude-code@latest/2.1.358/claude", "@anthropic-ai/claude-code")).toEqual({ by: "hand", command: "brew upgrade claude-code@latest" });
+        expect(way("claudeCode", "C:\\Users\\Ada\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\\claude.exe")).toEqual({
+            by: "hand",
+            command: "winget upgrade Anthropic.ClaudeCode",
+        });
+        expect(way("codex", "/home/ada/.local/share/pnpm/global/5/node_modules/@openai/codex/bin/codex.js", "@openai/codex")).toEqual({ by: "hand", command: "pnpm add -g @openai/codex@latest" });
+        expect(way("codex", "/home/ada/.bun/install/global/node_modules/@openai/codex/bin/codex.js", "@openai/codex")).toEqual({ by: "hand", command: "bun add -g @openai/codex@latest" });
+        expect(way("claudeCode", "/usr/bin/claude", "@anthropic-ai/claude-code")).toEqual({ by: "hand" });
+    });
+
+    it("by npm in the folder npm put it in, the engine's own or the global one; by hand where the player may not write it", () => {
+        const tools = makeTempFolder();
+        const own = put(join(tools, "node_modules", "@openai", "codex", "bin", "codex.js"));
+        const npm = (file: string): ReturnType<typeof updateWay> => updateWay("codex", { command: process.execPath, args: [file] }, { packageName: "@openai/codex", folder: tools, environment: {} });
+        expect(npm(own)).toMatchObject({ by: "engine", npm: { globally: false } });
+
+        const prefix = makeTempFolder();
+        const modules = process.platform === "win32" ? join(prefix, "node_modules") : join(prefix, "lib", "node_modules");
+        const found = npm(put(join(modules, "@openai", "codex", "bin", "codex.js")));
+        expect(found).toMatchObject({ by: "engine", npm: { globally: true } });
+        expect(found.npm?.folder.toLowerCase().endsWith(prefix.replaceAll("\\", "/").toLowerCase().split("/").at(-1) ?? "?")).toBe(true);
+        expect(npm(join(prefix, "gone", "lib", "node_modules", "@openai", "codex", "bin", "codex.js"))).toEqual({ by: "hand", command: "npm install -g @openai/codex@latest" });
+    });
+});
+
+describe("the version of a program, and its update", () => {
+    it("says the newer one there is, asked once and with the package's name alone; nothing newer, and no error, offline or up to date", async () => {
+        const { program, file } = fakeProgram(makeTempFolder(), "2.3.0", "");
+        const asked = publishing({ [openCodeLatest]: { version: "2.7.0" } });
+        const helpers = computerHelpers(makeTempFolder());
+        expect(await helpers.appVersion?.("openCode", program)).toEqual({ version: "2.3.0", newer: "2.7.0", by: "engine" });
+        writeFileSync(file, "2.7.0");
+        expect(await helpers.appVersion?.("openCode", program)).toEqual({ version: "2.7.0" });
+        expect(asked).toEqual([openCodeLatest]);
+
+        writeFileSync(file, "2.3.0");
+        publishing({});
+        expect(await computerHelpers(makeTempFolder()).appVersion?.("openCode", program)).toEqual({ version: "2.3.0" });
+        expect(await helpers.appVersion?.("openCode", { command: join(makeTempFolder(), "gone"), args: [] })).toBeUndefined();
+    });
+
+    it("asks Antigravity's newest of its own site, and Claude Code's of the channel the player follows", async () => {
+        const settings = makeTempFolder();
+        put(join(settings, "settings.json"), JSON.stringify({ autoUpdatesChannel: "stable" }));
+        const site = "https://antigravity.google/api/releases.json";
+        const stable = "https://registry.npmjs.org/@anthropic-ai/claude-code/stable";
+        const asked = publishing({ [site]: { latest: { cli: { version: "1.6.7" } } }, [stable]: { version: "2.1.352" } });
+        const helpers = computerHelpers(makeTempFolder(), { CLAUDE_CONFIG_DIR: settings });
+        const script = (place: string, version: string): AppProgram => ({ command: process.execPath, args: [put(join(makeTempFolder(), ...place.split("/")), `console.log(${JSON.stringify(version)})`)] });
+        expect(await helpers.appVersion?.("antigravity", script("agy/bin/agy.cjs", "1.6.4"))).toEqual({ version: "1.6.4", newer: "1.6.7", by: "engine" });
+        // Newer than the stable one already: never moved back.
+        expect(await helpers.appVersion?.("claudeCode", script(".local/bin/claude.cjs", "2.1.358 (Claude Code)"))).toEqual({ version: "2.1.358" });
+        expect(asked).toEqual([site, stable]);
+    });
+
+    it("updates where the program is, and is done only once it says a newer version: else why, with its code and values", async () => {
+        const run = async (updates: string): Promise<unknown> => computerHelpers(makeTempFolder()).updateApp?.("openCode", fakeProgram(makeTempFolder(), "2.3.0", updates).program);
+        expect(await run(`writeFileSync(file, "2.7.0")`)).toBeUndefined();
+        // Its own word is not enough: the file is still the old one's.
+        expect(await run(`console.log("Upgrade complete")`)).toEqual({ why: "the update ended, and OpenCode is still at version 2.3.0", code: "update-unchanged", values: { host: "OpenCode", version: "2.3.0" } });
+        expect(await run(`console.error("\\u001b[31mno space left on device\\u001b[39m\\n"); process.exit(1)`)).toEqual({ why: "it said: no space left on device", code: "update-said", values: { why: "no space left on device" } });
+        expect(await run(`console.error("EBUSY: resource busy or locked"); process.exit(1)`)).toMatchObject({ code: "update-in-use", values: { host: "OpenCode" } });
+        expect(await run("process.exit(1)")).toMatchObject({ code: "update-stopped", values: { host: "OpenCode" } });
+    });
+
+    it("runs one at a time in this process, held on the computer for its host as long as it runs, and never beside another window's", async () => {
+        const folder = makeTempFolder();
+        const helpers = computerHelpers(folder);
+        const log = put(join(makeTempFolder(), "log.txt"));
+        const slow = `appendFileSync(${JSON.stringify(log)}, "start "); setTimeout(() => { appendFileSync(${JSON.stringify(log)}, "end "); writeFileSync(file, "2.7.0"); }, 150)`;
+        const both = [helpers.updateApp?.("openCode", fakeProgram(makeTempFolder(), "2.3.0", slow).program), helpers.updateApp?.("codex", fakeProgram(makeTempFolder(), "2.3.0", slow).program)];
+        expect(helpers.updatingApp?.("openCode")).toBe(true);
+        expect(helpers.updatingApp?.("claudeCode")).toBe(false);
+        // Codex updates itself with another word, which this program does not know: it stops, after the first ended.
+        expect(await Promise.all(both)).toEqual([undefined, expect.objectContaining({ code: "update-stopped" })]);
+        expect(readFileSync(log, "utf8")).toBe("start end ");
+        expect(helpers.updatingApp?.("openCode")).toBe(false);
+
+        // The marks of another live process, as the launcher's.
+        put(join(folder, "marks", "install"), String(process.ppid));
+        expect(await helpers.updateApp?.("openCode", fakeProgram(makeTempFolder(), "2.3.0", slow).program)).toMatchObject({ code: "elsewhere" });
+        put(join(folder, "marks", "update-openCode"), String(process.ppid));
+        expect(helpers.updatingApp?.("openCode")).toBe(true);
+    });
+
+    it("quotes the last words of a program, without a terminal's colors and movements nor npm's pointer to its log", () => {
+        expect(lastSaid("\u001b[999D\u001b[J\u001b[31mo\u001b[39m  Upgrading\r\n\u001b[?25h|\n—\n")).toBe("Upgrading");
+        expect(lastSaid("npm error code EACCES\nnpm error A complete log of this run can be found in: C:\\logs\n")).toBe("npm error code EACCES");
+        expect(lastSaid("\n—\n")).toBeUndefined();
+    });
+});
+
+describe("what the page knows of a host's version", () => {
+    const wait = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
+
+    /** A keeper over driven programs whose file the test writes, the hosts whose chat is open here, and the campaign where one is open elsewhere. */
+    function keeping(): { helpers: ReturnType<typeof drivenHelpers>; keeper: ReturnType<typeof accessKeeper>; file: string; open: Set<HostId>; there: { folder?: string; }; clock: { now: number; }; told: string[]; }
+    {
+        const helpers = drivenHelpers({ claude: "ready", codex: "ready" }, true);
+        const file = put(join(makeTempFolder(), "claude"), "old");
+        const open = new Set<HostId>();
+        const there: { folder?: string; } = {};
+        const clock = { now: 0 };
+        const told: string[] = [];
+        const keeper = accessKeeper({
+            helpers,
+            changed: () => told.push("changed"),
+            accountChanged: (host) => told.push(host),
+            busy: (host) => open.has(host),
+            program: (host) => (host === "claudeCode" ? { command: file, args: [] } : undefined),
+            playedIn: () => there.folder,
+            now: () => clock.now,
+        });
+        return { helpers, keeper, file, open, there, clock, told };
+    }
+
+    const asked = (helpers: ReturnType<typeof drivenHelpers>): number => helpers.asked.filter((one) => one === "version claudeCode").length;
+
+    it("reads it in the background, again only once the program is another file or an hour passed, beside its open chat too", async () => {
+        const { helpers, keeper, file, open, clock } = keeping();
+        helpers.versions.claudeCode = { version: "2.1.332", newer: "2.1.358", by: "engine" };
+        open.add("claudeCode");
+        expect(keeper.access("claudeCode")).not.toHaveProperty("version");
+        await wait();
+        expect(keeper.access("claudeCode")).toMatchObject({ version: "2.1.332", newer: "2.1.358", update: { by: "engine" } });
+        clock.now = 60_000;
+        keeper.access("claudeCode");
+        await wait();
+        expect(asked(helpers)).toBe(1);
+
+        // Updated outside the page.
+        writeFileSync(file, "the new program");
+        helpers.versions.claudeCode = { version: "2.1.358" };
+        clock.now = 70_000;
+        keeper.access("claudeCode");
+        await wait();
+        expect(asked(helpers)).toBe(2);
+        expect(keeper.access("claudeCode")).toMatchObject({ version: "2.1.358" });
+        expect(keeper.access("claudeCode")).not.toHaveProperty("newer");
+        clock.now += 60 * 60_000;
+        keeper.access("claudeCode");
+        await wait();
+        expect(asked(helpers)).toBe(3);
+        expect(helpers.asked.filter((one) => one.startsWith("update"))).toEqual([]);
+    });
+
+    it("updates at a click, once however often it is asked, then has the models and the version asked again; a failure says why until it is tried again", async () => {
+        const { helpers, keeper, told } = keeping();
+        helpers.versions.claudeCode = { version: "2.1.332", newer: "2.1.358", by: "engine" };
+        keeper.access("claudeCode");
+        await wait();
+        expect(keeper.tryUpdate("claudeCode")).toBeUndefined();
+        expect(keeper.tryUpdate("claudeCode")).toBeUndefined();
+        expect(helpers.asked.filter((one) => one === "update claudeCode")).toHaveLength(1);
+        expect(keeper.known("claudeCode")).toMatchObject({ updating: true, version: "2.1.332" });
+        // Its program is not started meanwhile.
+        expect(keeper.updating("claudeCode")).toMatchObject({ code: "app-updating", values: { host: "Claude Code" } });
+        expect(keeper.trySignIn("claudeCode")).toMatchObject({ code: "app-updating" });
+        expect(keeper.tryInstall("claudeCode")).toMatchObject({ code: "app-updating" });
+
+        helpers.endUpdate("claudeCode", { why: "it said: no space", code: "update-said", values: { why: "no space" } });
+        await wait();
+        expect(keeper.known("claudeCode")).toMatchObject({ updateWhy: "it said: no space", updateCode: "update-said", updateValues: { why: "no space" }, newer: "2.1.358" });
+        expect(told).not.toContain("claudeCode");
+
+        keeper.tryUpdate("claudeCode");
+        expect(keeper.known("claudeCode")).not.toHaveProperty("updateWhy");
+        helpers.versions.claudeCode = { version: "2.1.358" };
+        helpers.endUpdate("claudeCode", undefined);
+        await wait();
+        expect(told.slice(-2)).toEqual(["claudeCode", "changed"]);
+        keeper.access("claudeCode");
+        await wait();
+        expect(keeper.known("claudeCode")).toMatchObject({ version: "2.1.358" });
+        expect(keeper.known("claudeCode")).not.toHaveProperty("updating");
+        expect(keeper.updating("claudeCode")).toBeUndefined();
+    });
+
+    it("never updates beside an open chat of that host, here or in another campaign, nor during its sign-in, nor what the engine does not update", async () => {
+        const { helpers, keeper, open, there } = keeping();
+        expect(keeper.tryUpdate("claudeCode")).toMatchObject({ code: "update-none", values: { host: "Claude Code" } });
+        helpers.versions.claudeCode = { version: "2.1.332", newer: "2.1.358", by: "engine" };
+        keeper.access("claudeCode");
+        await wait();
+        open.add("claudeCode");
+        expect(keeper.tryUpdate("claudeCode")).toMatchObject({ code: "update-chat-open", values: { host: "Claude Code" } });
+        open.clear();
+        there.folder = "/campaigns/barrow";
+        expect(keeper.tryUpdate("claudeCode")).toMatchObject({ code: "update-chat-elsewhere", values: { host: "Claude Code", folder: "/campaigns/barrow" } });
+        delete there.folder;
+        keeper.trySignIn("claudeCode");
+        expect(keeper.tryUpdate("claudeCode")).toMatchObject({ code: "update-signing-in", values: { host: "Claude Code" } });
+        expect(helpers.asked).not.toContain("update claudeCode");
+
+        const byHand = keeping();
+        byHand.helpers.versions.claudeCode = { version: "2.1.332", newer: "2.1.358", by: "hand", command: "brew upgrade claude-code" };
+        byHand.keeper.access("claudeCode");
+        await wait();
+        expect(byHand.keeper.known("claudeCode")).toMatchObject({ update: { by: "hand", command: "brew upgrade claude-code" } });
+        expect(byHand.keeper.tryUpdate("claudeCode")).toMatchObject({ code: "update-none" });
+        // Another window of the engine updates it: no program of it starts here.
+        byHand.helpers.updatedElsewhere.add("claudeCode");
+        expect(byHand.keeper.updating("claudeCode")).toMatchObject({ code: "app-updating" });
+    });
+
+    it("knows a campaign with the host's chat open by its table: one that is on, whose last chat the player did not close", () => {
+        const home = makeTempFolder();
+        const root = makeTempFolder();
+        const last: LastChat = { root, host: "codex", model: "gpt-5.5" };
+        const place = { root, pid: process.pid, version: "0.60.0", socket: "socket", token: "0".repeat(32), url: "http://127.0.0.1:4747/" };
+        writePlace(home, place);
+        writeLastChat(home, root, last);
+        expect(hostPlayedIn(home, "codex")).toBe(root);
+        expect(hostPlayedIn(home, "claudeCode")).toBeUndefined();
+        expect(hostPlayedIn(home, "codex", root)).toBeUndefined();
+        writeLastChat(home, root, { ...last, closed: true });
+        expect(hostPlayedIn(home, "codex")).toBeUndefined();
+        writeLastChat(home, root, last);
+        writePlace(home, { ...place, pid: 2 ** 30 });
+        expect(hostPlayedIn(home, "codex")).toBeUndefined();
+    });
+});

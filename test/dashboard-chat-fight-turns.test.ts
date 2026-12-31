@@ -86,6 +86,8 @@ describe("the turns of the others in a fight (T-402)", () => {
         expect(readingTime([master(1, words(20))])).toBe(3600);
         expect(readingTime([master(1, words(10)), master(2, words(10))])).toBe(3600);
         expect(readingTime([master(1, words(500))])).toBe(6000);
+        // The master's work stays closed: nothing to read.
+        expect(readingTime([master(1, words(20)), { ...master(2, words(30)), work: true } as ChatMessage])).toBe(3600);
     });
 
     it("brings the next turn at its pace once the one in sight has stood its reading time, at once when it already has", () => {

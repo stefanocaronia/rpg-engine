@@ -22,10 +22,16 @@ export function findPage(world: World, name: string): Page | undefined
     const found = pagesWithName(world, name);
 
     if (found.length > 1) {
-        throw new Error(`Two pages have the same name: ${found.map((page) => page.path).join(" and ")}. Rename one of them by its path, such as rename "${found[1].path}" "a new name": names must be unique in the campaign.`);
+        throw new Error(sharedNameMessage(found));
     }
 
     return found[0] ?? systemPageNamed(world, name);
+}
+
+/** What to say of pages of the campaign that share a name: where they are, and how to rename one. */
+export function sharedNameMessage(pages: Page[]): string
+{
+    return `Two pages have the same name: ${pages.map((page) => page.path).join(" and ")}. Rename one of them by its path, such as rename "${pages[1].path}" "a new name": names must be unique in the campaign.`;
 }
 
 /** The names, a page's own or an alias, that more than one of these pages answers to, each with its pages: an adventure with one installs nowhere (ADV-2). */

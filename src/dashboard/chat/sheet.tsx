@@ -28,9 +28,11 @@ export interface PlayedWith
     model: ComponentChildren;
     /** How much of the chat the master keeps in mind, where the table says. */
     memory: MemoryShown | undefined;
+    /** That a newer version of the app is out, and how it updates (T-663). */
+    newer?: string | undefined;
 }
 
-export function ChatSheet({ played: { host, plays, app, model, memory }, turn, onAttach, onClose, onEnd }: {
+export function ChatSheet({ played: { host, plays, app, model, memory, newer }, turn, onAttach, onClose, onEnd }: {
     played: PlayedWith;
     /** The master answers: the model changes once they have. */
     turn: boolean;
@@ -66,6 +68,12 @@ export function ChatSheet({ played: { host, plays, app, model, memory }, turn, o
                         ? writing() ? t("You can change it when the co-author has answered.") : t("You can change it when the master has answered.")
                         : t("Touch the model above to change it. To play with another app, disconnect {host}: the story stays.", { host })}
                 </p>
+                {newer !== undefined && (
+                    <p class="chat-hint chat-sheet-newer">
+                        <Icon name="download" />
+                        {newer}
+                    </p>
+                )}
                 {memory !== undefined && (
                     <div class="chat-sheet-memory">
                         <p class="eyebrow">{writing() ? t("The co-author's memory") : t("The master's memory")}</p>

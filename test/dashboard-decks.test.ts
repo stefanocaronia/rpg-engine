@@ -276,6 +276,16 @@ describe("the cards laid in the room there is", () => {
         expect(widthOf(pot)).toBeLessThan(12);
         expect(widthOf(pot.map((card, touch) => ({ ...card, touch })))).toBeGreaterThan(300);
     });
+
+    it("lie apart, each whole, when they are few, though the master laid them in one slot: a reading turned one by one", () => {
+        const reading = lying("table", "spread", 3).map((card, at) => ({ ...card, open: at === 1 }));
+
+        for (const room of [{ width: 616, height: 560, phone: false }, { width: 343, height: 500, phone: true }]) {
+            const { cards } = layCards(reading, { pile: true, empty: 0 }, room);
+            expect(cards[1].x - cards[0].x).toBeGreaterThan(cards[0].width);
+            expect(cards[2].x - cards[1].x).toBeGreaterThan(cards[1].width);
+        }
+    });
 });
 
 describe("the deck out of play (D-670)", () => {

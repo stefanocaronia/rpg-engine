@@ -4,9 +4,10 @@ import { files } from "../core/store.ts";
 import { comparableText, sameName, valueNamed } from "../core/text.ts";
 import { changedFields, changeFields, joinPageFile, readFields, splitPageFile } from "./file.ts";
 import { isNeverInherited } from "./inheritance.ts";
-import { layerParts, layersFolderName, layerTakes, systemOriginal } from "./layers.ts";
-import { introductionText, partContent, readSection, repeatedNames, sectionTitles, writeText } from "./markdown.ts";
+import { inBoth, layerParts, layersFolderName, layerTakes, layerTitles, systemOriginal, titleInLanguage } from "./layers.ts";
+import { introductionText, partContent, readSection, repeatedNames, sectionTitles, withTitles, writeText } from "./markdown.ts";
 import { systemLabel } from "./system-pages.ts";
+import { translatedTitles } from "./translated-titles.ts";
 import type { Page, World } from "./world/index.ts";
 import type { PageChange } from "./write-page.ts";
 
@@ -25,7 +26,8 @@ export interface LayerWrite
 
 /**
  * Writes the campaign's layer over a page of its game system (SYS-11): the change is read on the page as the campaign has it, and the layer keeps only what then differs
- * from the system. unset, or an empty text, takes the layer's own value or section away, and the page reads the system's again. The system's files never change.
+ * from the system. unset, or an empty text, takes the layer's own value or section away, and the page reads the system's again. A section goes by the title the system
+ * gives it, written with that or with the one it has in the campaign's language. The system's files never change.
  */
 export function writeLayer(world: World, page: Page, change: PageChange): LayerWrite
 {
@@ -38,11 +40,17 @@ export function writeLayer(world: World, page: Page, change: PageChange): LayerW
     const fullPath = join(world.root, path);
     const before = files().fresh(fullPath);
     const file = splitPageFile(before ?? "");
+    const titles = translatedTitles(original, world.words);
+    const titleOf = layerTitles(original, titles, file.body);
+    const inOwnTitles = (text: string): string => withTitles(text, titleOf);
     const held = readFields(file.frontmatter, path);
+    checkNoSection(page, change.secret === true ? titleOf(change.section ?? "") : undefined);
     const fields = layerFields(world, page, original, held, change);
     const frontmatter = fields.set.length + fields.unsetKeys.length === 0 ? file.frontmatter : changeFields(file.frontmatter, { set: fields.values, unset: fields.unsetKeys }, path);
-    const body = change.text === undefined ? file.body : withoutIdleSections(layerText(page, original, file.body, change as PageChange & { text: string; }), original.body);
-    checkNamedOnce(page, file.body, body);
+    const own = inOwnTitles(file.body);
+    const section = change.section === undefined ? undefined : titleOf(change.section);
+    const body = change.text === undefined ? file.body : withoutIdleSections(layerText(page, original, titles, own, { ...change, section, text: inOwnTitles(change.text) }), original, titles);
+    checkNamedOnce(page, own, body);
     const empty = (frontmatter ?? "").trim() === "" && body.trim() === "";
     const text = joinPageFile({ frontmatter, body });
     const changed = empty ? before !== undefined : text !== (before === undefined ? undefined : joinPageFile(file));
@@ -143,7 +151,7 @@ function checkLayerField(world: World, page: Page, original: Page, field: string
 }
 
 /** The layer's text after a change: a section or the introduction equal to the system's comes out, an empty one takes the layer's own away. */
-function layerText(page: Page, original: Page, body: string, change: PageChange & { text: string; }): string
+function layerText(page: Page, original: Page, titles: [string, string][], body: string, change: PageChange & { text: string; }): string
 {
     const section = change.section;
     const own = section === undefined ? introductionText(body) : partContent(body, section)?.content;
@@ -153,7 +161,7 @@ function layerText(page: Page, original: Page, body: string, change: PageChange 
     const where = section === undefined ? "the introduction" : `"${section}"`;
     const systemText = typeof system === "string" ? system : system?.content;
 
-    if (content === "" || content === systemText) {
+    if (content === "" || systemTexts(original, titles, section).includes(content)) {
         if (own === undefined || own === "") {
             const under = section === undefined ? [] : layerParts(body).filter((part) => part.content !== "" && comparableText(part.under ?? "") === comparableText(section)).map((part) => part.name);
             const remedy = content !== ""
@@ -171,7 +179,26 @@ function layerText(page: Page, original: Page, body: string, change: PageChange 
     }
 
     const secret = change.secret === true || (typeof system === "object" && system.secret);
-    return writeText(body, content, { mode: "replace", ...(section === undefined ? {} : { section, secret: own === undefined && secret }) });
+    // What goes on from the system's text in the campaign's language is kept from its own, which holds in any other.
+    const [mine, translated] = systemTexts(original, titles, section);
+    return writeText(body, inBoth(content, { own: mine ?? "", translated: translated ?? "" }).own, { mode: "replace", ...(section === undefined ? {} : { section, secret: own === undefined && secret }) });
+}
+
+/** Refuses a secret with the title of a section of the page, by either of its titles: the player reads that section. */
+function checkNoSection(page: Page, secret: string | undefined): void
+{
+    if (secret !== undefined && partContent(page.body, secret)?.secret === false) {
+        throw new Error(`"${secret}" is a section of ${page.name}, not a secret: write it without secret, or give the secret another name. Nothing changed.`);
+    }
+}
+
+/** What the system writes as a section of a page, or as its introduction, in its own language and in the campaign's. */
+function systemTexts(original: Page, titles: [string, string][], section: string | undefined): (string | undefined)[]
+{
+    const translated = original.translated ?? "";
+    return section === undefined
+        ? [introductionText(original.body), introductionText(translated)]
+        : [partContent(original.body, section)?.content, partContent(translated, titleInLanguage(titles, section))?.content];
 }
 
 /** Refuses a text that gives the layer a section or secret it already holds, as a heading of one written before: Page#Name finds one place. */
@@ -191,7 +218,7 @@ function checkNamedOnce(page: Page, before: string, after: string): void
  * A layer's text without the sections that give nothing (SYS-11): the text of one that says what the system's says comes out, and a heading left with no text,
  * no section under it and no secret goes, from the last, so that the one it was written under goes with it.
  */
-function withoutIdleSections(body: string, system: string): string
+function withoutIdleSections(body: string, original: Page, titles: [string, string][]): string
 {
     let text = body;
 
@@ -202,7 +229,7 @@ function withoutIdleSections(body: string, system: string): string
             continue;
         }
 
-        if (own.content !== "" && own.content === partContent(system, name)?.content) {
+        if (own.content !== "" && systemTexts(original, titles, name).includes(own.content)) {
             text = writeText(text, "", { section: name, mode: "replace" });
         }
 

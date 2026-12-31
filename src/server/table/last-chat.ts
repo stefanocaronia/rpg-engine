@@ -3,9 +3,10 @@
 import { readDataFile } from "../../core/data-file.ts";
 import { type HostId, hostIds } from "../../core/hosts.ts";
 import { samePath } from "../../core/paths.ts";
+import { isRunning } from "../../core/process.ts";
 import { isHostName } from "../../master/index.ts";
 import { hasFlow, isFlowName } from "../flow/index.ts";
-import { tableFile, writeTableFile } from "./place.ts";
+import { tableFile, tablePlaces, writeTableFile } from "./place.ts";
 
 /** The last chat's choice, the host's own id of that chat once it said it, the file of its flow in the campaign, and whether the player closed it. */
 export interface LastChat
@@ -51,6 +52,15 @@ export function readLastChat(home: string, root: string): LastChat | undefined
         ...(typeof window === "number" && window > 0 && Number.isFinite(window) ? { window } : {}),
         ...(closed === true && kept ? { closed } : {}),
     };
+}
+
+/** The folder of a campaign, but the one at `root`, whose table is on with its last chat in this host, which the player did not close; undefined where none is. */
+export function hostPlayedIn(home: string, host: HostId, root?: string): string | undefined
+{
+    return tablePlaces(home).find((place) => {
+        const last = (root !== undefined && samePath(place.root, root)) || !isRunning(place.pid) ? undefined : readLastChat(home, place.root);
+        return last?.host === host && last.closed !== true;
+    })?.root;
 }
 
 /** Writes the campaign's last chat; a file that cannot be written is let be: the next chat starts new. */

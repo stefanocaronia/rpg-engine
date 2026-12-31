@@ -404,6 +404,7 @@ describe("the chat with the master in the page", () => {
             { signIn: { host: "elsewhere" } },
             { signIn: { host: "codex", cancel: false } },
             { install: {} },
+            { update: { host: "elsewhere" } },
             { hosts: false },
         ];
 
@@ -413,7 +414,7 @@ describe("the chat with the master in the page", () => {
             expect((answer.body as { error: string; }).error).toBe(
                 "Send { say, files?, speaker? } with the player's words, up to 20000 characters, the files they attached and the character who speaks, { stop: true }, "
                     + "{ open: { host, model, effort?, fresh? } }, { close: true }, { renew: true }, "
-                    + "{ model: { model, effort? } }, { signIn: { host, cancel? } }, { install: { host } } or { hosts: true }.",
+                    + "{ model: { model, effort? } }, { signIn: { host, cancel? } }, { install: { host } }, { update: { host } } or { hosts: true }.",
             );
         }
 

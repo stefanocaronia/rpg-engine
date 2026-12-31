@@ -31,10 +31,28 @@ export function pictureAddress(picture: { file: string; version: number; }): str
     return `/images/${encodeURIComponent(picture.file)}?v=${picture.version}`;
 }
 
-/** What view gives: the party, with the last rolls, as many as asked, and the place of the player character `focus` names (VIEW-12); or a page. */
+// The turn of a fight the chat shows while it holds the ones after it (T-644).
+let turnShown: number | undefined;
+
+/** From now on the sheets and the packages' widgets are read as that turn of the fight left them, while the chat holds the turns after it; as they are now with none. */
+export function readAsOfTurn(turn: number | undefined): void
+{
+    turnShown = turn;
+}
+
+/** What a reading that follows the turn the chat shows adds to its address: nothing out of one. */
+export function turnQuery(): { turn?: string; }
+{
+    return turnShown === undefined ? {} : { turn: String(turnShown) };
+}
+
+/**
+ * What view gives: the party, with the last rolls, as many as asked, and the place of the player character `focus` names (VIEW-12); or a page, as the turn
+ * the chat shows left it.
+ */
 export async function readView(page?: string, rolls?: number, focus?: string): Promise<View>
 {
-    const query = new URLSearchParams({ ...(page === undefined ? {} : { page }), ...(rolls === undefined ? {} : { rolls: String(rolls) }), ...(focus === undefined ? {} : { focus }) });
+    const query = new URLSearchParams({ ...(page === undefined ? {} : { page, ...turnQuery() }), ...(rolls === undefined ? {} : { rolls: String(rolls) }), ...(focus === undefined ? {} : { focus }) });
     return await readJson<View>(query.size === 0 ? "/api/view" : `/api/view?${query}`);
 }
 
@@ -598,9 +616,9 @@ export async function readMaster(): Promise<MasterNow>
 
 /**
  * What the page asks of an AI app, in the chat and in the launcher alike: to sign in to it, the browser opening its page, or to stop waiting for that; to
- * install it; to look at the apps again, as when the player comes back to the window.
+ * install it; to update it; to look at the apps again, as when the player comes back to the window.
  */
-export type HostWish = { signIn: { host: string; cancel?: true; }; } | { install: { host: string; }; } | { hosts: true; };
+export type HostWish = { signIn: { host: string; cancel?: true; }; } | { install: { host: string; }; } | { update: { host: string; }; } | { hosts: true; };
 
 /** What quiet words of the page's ask, which the chat shows as a line of the table's: a picture of a page (T-328), what the adventure lacks, of a page or all. */
 export type SayNote = { code: "picture-asked"; page: string; } | { code: "lack-asked"; page?: string; } | { code: "check-asked"; page: string; };

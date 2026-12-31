@@ -17,6 +17,19 @@ export function gameDateParts(date: string): { day: string; time?: string; } | u
     return readDate(date);
 }
 
+/** The hour of the player's own clock, as a game date writes it: 09:05. */
+export function hourLabel(now: Date): string
+{
+    return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+}
+
+/** Today by the player's own clock, with the season the calendar read last gives, while it is the same month. */
+export function realDay(now: Date, read: CalendarDay): CalendarDay
+{
+    const month = realMonths[now.getMonth()];
+    return { day: now.getDate(), month, ...(month === read.month && read.season !== undefined ? { season: read.season } : {}), year: now.getFullYear() };
+}
+
 /** A day of the game's calendar in the page's language, its month and season in the words of who brought them: 1 maggio, primavera (TIM-8). */
 export function calendarDayLabel(date: CalendarDay): string
 {

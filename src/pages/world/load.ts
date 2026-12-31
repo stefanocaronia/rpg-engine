@@ -51,7 +51,7 @@ export function loadWorld(
         ? read(system.folder, ownTranslations)
         : versionPages(read(system.folder, ownTranslations), read(system.version.folder, ownTranslations === undefined ? undefined : join(ownTranslations, versionTranslations(system.version.name))));
     // The campaign's layers last, over the version and the translations, and never kept in the maps of a process: they are the campaign's.
-    const layered = layers === undefined || files().files(join(layers, worldFolderName), (file) => /\.md$/i.test(file)).length === 0 ? undefined : withLayers(root, shipped, layers, system.fields);
+    const layered = layers === undefined || files().files(join(layers, worldFolderName), (file) => /\.md$/i.test(file)).length === 0 ? undefined : withLayers(root, shipped, layers, system.fields, words);
     const systemPages = layered ?? { ...shipped, stray: [] };
     const { name, title, fields, formulas, progression, itemFormulas, itemColumns, entryFormulas, alwaysIn, uses, statusLine, load, lengthUnit, bonusLists, bonusWhile, pageLists, deepLists, capacity, damage, down } = system;
     const problems = [...campaign.problems, ...systemPages.problems];
@@ -161,10 +161,10 @@ function versionPages(common: { pages: Page[]; problems: string[]; }, version: {
 }
 
 /** A system's pages with the campaign's layers in `folder` over them (SYS-11); a layer that does not read is a problem, and the page stays the system's. */
-function withLayers(root: string, read: { pages: Page[]; problems: string[]; }, folder: string, declared: Record<string, FieldKind>): { pages: Page[]; problems: string[]; stray: string[]; }
+function withLayers(root: string, read: { pages: Page[]; problems: string[]; }, folder: string, declared: Record<string, FieldKind>, words: Record<string, string> | undefined): { pages: Page[]; problems: string[]; stray: string[]; }
 {
     const prefix = relative(root, folder).split(sep).join("/");
     const layers = readPages(folder);
-    const { pages, stray } = layeredPages(read.pages, layers.pages, prefix, declared);
+    const { pages, stray } = layeredPages(read.pages, layers.pages, prefix, declared, words);
     return { pages, problems: [...read.problems, ...layers.problems.map((problem) => `A layer in ${prefix}: ${problem}`)], stray };
 }

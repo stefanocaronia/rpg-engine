@@ -190,6 +190,7 @@ const pickAsked = z.union([z.literal(true), windowAsked]);
 const hostAsked = z.custom<HostId>((host) => typeof host === "string" && (hostIds as string[]).includes(host), `Give a host the launcher knows: ${hostIds.join(", ")}.`);
 const signInAsked = z.object({ host: hostAsked, cancel: z.literal(true).optional() }).strict();
 const installAsked = z.object({ host: hostAsked }).strict();
+const updateAsked = z.object({ host: hostAsked }).strict();
 
 const asked = z.union([
     z.object({ open: openAsked }).strict(),
@@ -202,6 +203,7 @@ const asked = z.union([
     z.object({ close: quitAsked }).strict(),
     z.object({ signIn: signInAsked }).strict(),
     z.object({ install: installAsked }).strict(),
+    z.object({ update: updateAsked }).strict(),
     z.object({ hosts: z.literal(true) }).strict(),
 ]);
 
@@ -217,10 +219,11 @@ const parts: Record<string, z.ZodType> = {
     close: quitAsked,
     signIn: signInAsked,
     install: installAsked,
+    update: updateAsked,
 };
 
 const shapes = "Send one of { open: { root } }, { create: { name, folder?, language, system, kind?, host?, model?, effort? } }, { add: { root } }, { pick: true | { title?, start? } }, "
-    + "{ forget: { root } }, { show: { root, app: files | code } }, { quit: { token } }, { close: { token } }, { signIn: { host, cancel? } }, { install: { host } } or { hosts: true }.";
+    + "{ forget: { root } }, { show: { root, app: files | code } }, { quit: { token } }, { close: { token } }, { signIn: { host, cancel? } }, { install: { host } }, { update: { host } } or { hosts: true }.";
 
 // What the page reads where the launcher was given no programs to ask, as a launcher started by a test.
 const noAccess = refusalWords("This launcher cannot sign in to or install the AI apps: close it, start it again with rpg launcher, then try again.", "no-access-launcher");
@@ -305,10 +308,10 @@ async function changeLauncher(request: IncomingMessage, response: ServerResponse
 }
 
 /**
- * What the page asks of the AI apps: a sign-in started or cancelled, an installation, or a look again at each one's account. Each answers at once with the
+ * What the page asks of the AI apps: a sign-in started or cancelled, an installation, an update, or a look again at each one's account. Each answers at once with the
  * hosts as they stand; how it goes on reaches the pages as a notice.
  */
-function changeAccess(wish: { signIn: z.infer<typeof signInAsked>; } | { install: z.infer<typeof installAsked>; } | { hosts: true; }, response: ServerResponse, served: LauncherServed): void
+function changeAccess(wish: { signIn: z.infer<typeof signInAsked>; } | { install: z.infer<typeof installAsked>; } | { update: z.infer<typeof updateAsked>; } | { hosts: true; }, response: ServerResponse, served: LauncherServed): void
 {
     const access = served.access;
 
@@ -326,6 +329,8 @@ function changeAccess(wish: { signIn: z.infer<typeof signInAsked>; } | { install
         const name = hosts[host].name;
         const there = served.hosts().find((one) => one.id === host)?.found === true;
         refused = there ? refusalWords(`${name} is on this computer already: choose it for a campaign, and play.`, "app-here", { host: name }) : access.tryInstall(host);
+    } else if ("update" in wish) {
+        refused = access.tryUpdate(wish.update.host);
     } else {
         access.lookAgain();
     }

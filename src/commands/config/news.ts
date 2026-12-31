@@ -105,6 +105,10 @@ function betweenSessionsMeaning(value: string): string | undefined
         return "no game time passes between sessions: the next one opens at the moment this one ends";
     }
 
+    if (read === "real") {
+        return "the game time is the player's own, always: when it has moved on, each message of theirs says what time it is and how long it has been";
+    }
+
     return read === undefined
         ? undefined
         : `the game time runs ${formatDuration(read.game)} for each ${formatDuration(read.real)} of real time between sessions: after a pause, status says how much to let pass with advance `

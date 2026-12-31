@@ -75,7 +75,9 @@ export function say(state: ChatState, words: string, shown?: string, files?: str
     // Whatever the player asked, a picture the master makes in the turn is said in the chat when it comes (T-243); before, as a host may end the turn at once.
     turnPicturesBegin(state);
     // Quiet words reach the master marked, so that a copy of the chat made by its app shows them as the chat did: the table's line, never their text.
-    const accepted = current.master.send(quiet ? markedUnseen(text, note?.mark) : text);
+    // In a game that runs in real time, what time it is goes with the words, marked as the table's: the chat shows the player's alone.
+    const clock = state.options.clock?.(state.answeredAt);
+    const accepted = current.master.send(quiet ? markedUnseen(text, note?.mark) : clock === undefined ? text : `${text}\n\n[From the table, not the player: ${clock}]`);
     state.sending = undefined;
 
     if (!accepted) {
@@ -273,6 +275,7 @@ export function rolled(state: ChatState, text: string, roll: Parameters<TableCha
 // The turn of the player's words ended.
 function turnEnd(state: ChatState, opened: OpenChat, event: Extract<MasterEvent, { type: "turnEnd"; }>): void
 {
+    state.answeredAt = state.now();
     const options = state.options;
     // A turn the host began by itself answers no words of the player's: it is never followed, nor said empty.
     const byHost = opened.byHost === true;
@@ -293,8 +296,8 @@ function turnEnd(state: ChatState, opened: OpenChat, event: Extract<MasterEvent,
     if (event.reason === "failed") {
         tableLine(state, failedLine(event));
         options.log?.(`A turn of the master failed in ${hosts[opened.host].name}: ${event.why ?? "the host did not say why."}`);
-    } else if (event.reason === "done" && opened.spoke !== true && !byHost && !(opened.noted === true && opened.refused === undefined)) {
-        // A turn that ends with nothing for the player to read, as some hosts end one after a tool they were refused: the page says so. Not where the page
+    } else if (event.reason === "done" && (opened.spoke !== true || onlyWork(state)) && !byHost && !(opened.noted === true && opened.refused === undefined)) {
+        // A turn that ends with nothing for the player to read, their work aside, as some hosts end one after a tool they were refused: the page says so. Not where the page
         // asked for what shows on it, as a picture, and the master did it without a word, as told.
         tableLine(state, silentLine(opened.refused));
     }
@@ -431,6 +434,13 @@ function notFirstOfTurn(state: ChatState, message: Words): void
         delete message.fightTurn;
         delete message.sight;
     }
+}
+
+// Whether all the master wrote since the player's last words is their work, which the page keeps closed.
+function onlyWork(state: ChatState): boolean
+{
+    const said = state.messages.filter((message): message is Words => message.id > (state.turnFrom ?? 0) && message.from === "master");
+    return said.length > 0 && said.every((message) => message.work === true);
 }
 
 // Whether text holds a word: a letter or a digit of any script.

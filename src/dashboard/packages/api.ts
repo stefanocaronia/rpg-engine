@@ -1,6 +1,6 @@
 // What the page asks the server of the packages: those installed and what they add to the page, the engine's own version, the catalog, the library of adventures, and
 // the installs, updates and removals, each of which waits for a yes on the computer.
-import { readJson } from "../api.ts";
+import { readJson, turnQuery } from "../api.ts";
 import type { PreviewByMode, ShownModule, ShownWidget } from "../data.ts";
 import { refusalText, type Refused } from "../parts/refusals.ts";
 import { t } from "../text.ts";
@@ -171,13 +171,14 @@ export async function readPackageUpdates(): Promise<string[]>
 /** The widgets of the campaign's extensions (D-502), each where it stands and with what it shows now. */
 export async function readWidgets(): Promise<ShownWidget[]>
 {
-    return (await readJson<{ widgets: ShownWidget[]; }>("/api/widgets")).widgets;
+    const query = new URLSearchParams(turnQuery());
+    return (await readJson<{ widgets: ShownWidget[]; }>(query.size === 0 ? "/api/widgets" : `/api/widgets?${query}`)).widgets;
 }
 
 /** What a package's widget shows for a card or a page of its page code, for who (D-514): nothing when the package or the widget is not the campaign's. */
 export async function readWidgetData(owner: string, widget: string, who: string | undefined): Promise<{ data?: unknown; } | undefined>
 {
-    const query = new URLSearchParams({ package: owner, widget, ...(who === undefined ? {} : { who }) });
+    const query = new URLSearchParams({ package: owner, widget, ...(who === undefined ? {} : { who }), ...turnQuery() });
     const response = await fetch(`/api/widget?${query.toString()}`);
     const body = await response.json() as { shows?: { data?: unknown; }; error?: string; };
 

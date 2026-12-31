@@ -12,11 +12,11 @@ import { refusalWords } from "../../core/refusal.ts";
 import { getVersion } from "../../core/version.ts";
 import { lookUntil } from "../../core/wait.ts";
 import { type FolderApp, oneWindowAtATime, openFolder, openWindow, realSystem, vsCodeProgram, type WindowOpener } from "../../desktop/index.ts";
-import { accessKeeper, hostCommand } from "../../helpers/index.ts";
-import { askModels, type HostOffered, hostProgram, hostsOffered, modelKeeper } from "../../master/index.ts";
+import { accessKeeper, hostCommand, programsAtWork, programStamp } from "../../helpers/index.ts";
+import { askModels, type HostOffered, hostProgram, hostsOffered, type MasterModel, modelKeeper } from "../../master/index.ts";
 import { npmPackages } from "../../packages/index.ts";
 import { answers, builtPage, listen, sendJson } from "../page/index.ts";
-import { probeTable, programsWait, type TablePlace } from "../table/index.ts";
+import { hostPlayedIn, probeTable, programsWait, type TablePlace } from "../table/index.ts";
 import { type CampaignShown, listCampaigns } from "./campaigns.ts";
 import { copyListedChats } from "./chats.ts";
 import type { TableStarter } from "./open.ts";
@@ -299,8 +299,22 @@ function atWork(server: Server, port: number, options: LauncherOptions): Launche
     // Each host's account, looked at in the background: a page never waits for a program's status; once it changes, the host's models are asked again.
     const access = options.helpers === undefined
         ? undefined
-        : accessKeeper({ helpers: options.helpers, changed: notify, accountChanged: (host) => models.forget(host), log, now });
-    const offered = options.hosts ?? (() => hostsOffered((host) => hostProgram(host, places) !== undefined, undefined, (host) => models.models(host)));
+        : accessKeeper({
+            helpers: options.helpers,
+            changed: notify,
+            accountChanged: (host) => models.forget(host),
+            program: (host) => hostProgram(host, places),
+            playedIn: (host) => hostPlayedIn(options.home, host),
+            log,
+            now,
+        });
+
+    const listed = (host: HostId): MasterModel[] => {
+        const program = hostProgram(host, places);
+        return models.models(host, program === undefined ? undefined : programStamp(program));
+    };
+
+    const offered = options.hosts ?? (() => hostsOffered((host) => hostProgram(host, places) !== undefined, undefined, listed));
     // A campaign being opened stops looking for its table once the launcher quits.
     const tables: TableStarter = { home: options.home, version: options.version, quitting: () => ending !== undefined, ...options.tables };
 
@@ -369,6 +383,8 @@ function atWork(server: Server, port: number, options: LauncherOptions): Launche
 
         if (pages.size > 0) {
             paged = true;
+            lastBusy = now();
+        } else if (programsAtWork()) {
             lastBusy = now();
         } else if (now() - lastBusy >= waitFor) {
             void end(paged ? "its last page went" : `no page and no request for ${Math.round(waitFor / 1000)} s`);

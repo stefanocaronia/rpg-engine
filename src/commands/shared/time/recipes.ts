@@ -3,7 +3,7 @@ import type { Formula } from "../../../core/formula/index.ts";
 import { comparableText, standsFor } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
 import type { Effect } from "../../../effects/index.ts";
-import { findPage, heldNames, isDeclaredUncounted, isInParty, locate, type Page, playerCharacters, type World } from "../../../pages/index.ts";
+import { findPage, heldNames, isDeclaredUncounted, isInParty, locate, type Page, playerCharacters, sharedBase, sharedNameMessage, type World } from "../../../pages/index.ts";
 import type { GameSystem, Recipe, Threshold } from "../../../systems/index.ts";
 import { effectiveFields, effectsOf } from "../sheet/effect-layer.ts";
 import { formulaValue } from "../sheet/formula-scope.ts";
@@ -133,6 +133,21 @@ export function carriedCounters(world: World, recipes: Recipe[], page: Page): st
             const counter = isDeclaredUncounted(world, field) || comesWithRecipe(world, recipes, fields, field) ? undefined : readCounter(value);
             return counter?.max === undefined || counter.value >= counter.max ? [] : [`${item.name} ${field} ${counter.value}/${counter.max}`];
         });
+    });
+}
+
+/**
+ * Of a page a recipe goes to, and of what it carries when the recipe brings something back there, those whose base two pages share by name: what they read from
+ * it did not come back (INH-3), and how to fix it.
+ */
+export function sharedBaseNotes(world: World, recipe: Recipe, page: Page): string[]
+{
+    const items = Object.keys(recipe.carried).length === 0 ? [] : carriedItems(world, page, new Set([page]));
+    return [page, ...items].flatMap((reader) => {
+        const shared = sharedBase(world, reader);
+        return shared === undefined
+            ? []
+            : [`${reader.name} reads nothing from its base, so this brought back nothing its base says. ${sharedNameMessage(shared)} Then give with change what is missing.`];
     });
 }
 

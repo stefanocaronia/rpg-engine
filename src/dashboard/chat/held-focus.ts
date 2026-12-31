@@ -10,14 +10,15 @@ export function useHeldFocus(root: RefObject<HTMLElement | null>, view: ChatView
     const held = useRef<Element | null>(null);
 
     // What had the focus went away, as the button that opened the chat, Stop at the turn's end, or Open as the table said to sign in first: the focus goes
-    // to the words, or to what opens a chat or sets its app up. Looked at after every change, as an app's state changes neither the view nor the chat's.
+    // to the words, or to what opens a chat or sets its app up, or while neither is there, as an app is being updated, to the app chosen. Looked at after every change, as an app's state changes neither the view nor the chat's.
     // On a phone it goes to the messages in place of the words, which would call the keyboard over them.
     useEffect(() => {
         const gone = held.current !== null && !held.current.isConnected;
 
         if (gone && (document.activeElement === null || document.activeElement === document.body)) {
             const next = view !== "open" ? ".chat-start .button.gold" : matchMedia(touchPhone).matches ? ".chat-log" : "#chat-words";
-            const taking = root.current?.querySelector<HTMLElement>(next) ?? root.current?.querySelector<HTMLElement>(".chat-log");
+            const other = view !== "open" ? '.chat-start [role="radio"][aria-checked="true"]' : ".chat-log";
+            const taking = root.current?.querySelector<HTMLElement>(next) ?? root.current?.querySelector<HTMLElement>(other);
             // Into sight by the shortest way, clear of the dice's button: the browser's own way would put it in the window's middle, and why the chat ended out of it.
             taking?.focus({ preventScroll: true });
             taking?.scrollIntoView({ block: "nearest" });

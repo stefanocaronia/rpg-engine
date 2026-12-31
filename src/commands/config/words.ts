@@ -28,7 +28,7 @@ import {
 export const styleSettingNames = ["prose", "story", "author", "style"];
 
 // The game time between sessions the dashboard offers (D-133): stopped, a day of the game for each real week, or as real time.
-export const betweenSessionsWays = ["stops", "1d per 7d", "1d per 1d"] as const;
+export const betweenSessionsWays = ["stops", "1d per 7d", "1d per 1d", "real"] as const;
 
 /** The settings the player changes on the dashboard (D-341): how the game plays for them; the master's own, as house rules, coins and precedents, stay in the chat. */
 export const playerSettingNames = [
@@ -104,6 +104,7 @@ export const playerWords: Record<(typeof playerSettingNames)[number], PlayerWord
             stops: "the world waits for you: the story picks up at the moment you left it",
             "1d per 7d": "a day of the story for each week you are away: when you come back, at your first move the master lets it pass and tells what the world did meanwhile",
             "1d per 1d": "a day of the story for each day you are away: when you come back, at your first move the master lets it pass and tells what the world did meanwhile",
+            real: "the story's clock is yours: it is always the day and the hour it is for you, and whoever you meet knows how long you were away",
         },
         unset: "stops",
     },

@@ -117,6 +117,8 @@ describe("architecture", () => {
             // OpenCode's writer in a folder of its own, and the player's model read from OpenCode's state folder (D-578 (3)).
             "helpers/opencode.ts",
             "helpers/programs.ts",
+            // Where an AI host's program really is, and whether the player may write its folder.
+            "helpers/updates.ts",
             // The programs inside the desktop apps of Claude and OpenCode, looked for in the player's AppData (T-303).
             "helpers/desktop.ts",
             // ElevenLabs' picture, downloaded into a folder of its own in the temporary folder (D-645).
@@ -177,6 +179,8 @@ describe("architecture", () => {
             "helpers/opencode.ts",
             // Finding, installing and signing in Codex and Claude Code, and queueing a message in Codex.
             "helpers/programs.ts",
+            // Asking an AI host's program its version, and having it update itself.
+            "helpers/updates.ts",
             // The system's own window that asks the player.
             "confirm/confirm.ts",
             // Windows' own reader of text in pictures, through PowerShell.

@@ -45,6 +45,7 @@ export const effect = defineCommand({
         + "Beyond the values it gives, what it does in play is yours to rule. It ends by itself, and advance or scene says so; end takes it away sooner. "
         + 'Example: action add, page Ennio, name "Protezione", for 10m, by [[Lena]], set {{bonus}}=2.',
     group: "game",
+    allOrNothing: true,
     playOnly: true,
     positionals: ["action", "page", "name"],
     input: z.object({

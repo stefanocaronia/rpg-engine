@@ -157,6 +157,18 @@ function isLinkedFolder(path: string): boolean
 // What a print of a folder passes over: what a repository and its tools keep.
 const unprinted = new Set([".git", "node_modules"]);
 
+/** A file as the disk has it now, links followed: what changes when another takes its place, whatever date it was made with; undefined where it is not there. */
+export function fileStamp(path: string): string | undefined
+{
+    try {
+        const file = realpathSync(path);
+        const { size, mtimeMs, ctimeMs } = statSync(file);
+        return `${file}|${size}|${mtimeMs}|${ctimeMs}`;
+    } catch {
+        return undefined;
+    }
+}
+
 /**
  * A short print of the files under a folder as the disk has them now, which changes when one is written, added or taken away: their paths, sizes and times.
  * Nothing kept of a call or a session is read: what served a file before never says it is the same.

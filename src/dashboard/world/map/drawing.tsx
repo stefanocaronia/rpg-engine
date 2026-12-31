@@ -142,10 +142,10 @@ export function Drawing(
                 {names.areas.map((area) => (
                     <g key={area.text}>
                         <text class={area.className} x={area.x} y={area.y} text-anchor="middle">{area.text}</text>
-                        {area.note !== undefined && <text class="label region-note" x={area.x} y={area.y + 15} text-anchor="middle">{area.note}</text>}
+                        {area.note !== undefined && <text class="map-label region-note" x={area.x} y={area.y + 15} text-anchor="middle">{area.note}</text>}
                     </g>
                 ))}
-                {names.places.map((label) => <text key={label.text} class={`label place-label${label.big ? " big" : ""}`} x={label.x} y={label.y} text-anchor={label.anchor}>{label.text}</text>)}
+                {names.places.map((label) => <text key={label.text} class={`map-label place-label${label.big ? " big" : ""}`} x={label.x} y={label.y} text-anchor={label.anchor}>{label.text}</text>)}
             </g>
             <Compass narrow={narrow} />
             <ScaleBar s={view.s} unit={map.unit} height={height} />

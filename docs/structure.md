@@ -61,7 +61,7 @@ Where things are in the repository, what each module depends on, and where new c
 | `instructions` | Reads `instructions/` from the package |
 | `progression` | Tables of levels: rows and features up to a level |
 | `images` | Picture formats and finding a picture file |
-| `helpers` | The AI hosts' programs as the player's own: found, installed, signed in, stopped; those inside the desktop apps (`desktop.ts`); each host's account and sign-in from a page (`access.ts`); the writers and readers they run for imports, pictures, translations and a trial's player (`opencode.ts`, `antigravity.ts`); services the engine calls itself with the player's sign-in, kept in the OS keychain (`keychain.ts`), as ElevenLabs for pictures (`elevenlabs/`) |
+| `helpers` | The AI hosts' programs as the player's own: found, installed, signed in, stopped; those inside the desktop apps (`desktop.ts`); each host's account and sign-in from a page (`access.ts`), its version and update (`updates.ts`, `update-keeper.ts`); the writers and readers they run for imports, pictures, translations and a trial's player (`opencode.ts`, `antigravity.ts`); services the engine calls itself with the player's sign-in, kept in the OS keychain (`keychain.ts`), as ElevenLabs for pictures (`elevenlabs/`) |
 | `documents` | The player's documents as text and pictures: PDF (by OCR where it has no text), Word, OpenDocument, EPUB, HTML, RTF, text |
 | `importer` | The import's folder: a document in pieces, how far it is, the adventure the helper writes |
 | `trial` | An adventure's trials: where each is kept and how it stands, the one a computer plays at a time, the turns between a copy's master and a simulated player, what each is told, and the report of one that ended |

@@ -28,7 +28,7 @@ import { readOpenScene } from "../shared/scene/scene.ts";
 import { countersText, lineCounters } from "../shared/sheet/counters.ts";
 import { effectsOf } from "../shared/sheet/effect-layer.ts";
 import { sheetGroup, sheetHeadline, sheetText, tokenIcon } from "../shared/sheet/shown/index.ts";
-import { calendarDayOf, readPresent } from "../shared/time/time.ts";
+import { calendarDayOf, readPresent, realDate } from "../shared/time/time.ts";
 import { fuelLeft } from "../shared/time/upkeep.ts";
 import { adventureText } from "./adventure.ts";
 import { authorSetup, authorView } from "./author.ts";
@@ -475,7 +475,8 @@ function overview(sight: PlaceSight, shown: { system?: GameSystem; words?: Syste
     const { root, context, world, knowledge, party } = sight;
     const { system, words, importing } = shown;
     const member = partyMember(sight, system, campaignCoins(root, context).coins, words, readJourney(root)?.at !== undefined);
-    const now = readPresent(root).date;
+    const real = realDate(root, context);
+    const now = real ?? readPresent(root).date;
     const named = (name: unknown): string | undefined => shownName(world, knowledge, name);
 
     const log = readLog(root);
@@ -515,6 +516,7 @@ function overview(sight: PlaceSight, shown: { system?: GameSystem; words?: Syste
         ...(system === undefined ? {} : { system: { name: system.name, title: system.title, ...(system.attribution === undefined ? {} : { attribution: system.attribution }) } }),
         ...(now === undefined ? {} : { now: formatGameDate(now) }),
         ...(today === undefined ? {} : { calendar: today }),
+        ...(real === undefined ? {} : { real: true as const }),
         master: { mood: masterMood(root), ...(moment === undefined ? {} : { moment }) },
         party: party.map(member),
         // The page speaks of them by name while more than one lives; with one living, as of one (VIEW-12).

@@ -1,6 +1,6 @@
 // Asking the player with buttons (MECCANICHE, ASK-1–ASK-7; D-148).
 import * as fc from "fast-check";
-import { readdirSync } from "node:fs";
+import { chmodSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
@@ -602,6 +602,25 @@ describe("at the table's own chat, the player's roll told with its mark before t
         const rest = { question: "Riposo breve sotto il mulino: quanti dadi vita spendi?", recipe: "breather", who: "Bruna" };
         expect(ask.format(await ask.run(ask.input.parse(rest), { ...atTable(), page: resting }))).toContain("The player spent 1 of Bruna's dice");
         expect(owed).toHaveLength(2);
+    });
+
+    it("spends a die of a rest whole or not at all, telling the player why, when the log cannot be written (T-619)", async () => {
+        await rpg("write", "Bruna", "--set", "vocations=[[Warden]] 3", "--set", "might=7", "--set", "grit=5/17");
+        const [log, sheet] = [join(context.folder, "log.jsonl"), join(context.folder, "world", "characters", "Bruna.md")];
+        const before = readFileSync(sheet, "utf8");
+        let refused: string | undefined;
+        const page: Player = {
+            choose: async () => undefined,
+            spendDice: async (_question, _title, _done, spending) => {
+                chmodSync(log, 0o444);
+                refused = spending.spend("stamina-d6");
+                chmodSync(log, 0o644);
+                return 0;
+            },
+        };
+        await ask.run(ask.input.parse({ question: "Quanti dadi spendi?", recipe: "breather", who: "Bruna" }), { ...context, page });
+        expect(refused).toMatch(/log\.jsonl is read-only, .+ Nothing changed\.$/);
+        expect(readFileSync(sheet, "utf8")).toBe(before);
     });
 });
 

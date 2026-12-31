@@ -35,7 +35,7 @@ import { hostInstructions } from "../../instructions/index.ts";
 import { coinList, readAmount, readCoins } from "../../money/index.ts";
 import { declaredKind } from "../../pages/index.ts";
 import { campaignDataNames, type GameSystem, rulesetSetting, type SystemSetting } from "../../systems/index.ts";
-import { readBetweenSessions, readCalendar, readCalendarStart } from "../../time/index.ts";
+import { readBetweenSessions, readCalendar, readCalendarStart, realCalendar } from "../../time/index.ts";
 import { checkLibraryRemovals, libraryAdditions, libraryRemovals, startLibraryReading } from "../shared/books/library.ts";
 import { gitProblem, isCampaignRepository } from "../shared/campaign/git.ts";
 import { campaignMode, campaignNote } from "../shared/campaign/mode.ts";
@@ -487,7 +487,7 @@ function settingValue(root: string, setting: string, value: string, context: Con
     // The game time between sessions (D-133): it stops, or runs at a rate of game time to real time.
     if (setting === "between-sessions") {
         if (readBetweenSessions(value) === undefined) {
-            throw new Error(`"${value}" is no between-sessions: give stops, or the game time that passes for a real time, such as 1d per 7d. Nothing changed.`);
+            throw new Error(`"${value}" is no between-sessions: give stops, the game time that passes for a real time, such as 1d per 7d, or real, for a game whose clock is always the player's own. Nothing changed.`);
         }
 
         return value.trim().replace(/\s+/g, " ");
@@ -535,6 +535,12 @@ function checkSystemOpen(root: string, context: Context, value: string): void
 /** When the story starts, day 1 or a day of the campaign's calendar (TIM-8), checked and written as given. */
 function calendarStartValue(root: string, context: Context, value: string): string
 {
+    // Today's own day, for a game that starts when it is played (TIM-9), as an adventure in real time asks: only our calendar has it.
+    if (value.trim().toLowerCase() === "today" && campaignCalendar(root, context).calendar === realCalendar) {
+        const now = context.now();
+        return `${now.getDate()} ${realCalendar.months[now.getMonth()].name} ${now.getFullYear()}`;
+    }
+
     try {
         readCalendarStart(value, campaignCalendar(root, context).calendar);
     } catch (error) {

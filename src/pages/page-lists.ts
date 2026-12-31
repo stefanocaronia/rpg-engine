@@ -2,9 +2,11 @@
 // as in a list of things (CON-13), with a number or a value after it when the list has one; a bare name in a list of sections is a section of who holds it.
 import { comparableText, valueNamed } from "../core/text.ts";
 import { baseChain, inheritedFields } from "./inheritance.ts";
+import { systemOriginal } from "./layers.ts";
 import { links, sectionTitles } from "./markdown.ts";
 import { pageNamedQuietly } from "./stacks/kinds.ts";
 import { candidatesText, linkTo, type NamedEntry, namedEntry, pagesMeant, type StrayThing, strayThing, thingListsOf } from "./things.ts";
+import { translatedTitles } from "./translated-titles.ts";
 import type { PageType } from "./types.ts";
 import { type Page, pagesWithName, systemPageNamed, systemPagesTitled, textsIn, type World } from "./world/index.ts";
 
@@ -219,7 +221,13 @@ function ownPages(world: World, holder: ListHolder): { page: Page; field: string
 /** The title in the campaign's language of a section of a page of the system, as Tiro for Fighter#Archery; undefined when its translation has none (SYS-14). */
 export function sectionInLanguage(world: World, page: Page, section: string): string | undefined
 {
-    return translatedTitles(world, page).find(([, own]) => comparableText(own) === comparableText(section))?.[0];
+    return titlesInLanguage(world, page).find(([, own]) => comparableText(own) === comparableText(section))?.[0];
+}
+
+/** The title of a section of a page in its own text, by that or by its title in the campaign's language (SYS-14); the name as given, for one the page lacks. */
+export function ownSection(world: World, page: Page, name: string): string
+{
+    return hasSection(page.body, name) ? name : titlesInLanguage(world, page).find(([title]) => comparableText(title) === comparableText(name.trim()))?.[1] ?? name;
 }
 
 // By world, the sections of every page by their title, in its own language and, for a page of the system, in the campaign's.
@@ -234,7 +242,7 @@ function sectionsNamed(world: World, words: string): { page: Page; section: stri
         titles = new Map();
 
         for (const page of [...world.pages, ...(world.system?.pages ?? [])]) {
-            const named = [...sectionTitles(page.body).map((title) => [title, title]), ...translatedTitles(world, page)];
+            const named = [...sectionTitles(page.body).map((title) => [title, title]), ...titlesInLanguage(world, page)];
 
             for (const [title, section] of named) {
                 const key = comparableText(title);
@@ -252,30 +260,18 @@ function sectionsNamed(world: World, words: string): { page: Page; section: stri
     return titles.get(comparableText(words.trim())) ?? [];
 }
 
-/**
- * The titles of a page's translation, each with the section of its own text it is: by the system's words, as Tiro for Archery, since a translation may order
- * sections otherwise, as the Italian fighting styles; the others by their place, where the two have as many.
- */
-function translatedTitles(world: World, page: Page): [string, string][]
+/** The titles of a page's translation, each with the section it is; under a layer, the system's own sections as they were, and those the layer added by its title (SYS-11). */
+function titlesInLanguage(world: World, page: Page): [string, string][]
 {
-    if (page.translated === undefined) {
-        return [];
+    const original = systemOriginal(page);
+    const pairs = translatedTitles(original, world.words);
+
+    if (original === page) {
+        return pairs;
     }
 
-    const own = sectionTitles(page.body);
-    const translated = sectionTitles(page.translated);
-    const words = Object.entries(world.words ?? {});
-    const inTranslation = (word: string): string | undefined => translated.find((title) => comparableText(title) === comparableText(word));
-    const byWord = own.flatMap((title): [string, string][] => {
-        const word = words.find(([english]) => comparableText(english) === comparableText(title))?.[1];
-        const found = word === undefined ? undefined : inTranslation(word);
-        return found === undefined ? [] : [[found, title]];
-    });
-    const taken = new Set(byWord.flatMap(([found, title]) => [`t ${comparableText(found)}`, `o ${comparableText(title)}`]));
-    const byPlace = translated.length !== own.length
-        ? []
-        : translated.flatMap((title, index): [string, string][] => (taken.has(`t ${comparableText(title)}`) || taken.has(`o ${comparableText(own[index])}`) ? [] : [[title, own[index]]]));
-    return [...byWord, ...byPlace];
+    const added = sectionTitles(page.body).filter((title) => !hasSection(original.body, title) && hasSection(page.translated ?? "", title));
+    return [...pairs, ...added.map((title): [string, string] => [title, title])];
 }
 
 /** [[Fighter#Archery|Tiro]]: the link to a section, with the words given as its label, unless they are its title. */

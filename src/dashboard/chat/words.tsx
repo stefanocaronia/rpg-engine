@@ -276,8 +276,11 @@ function fieldWords(offGame: boolean, speaker: string | undefined, answers: bool
     return answers ? t("Or write what you do…") : t("Write what you want to say or do…");
 }
 
-/** What stands under the box on a wide screen: what the chat plays with, the master's memory, and what disconnects its app. */
-function ChatFoot({ played: { host, plays, app, model, memory }, onClose }: { played: PlayedWith; onClose(): void; })
+/**
+ * What stands under the box on a wide screen: what the chat plays with, with a quiet sign where a newer version of its app is out, the master's memory, and
+ * what disconnects its app.
+ */
+function ChatFoot({ played: { host, plays, app, model, memory, newer }, onClose }: { played: PlayedWith; onClose(): void; })
 {
     return (
         <div class="chat-foot">
@@ -286,6 +289,12 @@ function ChatFoot({ played: { host, plays, app, model, memory }, onClose }: { pl
                     <span class="chat-plays-app">{app}</span>
                     <span aria-hidden="true">·</span>
                     {model}
+                </span>
+            )}
+            {newer !== undefined && (
+                <span class="chat-newer" data-tip={newer}>
+                    <Icon name="download" />
+                    <span class="visually-hidden">{newer}</span>
                 </span>
             )}
             {memory !== undefined && <MemoryRing memory={memory} />}

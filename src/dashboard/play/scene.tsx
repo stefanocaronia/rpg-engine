@@ -1,5 +1,6 @@
-// The Scene section (D-309, VIEW-6, D-444): where the party is, its picture with the places around it, its name, what holds there and its text; the open
-// scene and who is in it; outside a scene who is there of those the character knows; the map. While the scene goes by turns, the turns first.
+// The Scene section (D-309, VIEW-6, D-444): where the party is, its picture with the places around it, its name, what holds there and its text, closed to a
+// line where it has a map (D-675); the open scene and who is in it; outside a scene who is there of those the character knows; the map. While the scene goes
+// by turns, the turns first.
 import type { ComponentChildren } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { SomeoneName } from "../acts/names.tsx";
@@ -28,10 +29,11 @@ import { CharacterCard, hasTurns, type OwnSheet, TurnBand, TurnsCard, type TurnS
 const bandTime = 250;
 
 /**
- * The Scene (D-309, D-444), the one page of where the party is. Outside turns the place, its picture with its text under it, the open scene and the map; while
- * the scene goes by turns the band of the turns on top, the place closed to a line, the player's character's card beside the map, and on a narrow screen the
- * order of the turns. The map is the same through both, never drawn anew; only the band moves, coming and going. `actor` is the player character whose card
- * is at hand, `foreground` the one the map measures from, with `several` player characters (VIEW-12); `onShowCard` shows the card of another (D-480 (7)).
+ * The Scene (D-309, D-444), the one page of where the party is. Outside turns the place, its picture with its text under it, or a line where it has a map
+ * (D-675), the open scene and the map; while the scene goes by turns the band of the turns on top, the place closed to a line, the player's character's card
+ * beside the map, and on a narrow screen the order of the turns. The map is the same through both, never drawn anew; only the band moves, coming and going.
+ * `actor` is the player character whose card is at hand, `foreground` the one the map measures from, with `several` player characters (VIEW-12);
+ * `onShowCard` shows the card of another (D-480 (7)).
  * On a phone the order of the turns is the Table section's (`turnsWay`, its address): the band leads there, and the Scene has no card of it.
  * With the party split, outside turns, the tabs of the places where it stands (`split`), each looked at with `onLook` (D-651).
  */
@@ -70,7 +72,9 @@ export function SceneView({ place, split, onLook, scene, actor, foreground, seve
             <div class="scene-body">
                 {turns === undefined && split !== undefined && onLook !== undefined && <PartyPlaces key="places" split={split} current={place?.name} onLook={onLook} />}
                 {band && <TurnBand key="band" scene={band.scene} several={several} {...(band.motion === undefined ? {} : { motion: band.motion })} {...(turnsWay === undefined ? {} : { turnsWay })} />}
-                {place && (turns === undefined ? <PlaceBand key="place" place={place} /> : <PlaceLine key={`line ${turns.title}`} place={place} />)}
+                {place && (closesPlace(place, turns !== undefined)
+                    ? <PlaceLine key={`line ${turns?.title ?? place.name}`} place={place} byTurns={turns !== undefined} />
+                    : <PlaceBand key="place" place={place} />)}
                 {scene && turns === undefined && <SceneCard key="scene" scene={scene} />}
                 {/* A package's card that comes first, as the Net a netrunner is in: before the map and the cards beside it, over the whole width. */}
                 <WidgetCards key="lead" place="page" page="scene" lead />
@@ -137,36 +141,74 @@ function useBandMotion(turns: TurnScene | undefined): { scene: TurnScene; motion
     return motion === "out" && last.current !== undefined ? { scene: last.current, motion } : undefined;
 }
 
+/** Whether the place is closed to a line: while the scene goes by turns (D-444), and wherever it has a map, which then shows whole (D-675). */
+export function closesPlace(place: Pick<ShownPlace, "map">, byTurns: boolean): boolean
+{
+    return byTurns || place.map !== undefined;
+}
+
 /**
- * The place while the scene goes by turns (D-444): a low strip of its picture with its name and what holds there over it, or without a picture its mark, name
- * and what holds there in one line; it opens where it stands into the whole band and its text, closed at each new scene.
+ * The place closed to a line: its mark, name and what holds there; it opens where it stands into its picture and its text, closed at each new place and each
+ * new scene by turns. While the scene goes `byTurns`, a place with a picture is a low strip of it, which opens into the whole band (D-444).
  */
-function PlaceLine({ place }: { place: ShownPlace; })
+function PlaceLine({ place, byTurns }: { place: ShownPlace; byTurns: boolean; })
 {
     const [open, setOpen] = useState(false);
     const text = place.text.trim();
     const link = placeLinks(place);
 
-    if (place.image !== undefined) {
+    if (byTurns && place.image !== undefined) {
         return <PlaceBand place={place} fold={{ open, onToggle: () => setOpen(!open) }} />;
     }
 
     return (
-        <section class="place-line" aria-labelledby="place-name">
+        <header class="place-line">
             <div class="place-line-head">
                 <span class="place-line-mark" role="img" aria-label={t("Place")} data-tip={t("Place")}>
                     <Icon name="scene" />
                 </span>
                 <h2 id="place-name">{place.name}</h2>
                 <Surroundings place={place} link={link} />
-                {text !== "" && <DescriptionToggle open={open} controls="place-line-text" onToggle={() => setOpen(!open)} />}
+                {(text !== "" || place.image !== undefined) && <DescriptionToggle open={open} controls="place-line-about" onToggle={() => setOpen(!open)} />}
             </div>
             {open && (
-                <div id="place-line-text" class="place-line-text">
-                    <Markdown text={text} link={link} secretKnowers={knowersOf(place.knownBy)} />
+                <div id="place-line-about">
+                    {place.image !== undefined && (
+                        <div class="place-shot picture-host">
+                            <PlacePicture image={place.image} />
+                            <PictureButton page={place.name} has icon />
+                        </div>
+                    )}
+                    {text !== "" && (
+                        <div class="place-line-text">
+                            <PlacePath within={place.within} />
+                            <Markdown text={text} link={link} secretKnowers={knowersOf(place.knownBy)} />
+                            {!byTurns && place.image === undefined && <PictureButton page={place.name} has={false} />}
+                        </div>
+                    )}
                 </div>
             )}
-        </section>
+        </header>
+    );
+}
+
+/** The places that hold it, outermost first: on a phone alone, as a wide screen's line under the top says them (D-333). */
+function PlacePath({ within }: { within: string[]; })
+{
+    return within.length === 0 ? null : (
+        <ol class="place-path" aria-label={t("Within")}>
+            {within.map((name) => <li key={name}>{name}</li>)}
+        </ol>
+    );
+}
+
+/** The place's picture, as wide as what holds it. */
+function PlacePicture({ image }: { image: NonNullable<ShownPlace["image"]>; })
+{
+    return (
+        <figure class="place-image">
+            <img src={`/images/${encodeURIComponent(image.file)}?v=${image.version}`} alt="" />
+        </figure>
     );
 }
 
@@ -227,11 +269,7 @@ function PlaceBand({ place, fold }: { place: ShownPlace; fold?: { open: boolean;
     const link = placeLinks(place);
     const caption = (
         <div class="place-caption retone">
-            {place.within.length > 0 && (
-                <ol class="place-path" aria-label={t("Within")}>
-                    {place.within.map((name) => <li key={name}>{name}</li>)}
-                </ol>
-            )}
+            <PlacePath within={place.within} />
             <h2 id="place-name">{place.name}</h2>
             <Surroundings place={place} link={link} />
             {fold && text !== "" && <DescriptionToggle open={fold.open} controls="place-band-text" onToggle={fold.onToggle} />}
@@ -256,9 +294,7 @@ function PlaceBand({ place, fold }: { place: ShownPlace; fold?: { open: boolean;
             <header class={fold === undefined ? "place-band over" : `place-band over folding${fold.open ? "" : " low"}`}>
                 {/* The picture's control over the shot, not the figure: the name's veil covers the figure's foot. */}
                 <div class="place-shot picture-host">
-                    <figure class="place-image">
-                        <img src={`/images/${encodeURIComponent(place.image.file)}?v=${place.image.version}`} alt="" />
-                    </figure>
+                    <PlacePicture image={place.image} />
                     {caption}
                     <PictureButton page={place.name} has icon />
                 </div>

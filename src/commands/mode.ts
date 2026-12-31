@@ -10,7 +10,7 @@ import { adventureUnderWay } from "./shared/campaign/quests.ts";
 import { campaignSaves, makeSave, type ResetPoint, savesWhy, saveText } from "./shared/campaign/saves.ts";
 import { campaignSystem, campaignWorld } from "./shared/campaign/world.ts";
 import { voicesPart } from "./shared/characters/voices.ts";
-import { newDatedLogEntry, readPresent } from "./shared/time/time.ts";
+import { newDatedLogEntry, readPresent, realTimeNote } from "./shared/time/time.ts";
 
 export const mode = defineCommand({
     name: "mode",
@@ -25,7 +25,7 @@ export const mode = defineCommand({
         to: z.enum(modes).describe(`the mode to enter: ${modes.join(", ")}`),
     }),
 
-    run(input, context): { to: Mode; changed: boolean; dateless: boolean; part: string; start?: StartSave; }
+    run(input, context): { to: Mode; changed: boolean; dateless: boolean; clock?: string; part: string; start?: StartSave; }
     {
         const root = requireCampaign(context.folder);
         const world = campaignWorld(root, context);
@@ -53,6 +53,8 @@ export const mode = defineCommand({
             to: input.to,
             changed: true,
             dateless: readPresent(root).date === undefined,
+            // In a game that runs in real time its first date is the player's own (TIM-9).
+            clock: input.to === "play" ? realTimeNote(root, context) : undefined,
             // Play's part with Voices, as instructions gives it, for a campaign that reaches play in the chat that made it (playtest 01).
             part: [
                 modePart(input.to, system) ?? "",
@@ -78,7 +80,9 @@ export const mode = defineCommand({
         // The game starts with its first scene, and its date when it has none (D-103).
         const start = result.to !== "play"
             ? ""
-            : ` Open the first scene${result.dateless ? ", and set the game date with advance to, at its hour, such as day 1, 18:00" : ""}. Until it opens, the player reads only a line out of character, in the campaign's language.`;
+            : ` ${result.clock === undefined ? "" : `${result.clock} `}Open the first scene${
+                result.dateless && result.clock === undefined ? ", and set the game date with advance to, at its hour, such as day 1, 18:00" : ""
+            }. Until it opens, the player reads only a line out of character, in the campaign's language.`;
         const saved = result.start === undefined ? "" : ` ${startText(result.start)}`;
         return [`The campaign is now in ${result.to}.${saved}${start}`, result.part].filter((block) => block !== "").join("\n\n");
     },

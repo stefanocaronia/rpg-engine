@@ -5,6 +5,7 @@ import { appendFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, 
 import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileOrder, filesIn } from "./files.ts";
 import { frozen } from "./frozen.ts";
+import { Refusal } from "./refusal.ts";
 
 /** What a store keeps of a file: its text, undefined when there is no file, and what it read as, by kind of reading. */
 interface Kept
@@ -29,6 +30,17 @@ const packageFiles = new Map<string, { readAt: number; entry: Kept; }>();
 
 // A file changed this close to its reading may change again within the same tick of the disk's clock: it is read again until it is older, as git does.
 const racyMilliseconds = 2000;
+
+// Why the system refuses to write a file, by its code, and what to do about it.
+const lockedFile = "is read-only, or another program has it open: let it be written, or close that program, then try again";
+const refusedWrites: Record<string, string> = {
+    EPERM: lockedFile,
+    EACCES: lockedFile,
+    EBUSY: lockedFile,
+    EROFS: "is on a disk that cannot be written: move the campaign to one that can, then try again",
+    ENOSPC: "does not fit, as the disk is full: free some space, then try again",
+    EISDIR: "is a folder where the engine writes a file: move the folder away, then try again",
+};
 
 /** The files of a call, read once and kept: a module asks for them through files(). */
 export class FileStore
@@ -140,6 +152,19 @@ export class FileStore
         return this.text(path);
     }
 
+    /**
+     * The files read so far as they are now, for who reads them again later, as a turn of a fight left them (T-644): no change after shows in it. The texts and
+     * what they read as are shared, never copied; a file never read before is read then.
+     */
+    asNow(): FileStore
+    {
+        const copy = new FileStore(this.packages);
+        this.kept.forEach((entry, path) => copy.kept.set(path, entry));
+        this.listings.forEach((listing, folder) => copy.listings.set(folder, [...listing]));
+        this.remembered.forEach((value, key) => copy.remembered.set(key, value));
+        return copy;
+    }
+
     /** Keeps the files of a campaign up to date for later calls: only the store of a session does (D-193). */
     track(_root: string): void
     {
@@ -169,7 +194,7 @@ export class FileStore
 
     /**
      * Runs `work`, which reads what it writes, and puts on the disk what it wrote and appended only once it is done: when it throws, or a file cannot be
-     * written, every file is as it was. Only text is held: `work` must not remove or move files, nor write bytes, nor wait.
+     * written, every file is as it was, and the error of one that had begun to write says so. Only text is held: `work` must not remove or move files, nor write bytes, nor wait.
      */
     allOrNothing<T>(work: () => T): T
     {
@@ -185,6 +210,8 @@ export class FileStore
             this.release(held);
             this.writeAll(held);
             return result;
+        } catch (error) {
+            throw held.size === 0 ? error : withNothingChanged(error);
         } finally {
             this.release(held);
         }
@@ -200,8 +227,10 @@ export class FileStore
             return;
         }
 
-        mkdirSync(dirname(path), { recursive: true });
-        writeFileSync(path, text, "utf8");
+        onDisk(path, () => {
+            mkdirSync(dirname(path), { recursive: true });
+            writeFileSync(path, text, "utf8");
+        });
         this.changed(path, { text }, true);
         markWritten();
     }
@@ -210,8 +239,10 @@ export class FileStore
     writeBytes(path: string, bytes: Uint8Array): void
     {
         refuseLinked(path);
-        mkdirSync(dirname(path), { recursive: true });
-        writeFileSync(path, bytes);
+        onDisk(path, () => {
+            mkdirSync(dirname(path), { recursive: true });
+            writeFileSync(path, bytes);
+        });
         this.changed(path, undefined, true);
         markWritten();
     }
@@ -227,7 +258,7 @@ export class FileStore
         }
 
         const before = this.kept.get(resolve(path));
-        appendFileSync(path, text, "utf8");
+        onDisk(path, () => appendFileSync(path, text, "utf8"));
         // A file never read stays to be read: what is kept of it would be only its end.
         this.changed(path, before === undefined ? undefined : { text: `${before.text ?? ""}${text}` }, true);
         markWritten();
@@ -254,7 +285,7 @@ export class FileStore
     /** Removes a file. */
     remove(path: string): void
     {
-        rmSync(path);
+        onDisk(path, () => rmSync(path));
         this.changed(path, { text: undefined }, false);
         markWritten();
     }
@@ -418,6 +449,16 @@ export function files(): FileStore
     return running.getStore()?.store ?? new FileStore();
 }
 
+/** Runs `work` in the running call's store, putting on the disk all it wrote or nothing; what stops it says that nothing changed, even before its first write. */
+export function allOrNothing<T>(work: () => T): T
+{
+    try {
+        return files().allOrNothing(work);
+    } catch (error) {
+        throw withNothingChanged(error);
+    }
+}
+
 /** Runs `work` with `store` as the store its modules read and write through; a command run inside another keeps that one's. */
 export function withFiles<T>(store: FileStore, work: () => T): T
 {
@@ -485,6 +526,31 @@ function markWritten(): void
     if (call !== undefined) {
         call.wrote = true;
     }
+}
+
+/** Runs a write of a file; where the system refuses it, the error says in words what stopped it and what to do, and keeps the system's code. */
+function onDisk(path: string, write: () => void): void
+{
+    try {
+        write();
+    } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code ?? "";
+        const why = Object.hasOwn(refusedWrites, code) ? refusedWrites[code] : undefined;
+        throw why === undefined ? error : Object.assign(new Error(`${path} ${why} (${code})`, { cause: error }), { code });
+    }
+}
+
+/** An error whose message ends saying that nothing changed, with the code and the values of a refusal. */
+function withNothingChanged(error: unknown): unknown
+{
+    const why = error instanceof Error ? error.message : String(error);
+
+    if (/Nothing (changed|moved)\.$/.test(why)) {
+        return error;
+    }
+
+    const message = `${why.replace(/\.$/, "")}. Nothing changed.`;
+    return error instanceof Refusal ? new Refusal(message, error.code, error.values) : new Error(message, { cause: error });
 }
 
 /** Throws for a file that is a link, a symbolic one or a hard link: what is written there would land in a file somewhere else. */

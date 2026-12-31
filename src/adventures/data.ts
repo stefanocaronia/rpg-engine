@@ -3,15 +3,15 @@ import type { z } from "zod";
 import { type AdventureManifest, levelRange, manifestSchema } from "./manifest.ts";
 
 /** What who will run the adventure needs to know, as the campaign keeps it for its export. */
-export type AdventureData = Partial<Pick<AdventureManifest, "levels" | "party" | "length" | "content" | "author" | "license" | "version">>;
+export type AdventureData = Partial<Pick<AdventureManifest, "levels" | "party" | "length" | "content" | "setup" | "author" | "license" | "version">>;
 
-const dataSchema = manifestSchema.pick({ levels: true, party: true, length: true, content: true, author: true, license: true, version: true }).partial().strict();
+const dataSchema = manifestSchema.pick({ levels: true, party: true, length: true, content: true, setup: true, author: true, license: true, version: true }).partial().strict();
 
 /** The names of the data's entries, in the manifest's order. */
 export const adventureDataNames = Object.keys(dataSchema.shape);
 
 // How each entry is written, for a message that says what went wrong.
-const entryShapes = "levels (1-3, or 5), party, length, content (a list of strong themes), author, license, version (1.0.0)";
+const entryShapes = "levels (1-3, or 5), party, length, content (a list of strong themes), setup (the settings you answer for whoever plays it, by name), author, license, version (1.0.0)";
 
 /** Checks entries of the data as config gives them; it throws what is wrong, with the entries it takes. */
 export function checkAdventureData(entries: Record<string, unknown>): void

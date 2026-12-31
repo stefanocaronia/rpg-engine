@@ -298,8 +298,13 @@ export async function serveDemo(
     const takes = chat === "resumed" ? "cut" : chat === "taken-up" ? "whole" : chat === "taken-up-empty" ? "empty" : undefined;
     // The marks of the master's words resolved as the table resolves them, from the demo's campaign.
     const marks = (text: string): ResolvedMarks => withFiles(session, () => storyMarks(folder, { ...context, files: session }, text));
+
     // The player's view in the demo's fight, as the table reads it as a turn passes (T-408).
-    const sight = (): TurnSight | undefined => withFiles(session, () => turnSight(folder, { ...context, files: session }));
+    const sight = (): TurnSight | undefined => {
+        const kept = withFiles(session, () => turnSight(folder, { ...context, files: session }));
+        return kept === undefined || dashboard === undefined ? kept : { ...kept, turn: dashboard.keepTurn() };
+    };
+
     const master = chat !== false || fake !== undefined ? demoMaster({ hosts: apps, takes, marks, sight }) : undefined;
     // As a table, the door to the phone opens by itself where the demo's player left it on, kept in the demo's own data folder (D-597).
     const dashboard = await startDashboard({ ...context, files: session }, session, {

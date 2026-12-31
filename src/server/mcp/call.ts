@@ -106,8 +106,11 @@ export async function runTool(command: AnyCommand, input: unknown, context: Cont
         // What changed outside the chat comes before the command runs on it, its events fired (OUT-3).
         changedOutside = outside.take();
         // The call's own context, with its cancel, as the user stopping it (ASK-9).
-        const result: unknown = await command.run(checked, { ...context, told, signal: extra.signal });
+        // What it tells counts once it is told: a refusal gives none of it, so the next call does (D-97).
+        const [start, telling] = [new Set(told), new Set(told)];
+        const result: unknown = await command.run(checked, { ...context, told: telling, signal: extra.signal });
         const text = command.format(result);
+        keepTold(told, start, telling);
         // What the player changed on the dashboard comes first, once, what they changed while the call waited included (D-341).
         news = context.news?.(told);
         const head = [...installed, ...later, ...(news?.lines ?? []), ...changedOutside, ...back.begun];

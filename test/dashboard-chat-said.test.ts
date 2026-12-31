@@ -7,8 +7,9 @@ import type { ChatSaid, ShownRoll } from "../src/dashboard/data.ts";
 type SaidProps = { message: ChatSaid; rolls: ReadonlyMap<string, ShownRoll>; firstTold: ReadonlyMap<string, number>; turnsAgain: boolean; app: string | undefined; party?: readonly string[]; };
 
 // The page's .tsx modules are typed by the page's own tsconfig, which has JSX, not by the tests': loaded by their address, with their functions' types.
-const { Said, readyAddress } = await import(new URL("../src/dashboard/chat/log.tsx", import.meta.url).href) as {
+const { Said, Work, readyAddress } = await import(new URL("../src/dashboard/chat/log.tsx", import.meta.url).href) as {
     Said: (props: SaidProps) => ComponentChildren;
+    Work: (props: { notes: ChatSaid[]; }) => ComponentChildren;
     readyAddress: (page: string, values: Record<string, string>, party: readonly string[]) => string;
 };
 
@@ -48,10 +49,12 @@ describe("the master's words in the chat", () => {
         expect(page).not.toContain("[roll");
     });
 
-    it("draws the master's work between calls as a quiet line of its own, said to a screen reader as their work, never as the story (T-511)", () => {
-        const page = html(Said({ message: { id: 98, from: "master", text: "Checking the rules of the *Net*.", work: true }, rolls, firstTold: new Map(), turnsAgain: false, app: undefined }));
-        expect(page).toContain('<li class="chat-message from-master work"><span class="visually-hidden">The master at work</span><div class="chat-work">');
+    it("draws the master's work between calls as a line that says so, their words closed under it, never as the story (T-511, T-618)", () => {
+        const page = html(Work({ notes: [{ id: 98, from: "master", text: "Checking the rules of the *Net*.", work: true }, { id: 99, from: "master", text: "Now Corti arrives.", work: true }] }));
+        expect(page).toContain('<li class="chat-message from-master work"><details class="chat-work"><summary>The master at work</summary><div>');
         expect(page).toContain("<em>Net</em>");
+        expect(page).toContain("Now Corti arrives.");
+        expect(page).not.toContain("<details open");
         expect(page).not.toContain("chat-prose");
     });
 

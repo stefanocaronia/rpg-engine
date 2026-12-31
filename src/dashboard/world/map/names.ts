@@ -103,7 +103,7 @@ function areaWishes({ layout, hexes, openTowns }: Named, { view, X, Y }: MapScre
 {
     return [
         ...layout.regions.map((region) => ({
-            className: "label region-label",
+            className: "map-label region-label",
             text: region.name,
             note: region.terrain === undefined ? undefined : terrainLabel(region.terrain),
             points: region.painted === undefined
@@ -114,7 +114,7 @@ function areaWishes({ layout, hexes, openTowns }: Named, { view, X, Y }: MapScre
         })),
         // A town open but small: its name over it; roomy, its quarters' names in their cells.
         ...openTowns.filter((town) => town.radius * view.s < townRoomy).map((town) => ({
-            className: "label region-label town-label",
+            className: "map-label region-label town-label",
             text: town.name,
             points: [{ x: X(town.x), y: Y(town.y + town.radius) - 10 }, { x: X(town.x), y: Y(town.y - town.radius) + 26 }],
             width: nameWidth(town.name, 11.9, 4.1),
@@ -126,7 +126,7 @@ function areaWishes({ layout, hexes, openTowns }: Named, { view, X, Y }: MapScre
         }).map((quarter) => {
             const middle = nameSpot(quarter, layout.quarters);
             const points = [0, -0.5, 0.5, -0.25, 0.25].map((share) => ({ x: X(middle.x), y: Y(middle.y + quarter.radius * share) + 5 }));
-            return { className: "label region-label quarter-label", text: quarter.name, points, width: nameWidth(quarter.name, 9.25, 2.75), height: 18 };
+            return { className: "map-label region-label quarter-label", text: quarter.name, points, width: nameWidth(quarter.name, 9.25, 2.75), height: 18 };
         }),
     ];
 }

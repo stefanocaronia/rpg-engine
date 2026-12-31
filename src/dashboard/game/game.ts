@@ -1,10 +1,10 @@
 // The game as the page keeps it: read again whenever the server says something changed, or the player goes to another address; what the page holds back until
 // a card's dice land or the chat tells a turn of a fight; and what answers the master from the page.
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { setSystemVerbs } from "../acts/acts.ts";
 import { type PlayerSentences, useActs } from "../acts/sending.ts";
 import { type Address, readAddress, redirectCombat } from "../address.ts";
-import { answer, readActs, readAsked, readChoices, readView, sendSeen } from "../api.ts";
+import { answer, readActs, readAsked, readAsOfTurn, readChoices, readView, sendSeen } from "../api.ts";
 import { worldInSight } from "../chat/fight-turns.ts";
 import type { MasterChat } from "../chat/sending.ts";
 import type { ChoicesNow, Moment, PartyPlace, View } from "../data.ts";
@@ -154,6 +154,19 @@ export function useGame(master: MasterChat): Game
         setShown((before) => (before.pending === undefined ? before : { ...before, ...before.pending, pending: undefined }));
         card.landed();
     };
+
+    // Another turn in sight: the sheet and the packages' widgets are read again as it left them, so that none says how the fight goes on (T-644).
+    const turn = master.sight?.turn;
+    const turnRead = useRef(turn);
+
+    useLayoutEffect(() => {
+        readAsOfTurn(turn);
+
+        if (turnRead.current !== turn) {
+            turnRead.current = turn;
+            void read();
+        }
+    }, [turn]);
 
     useEffect(() => {
         // This page's own id, so that the server knows whether it is seen, and a question on pages no one sees goes to the chat (D-455).

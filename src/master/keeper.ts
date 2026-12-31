@@ -6,12 +6,12 @@ import type { MasterModel } from "./chat.ts";
 /** The models known of each host. */
 export interface ModelKeeper
 {
-    /** The models known of a host, asking it in the background when none were asked yet or they are old. */
-    models(host: HostId): MasterModel[];
+    /** The models known of a host, asking it in the background when none were asked yet, they are old, or its program changed since: `stamp` is the file's now. */
+    models(host: HostId, stamp?: string): MasterModel[];
     /** The models known of a host, asking nothing. */
     known(host: HostId): MasterModel[];
     /** The models of a host once its answer came, asked as `models` asks; failed or empty, the list known; at once where none is asked. */
-    ready(host: HostId): Promise<MasterModel[]>;
+    ready(host: HostId, stamp?: string): Promise<MasterModel[]>;
     /** The host's account changed, as the player signed in or installed it: the next `models` asks it again, the list known kept meanwhile; tells nothing. */
     forget(host: HostId): void;
 }
@@ -42,6 +42,16 @@ export function modelKeeper(options: KeeperOptions): ModelKeeper
         return found;
     };
 
+    // Updated since it was asked, by the page or outside it: its list may be another, whatever time it had left.
+    const seen = (host: HostId, stamp: string | undefined): void => {
+        const one = entry(host);
+
+        if (stamp !== undefined && stamp !== one.stamp && !one.asking) {
+            delete one.until;
+            one.stamp = stamp;
+        }
+    };
+
     const ask = (host: HostId): void => {
         const one = entry(host);
 
@@ -68,12 +78,14 @@ export function modelKeeper(options: KeeperOptions): ModelKeeper
     };
 
     return {
-        models: (host) => {
+        models: (host, stamp) => {
+            seen(host, stamp);
             ask(host);
             return entry(host).models;
         },
         known: (host) => kept.get(host)?.models ?? [],
-        ready: (host) => {
+        ready: (host, stamp) => {
+            seen(host, stamp);
             ask(host);
             const one = entry(host);
             const given = (): MasterModel[] => one.models;
@@ -95,6 +107,8 @@ interface Kept
 {
     models: MasterModel[];
     until?: number;
+    /** The host's program as it was when last asked. */
+    stamp?: string;
     asking: boolean;
     answer?: Promise<void>;
     forgotten?: true;

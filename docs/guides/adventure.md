@@ -41,7 +41,9 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`), and an AI app tha
    rpg config adventure "author: Jane Doe, license: CC BY 4.0"
    ```
 
-   The entries are `levels` (only if the system has levels), `party`, `length`, `content` (its strong themes), `author`, `license` and `version`. `rpg status` says which are still unsaid.
+   The entries are `levels` (only if the system has levels), `party`, `length`, `content` (its strong themes), `setup`, `author`, `license` and `version`.
+
+   For an adventure with its own player character, write the page with `role: pc`, its sheet left blank in free play if the player comes as themselves; with `setup` answering every setting too, a new campaign starts at once. `rpg status` says which are still unsaid.
 
 5. Export it:
 
@@ -72,6 +74,7 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`), and an AI app tha
    content: [drowning, grief]       # its strong themes, for the player's lines and veils
    length: 2 sessions
    party: 1 to 4 characters
+   setup: {outcomes: told, lethality: narrative}   # settings you answer, so the player is never asked them
    start: "[[The Drowned Mill]]"
    opening: "[[The River Rises]]"
    square-kinds: {gallows: {like: pillar}}   # from campaign.yaml; installed, a kind the campaign has keeps its own

@@ -184,7 +184,9 @@ export interface ChatModel
  * page waits for the browser, with its link (`signInLink`) for when the browser did not open, `signInWhy` why the last one failed. `install`, where it is
  * installed from, `engine` when the engine installs it; `installing` while it does, `installWhy` why the last install failed. Each why is the engine's
  * words, with their code and its values beside them (`signInCode`, `signInValues`, `installCode`, `installValues`), which the page says in its own. With the
- * code `elsewhere` nothing failed: another window of RPG Engine has the sign-in or the install under way. `metered`, signed in with an API key in place of
+ * code `elsewhere` nothing failed: another window of RPG Engine has the sign-in, the install or the update under way. `version`, the one on this computer,
+ * and `newer`, the one its maker published since, with who brings it (`update`, T-663): the engine at a click, the app's own desktop program, or the
+ * player by hand, with the command where it is known; `updating` while the engine does, when the program may not be there for a moment. `metered`, signed in with an API key in place of
  * a plan: each answer is paid apart.
  */
 export interface ChatHost
@@ -212,6 +214,13 @@ export interface ChatHost
     installWhy?: string;
     installCode?: string;
     installValues?: Record<string, string>;
+    version?: string;
+    newer?: string;
+    update?: { by: "engine" | "app" | "hand"; command?: string; };
+    updating?: true;
+    updateWhy?: string;
+    updateCode?: string;
+    updateValues?: Record<string, string>;
 }
 
 /**
@@ -289,10 +298,11 @@ export interface ChatRoll
 
 /**
  * The player's view as a turn of a fight passed (T-408): the party, the open scene, the master's face, and of the place who is there and where they stand on
- * its map; the player character in the foreground, with more.
+ * its map; the player character in the foreground, with more. `turn`, by which the sheet and the packages' widgets are read as that turn left them (T-644).
  */
 export interface TurnSight
 {
+    turn?: number;
     master?: { mood: Mood; moment?: Moment; };
     party: Member[];
     foreground?: string;
@@ -988,6 +998,8 @@ export type View =
         now?: string;
         /** The day of the calendar it is now, when the campaign has one (TIM-8). */
         calendar?: CalendarDay;
+        /** The game runs in real time: now is the player's own clock (TIM-9). */
+        real?: true;
         /** The master's mood, and their last moment (MOOD-6). */
         master?: { mood: Mood; moment?: Moment; };
         party: Member[];

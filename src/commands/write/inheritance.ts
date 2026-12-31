@@ -14,6 +14,7 @@ import {
     isNeverInherited,
     keepersOf,
     linksIn,
+    notKindReason,
     type Page,
     partContent,
     removedFieldName,
@@ -26,6 +27,7 @@ import {
 import type { GameSystem } from "../../systems/index.ts";
 import { systemBaseHint } from "../shared/campaign/world.ts";
 import { keepersNote } from "../shared/notes.ts";
+import { isMadeToHold } from "../shared/sheet/capacity.ts";
 import { changedNames, isBaseType } from "../shared/sheet/followers.ts";
 import { weightlessNote } from "../shared/sheet/shown/index.ts";
 import { guarded } from "./checks.ts";
@@ -71,14 +73,15 @@ export function baseNotesOrWeight(system: GameSystem | undefined, now: World, pa
 
 /**
  * For an item created with only its base, a page of the system, and nothing of its own, not even text: the system's page listed with the master's words as its
- * label shows it so, and a page of its own is for a thing with a story (CON-13). A note, never a refusal; with the holder `in` gave, the call that swaps them.
+ * label shows it so, and a page of its own is for a thing with a story (CON-13), or with a counter or contents, which only its own page keeps. A note, never a
+ * refusal; with the holder `in` gave, the call that swaps them.
  */
 export function bareItemNote(now: World, page: Page, holder: Page | undefined): string[]
 {
     const base = page.type === "item" ? baseChain(now, page)[0] : undefined;
     const own = Object.keys(page.fields).filter((field) => comparableText(field) !== "item");
 
-    if (base?.system === undefined || own.length > 0 || page.body.trim() !== "") {
+    if (base?.system === undefined || own.length > 0 || page.body.trim() !== "" || keepsItsOwn(now, page, base)) {
         return [];
     }
 
@@ -91,6 +94,12 @@ export function bareItemNote(now: World, page: Page, holder: Page | undefined): 
         `${page.name} has nothing of its own beyond ${base.name}, ${systemLabel(base)}: a thing with no story of its own is listed as the system's page with your words `
         + `as its label, such as ${swap}; a page of its own is for a thing with a story, which its text tells.`,
     ];
+}
+
+/** Whether an item derived from a page of the system has something only its own page can keep: a counter, or what it is made to hold. */
+function keepsItsOwn(now: World, page: Page, base: Page): boolean
+{
+    return notKindReason(now, base) !== undefined || Object.keys(inheritedFields(now, page)).some((field) => declaredKind(now, field) === "counter") || isMadeToHold(now, page);
 }
 
 /** A page created with a name that other pages give as their creature or item, though it is not one: they derive from nothing (INH-2). */

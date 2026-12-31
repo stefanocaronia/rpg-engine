@@ -19,8 +19,8 @@ import { readBody, sendJson } from "../page/index.ts";
 import { attachedFiles, mostAttached, type Sent, wordsWithFiles } from "./inbox.ts";
 import type { Served } from "./index.ts";
 
-/** What the page asks of an AI app: its sign-in started, or cancelled; its installation; a look again at each one's account. */
-export type HostWish = { signIn: { host: HostId; cancel?: true; }; } | { install: { host: HostId; }; } | { hosts: true; };
+/** What the page asks of an AI app: its sign-in started, or cancelled; its installation; its update; a look again at each one's account. */
+export type HostWish = { signIn: { host: HostId; cancel?: true; }; } | { install: { host: HostId; }; } | { update: { host: HostId; }; } | { hosts: true; };
 
 /**
  * What the page needs of the table's chat with the master. What it refuses is told as a refusal: the engine's words, and their code with its values, for the
@@ -153,9 +153,10 @@ export type PageMessage =
 
 /**
  * The player's view as a turn of a fight passed (T-408): the party, the open scene, the master's face, and of the place who is there and where they stand on
- * its map; the player character in the foreground, with more.
+ * its map; the player character in the foreground, with more. `turn`, by which the page reads the sheet and the packages' widgets as that turn left them
+ * (T-644).
  */
-export type TurnSight = Omit<SightNow, "place"> & { place?: Pick<ShownPlace, "name" | "here"> & { at?: ShownGrid["at"]; reach?: string[]; }; };
+export type TurnSight = Omit<SightNow, "place"> & { turn?: number; place?: Pick<ShownPlace, "name" | "here"> & { at?: ShownGrid["at"]; reach?: string[]; }; };
 
 /**
  * What a line of the table about the master's model says beside its English, for a page that draws it quietly and in its own language: `model`, the
@@ -232,6 +233,7 @@ const asked = z.union([
     z.object({ model: z.object({ model: modelAsked, effort: z.string().min(1).max(100).optional() }).strict() }).strict(),
     z.object({ signIn: z.object({ host: hostAsked, cancel: z.literal(true).optional() }).strict() }).strict(),
     z.object({ install: z.object({ host: hostAsked }).strict() }).strict(),
+    z.object({ update: z.object({ host: hostAsked }).strict() }).strict(),
     z.object({ hosts: z.literal(true) }).strict(),
 ]);
 
@@ -265,7 +267,7 @@ export async function changeMaster(request: IncomingMessage, response: ServerRes
         sendJson(response, 400, {
             error: `Send { say, files?, speaker? } with the player's words, up to ${mostWords} characters, the files they attached and the character who speaks, { stop: true }, `
                 + "{ open: { host, model, effort?, fresh? } }, { close: true }, { renew: true }, "
-                + "{ model: { model, effort? } }, { signIn: { host, cancel? } }, { install: { host } } or { hosts: true }.",
+                + "{ model: { model, effort? } }, { signIn: { host, cancel? } }, { install: { host } }, { update: { host } } or { hosts: true }.",
         });
         return;
     }
@@ -311,7 +313,7 @@ export async function changeMaster(request: IncomingMessage, response: ServerRes
         answered(response, master, master.renew === undefined ? noRenew : master.renew());
     } else if ("model" in wish) {
         answered(response, master, master.changeModel === undefined ? noChange(master) : master.changeModel(wish.model.model, wish.model.effort));
-    } else if ("signIn" in wish || "install" in wish || "hosts" in wish) {
+    } else if ("signIn" in wish || "install" in wish || "update" in wish || "hosts" in wish) {
         answered(response, master, master.hostWish === undefined ? noAccess : master.hostWish(wish));
     } else {
         if ("stop" in wish) {

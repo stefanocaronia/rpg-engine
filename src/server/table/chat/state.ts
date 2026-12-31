@@ -3,9 +3,9 @@ import { randomBytes } from "node:crypto";
 import type { HostId } from "../../../core/hosts.ts";
 import { refusalWords } from "../../../core/refusal.ts";
 import { type AccessKeeper, accessKeeper } from "../../../helpers/index.ts";
-import { askModels, masterDriver, type ModelKeeper, modelKeeper, openMaster, traceVariable } from "../../../master/index.ts";
+import { askModels, hostProgram, masterDriver, type ModelKeeper, modelKeeper, openMaster, traceVariable } from "../../../master/index.ts";
 import type { TurnSight } from "../../dashboard/index.ts";
-import { type LastChat, readLastChat } from "../last-chat.ts";
+import { hostPlayedIn, type LastChat, readLastChat } from "../last-chat.ts";
 import type { AskedMessage, ChatMessage, OpenChat, TableChatOptions } from "./types.ts";
 
 /** The table's chat between two calls: what it takes from outside, and every value its parts read and change. */
@@ -20,11 +20,14 @@ export interface ChatState
     trace: string | undefined;
     messages: ChatMessage[];
     lastId: number;
+    /** When the master's last turn ended, in milliseconds: how long the player was away is counted from there (TIM-9). */
+    answeredAt?: number;
     last: LastChat | undefined;
     chat: OpenChat | undefined;
     /** The master's question that waits for the player, and what answers it with the player's own words, where it takes them. */
     waiting: { id: string; message: AskedMessage; answer?: (words: string) => void; } | undefined;
-    found: { at: number; hosts: Map<HostId, boolean>; } | undefined;
+    /** The hosts whose program is on this computer, each with its file as it was then. */
+    found: { at: number; hosts: Map<HostId, string>; } | undefined;
     /** Every token given to a host in this process. */
     tokens: Set<string>;
     /** The campaign's file of the chat whose messages these are, and whether a page came yet, the first of which takes up the last chat. */
@@ -109,6 +112,8 @@ export function chatState(options: TableChatOptions): ChatState
         },
         // Never while the host's chat is open or opening: it tells by itself when the player is signed out.
         busy: (host) => chatIn(state, host),
+        program: (host) => hostProgram(host, options, driverOf),
+        playedIn: (host) => hostPlayedIn(options.home, host, options.root),
         // Signed in or out, installed: the host's models are asked again, as a list asked before may have come empty.
         accountChanged: (host) => state.models.forget(host),
         ...(options.log === undefined ? {} : { log: options.log }),

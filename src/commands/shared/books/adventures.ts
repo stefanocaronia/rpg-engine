@@ -23,6 +23,7 @@ import {
     pageFromText,
     pageNamed,
     pageNamedQuietly,
+    playerCharacters,
     readFields,
     sharedNames,
     splitPageFile,
@@ -191,6 +192,17 @@ export function installAdventure(root: string, context: Context, adventure: Adve
         );
     }
 
+    const brings = worldPages(Object.fromEntries(plan.writes.map((write) => [write.path, write.bytes]))).filter((page) => page.fields.role === "pc").map((page) => page.name);
+    const played = playerCharacters(world).map((page) => page.name);
+
+    if (brings.length > 0 && played.length > 0) {
+        throw new Refusal(
+            `${manifest.title} cannot be installed here: it is played as ${brings.join(", ")}, and the campaign has its own player character, ${played.join(", ")}. Install it in a new campaign. Nothing changed.`,
+            "adventure-character",
+            { name: manifest.title, character: brings.join(", ") },
+        );
+    }
+
     const strays = strayThingsOf(world, Object.fromEntries(plan.writes.map((write) => [write.path, write.bytes])));
 
     if (strays.length > 0) {
@@ -353,7 +365,8 @@ export function exportAdventureTo(root: string, context: Context, credits: { aut
     const brought = writing ? [] : adventuresOfLog(log);
     const installed = new Set(brought.flatMap((adventure) => adventure.files));
     const pages = Object.entries(held).filter(([path]) => path.startsWith(`${worldFolderName}/`) && path.endsWith(".md")).map(([path, bytes]) => ({ path, fields: fieldsOf(path, bytes) }));
-    const players = pages.filter((page) => page.fields.role === "pc");
+    // The player's character of a game stays out; one its author wrote is the one the adventure is played with (ADV-9).
+    const players = writing ? [] : pages.filter((page) => page.fields.role === "pc");
     const playerImages = new Set(players.map((page) => imageFileName(page.fields.image)?.toLowerCase()).filter((name) => name !== undefined));
     const kept: Record<string, Uint8Array> = {};
 
@@ -416,6 +429,7 @@ export function exportAdventureTo(root: string, context: Context, credits: { aut
         content: data.content ?? [],
         ...(data.length === undefined ? {} : { length: data.length }),
         ...(data.party === undefined ? {} : { party: data.party }),
+        ...(data.setup === undefined ? {} : { setup: data.setup }),
         ...(start === undefined ? {} : { start }),
         ...(opening === undefined ? {} : { opening: basename(opening.path, ".md") }),
         ...(Object.keys(kinds.carried).length === 0 ? {} : { squareKinds: kinds.carried }),

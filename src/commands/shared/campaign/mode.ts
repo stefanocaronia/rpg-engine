@@ -25,8 +25,9 @@ import type { Context } from "../../../core/context.ts";
 import { readLog } from "../../../core/log.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText } from "../../../core/text.ts";
-import { isInParty, playerCharacters, type World } from "../../../pages/index.ts";
+import { isInParty, type Page, playerCharacters, type World } from "../../../pages/index.ts";
 import { findSystem, type GameSystem } from "../../../systems/index.ts";
+import { installedAdventures } from "../books/adventures.ts";
 import { missingSettingsNote } from "../notes.ts";
 import { missingSheetFields } from "../sheet/shown/index.ts";
 import { missingWithSystems, offeredLabel, offeredValues } from "./offers.ts";
@@ -266,8 +267,19 @@ function sessionZeroMissing(root: string, context: Context, world: World): strin
     const way = readSettings(root).companions;
     const made = (way === "made with the player" || way === "made by the master") && companions.length === 0;
     const sheets = [...players, ...companions].flatMap((page) => {
-        const missing = missingSheetFields(system, world, page);
+        const missing = sheetLacks(root, system, world, page);
         return missing.length === 0 ? [] : [`${page.name}'s sheet, which lacks ${missing.join(", ")}`];
     });
     return [...(players.length === 0 ? ["a player character"] : []), ...(made ? [`a companion, ${way}`] : []), ...sheets];
+}
+
+/**
+ * What a character's sheet still lacks (DAT-2). In free play, whose sheet is words alone, nothing for the player character an adventure brings: its author left
+ * it so, for the player to be known as they play (ADV-9).
+ */
+export function sheetLacks(root: string, system: GameSystem | undefined, world: World, page: Page): string[]
+{
+    const missing = missingSheetFields(system, world, page);
+    const isLeftSo = missing.length > 0 && system?.name === freePlay && page.fields.role === "pc" && installedAdventures(root).some((adventure) => adventure.files.includes(page.path));
+    return isLeftSo ? [] : missing;
 }

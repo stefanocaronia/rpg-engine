@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { chosenMemory, codexFenceTrust, inboxFolderName } from "../../../campaign/index.ts";
 import { type HostId, hosts } from "../../../core/hosts.ts";
 import { type RefusalBody, refusalWords } from "../../../core/refusal.ts";
-import { heldBack, hostHelper } from "../../../helpers/index.ts";
+import { heldBack, hostHelper, programStamp } from "../../../helpers/index.ts";
 import { effortFailure, hostProgram, type MasterChat, type MasterDriver, masterHosts, withoutTrace } from "../../../master/index.ts";
 import type { HostWish } from "../../dashboard/index.ts";
 import { newFlowName, readFlow } from "../../flow/index.ts";
@@ -154,7 +154,8 @@ export function takeUpLast(state: ChatState): void
         return;
     }
 
-    void state.models.ready(taking.host).then(takeUp);
+    const program = programOf(state, taking.host);
+    void state.models.ready(taking.host, program === undefined ? undefined : programStamp(program)).then(takeUp);
 }
 
 /** What the page asks of an AI app: a host already on this computer is never installed again. */
@@ -174,6 +175,10 @@ export function hostWish(state: ChatState, wish: HostWish): RefusalBody | undefi
         const host = wish.install.host;
         const name = hosts[host].name;
         return programOf(state, host) === undefined ? access.tryInstall(host) : refusalWords(`${name} is on this computer already: choose it, and open the chat.`, "app-here", { host: name });
+    }
+
+    if ("update" in wish) {
+        return access.tryUpdate(wish.update.host);
     }
 
     state.found = undefined;
@@ -231,6 +236,11 @@ function startable(state: ChatState, choice: ChatChoice): { driver: MasterDriver
     }
 
     const access = state.access;
+    const updating = access?.updating(choice.host);
+
+    if (updating !== undefined) {
+        return updating;
+    }
 
     if (access?.known(choice.host).account === "out" && !keyHeldBack(state, choice.host, driver)) {
         // Signed in since, elsewhere: the next try knows it.

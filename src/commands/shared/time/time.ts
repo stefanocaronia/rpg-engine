@@ -15,6 +15,7 @@ import {
     formatDuration,
     formatGameDate,
     type GameDate,
+    gameDayOf,
     lastGameDay,
     minutesBetween,
     readBetweenSessions,
@@ -29,6 +30,8 @@ import { campaignExtensions, extensionSources } from "../packages/extensions.ts"
 const betweenSessionsSetting = "between-sessions";
 // The real time without a move after which another session may begin.
 const sessionGap = 60 * 60_000;
+// In a game that runs in real time, how many minutes the master may be behind the clock before it is told.
+const clockSlack = 3;
 
 /** The campaign's calendar and the day of it that is day 1, if the story starts on one (TIM-8); what does not read is a problem, never a stop. */
 export interface CampaignCalendar
@@ -102,6 +105,10 @@ export function timeBetweenSessions(root: string, context: Context, now: GameDat
     const last = readLog(root).findLast((entry) => entry.by !== "outside" && entry.by !== "player");
     const realMinutes = last === undefined ? 0 : Math.floor((context.now().getTime() - Date.parse(last.at)) / 60_000);
 
+    if (rate === "real") {
+        return realTimeNote(root, context);
+    }
+
     if (rate === undefined || rate === "stops" || !(realMinutes * 60_000 >= sessionGap)) {
         return undefined;
     }
@@ -111,6 +118,51 @@ export function timeBetweenSessions(root: string, context: Context, now: GameDat
     return gameMinutes < 1 ? undefined : `${formatDuration(realMinutes)} of real time since the last move, and between sessions the game time runs `
         + `${formatDuration(rate.game)} per ${formatDuration(rate.real)}: if this is a new session, call advance by ${formatDuration(gameMinutes)} before you open it, `
         + "and let the opening tell what the world did meanwhile.";
+}
+
+/** Now by the player's own clock, in a game that runs in real time (TIM-9); undefined in any other, or where its calendar cannot say what day it is. */
+export function realDate(root: string, context: Context): GameDate | undefined
+{
+    const written = readTextSetting(root, betweenSessionsSetting);
+
+    if (written === undefined || readBetweenSessions(written) !== "real") {
+        return undefined;
+    }
+
+    const now = context.now();
+    const { calendar, start } = campaignCalendar(root, context);
+    const day = start === undefined ? undefined : gameDayOf(calendar, start, now);
+    return day === undefined ? undefined : { day, minute: now.getHours() * 60 + now.getMinutes() };
+}
+
+/**
+ * What time it is, in a game that runs in real time (between-sessions real, TIM-9): the player's own day and hour, how long since `since`, or since the last
+ * thing the log tells, and the game date to advance to; undefined in any other game, or while the game is within a few minutes of the clock.
+ */
+export function realTimeNote(root: string, context: Context, since?: number): string | undefined
+{
+    const written = readTextSetting(root, betweenSessionsSetting);
+
+    if (written === undefined || readBetweenSessions(written) !== "real") {
+        return undefined;
+    }
+
+    const now = context.now();
+    const { date } = readPresent(root);
+    const target = realDate(root, context);
+    const last = since ?? Date.parse(readLog(root).at(-1)?.at ?? now.toISOString());
+    const away = Math.max(0, Math.floor((now.getTime() - last) / 60_000));
+    const behind = target === undefined ? away : date === undefined ? clockSlack : minutesBetween(date, target);
+
+    if (away < clockSlack && behind < clockSlack) {
+        return undefined;
+    }
+
+    const today = `${now.getDate()} ${realCalendar.months[now.getMonth()].name} ${now.getFullYear()}, ${formatGameDate({ day: 1, minute: now.getHours() * 60 + now.getMinutes() }).slice(-5)}`;
+    const advance = behind < 1 ? "" : target === undefined ? ` Call advance by ${formatDuration(behind)} first.` : ` Call advance, to "${formatGameDate(target)}", first.`;
+    // Before its first date nothing has happened yet, however long ago the campaign was made.
+    const gone = date === undefined ? "" : `, ${formatDuration(away)} since the last thing that happened`;
+    return `The game runs in real time: for the player it is ${today}${gone}.${advance} Whoever is there knows ${date === undefined ? "" : "how long it has been, and "}the hour it is.`;
 }
 
 /**
@@ -159,8 +211,8 @@ function betweenSessionsProblems(root: string): Problem[]
         ? []
         : [{
             path: campaignFileName,
-            message: `between-sessions: "${written}" is neither stops nor a rate of game time to real time, so the game time stops between sessions.`,
-            fix: "set it with config between-sessions, such as 1d per 7d, or stops",
+            message: `between-sessions: "${written}" is neither stops, real nor a rate of game time to real time, so the game time stops between sessions.`,
+            fix: "set it with config between-sessions, such as 1d per 7d, real or stops",
         }];
 }
 

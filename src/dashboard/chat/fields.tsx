@@ -9,7 +9,7 @@ import { Icon } from "../parts/icons.tsx";
 import { Segmented } from "../parts/segmented.tsx";
 import { listText, t } from "../text.ts";
 import { AppChoice } from "./app-choice.tsx";
-import { ChatNeed, HostRows, Independent } from "./apps.tsx";
+import { ChatNeed, HostRows, HostUpdate, Independent } from "./apps.tsx";
 import { choiceOf, effortsOf, hostFacts, type HostState, hostState, modelOf, settledChoice, withModel } from "./choice.ts";
 import { ModelPicker } from "./models.tsx";
 
@@ -34,7 +34,8 @@ export function ChoiceFields({ shown, choice, author = false, onChoice, onWish }
     const later = shown.hosts.filter((one) => states.get(one.id) === "later");
     const host = shown.hosts.find((one) => one.id === choice?.host && states.get(one.id) !== "later");
     const state = host === undefined ? undefined : states.get(host.id);
-    const signedIn = useSignedIn(host?.id, state);
+    const signedIn = useReadyAfter(host?.id, state, signingIn);
+    const updated = useReadyAfter(host?.id, state, updating) && host?.updateWhy === undefined;
     const installed = shown.hosts.some((one) => !["install", "installing", "later"].includes(states.get(one.id) ?? "later"));
 
     // The app's list arrives a moment after the form, and may change, as the levels of a model do: the choice follows it, a model it does not list giving
@@ -77,6 +78,8 @@ export function ChoiceFields({ shown, choice, author = false, onChoice, onWish }
             <span id="chat-host-label" class="chat-label">{author ? t("The AI that is the co-author") : t("The AI that plays the master")}</span>
             <AppChoice hosts={shown.hosts} value={host?.id} label="chat-host-label" described="chat-host-notes" onPick={(value) => onChoice(choiceOf(shown, value))} />
             {host !== undefined && state !== "ready" && <ChatNeed host={host} onWish={onWish} />}
+            {/* Its maker published a newer one: under the app, before the models, where who misses a new one looks (T-663). */}
+            {host !== undefined && state === "ready" && <HostUpdate host={host} onWish={onWish} />}
             {/* An app on trial at the table, said as soon as it is chosen; while it is not ready, its needs say it already. */}
             {trial !== undefined && state === "ready" && (
                 <p class="chat-note chat-trial">
@@ -101,6 +104,12 @@ export function ChoiceFields({ shown, choice, author = false, onChoice, onWish }
                             {t("You are signed in to {name}.", { name: host.name })}
                         </p>
                     )}
+                    {updated && (
+                        <p class="chat-signed" role="status">
+                            <Icon name="check" />
+                            {t("{name} is updated.", { name: host.name })}
+                        </p>
+                    )}
                     <span id="chat-model-label" class="chat-label">{t("Model")}</span>
                     <div class="chat-choice">
                         {host.models.length > 0
@@ -113,6 +122,12 @@ export function ChoiceFields({ shown, choice, author = false, onChoice, onWish }
                                     model={choice.model}
                                     effort={choice.effort}
                                     author={author}
+                                    newer={host.update?.by !== "engine" ? undefined : (
+                                        <>
+                                            <p>{t("Is a new model missing? It may come with the new version of {name}.", { name: host.name })}</p>
+                                            <button type="button" class="button" onClick={() => onWish({ update: { host: host.id } })}>{t("Update {name}", { name: host.name })}</button>
+                                        </>
+                                    )}
                                     onPick={(model) => onChoice(withModel(host, choice, model))}
                                     onEffort={(value) => onChoice({ host: choice.host, model: choice.model, effort: value })}
                                 />
@@ -176,12 +191,16 @@ function LaterNote({ names }: { names: string[]; })
     );
 }
 
-/** Whether the app chosen has just become ready after the player signed in to it: said once, until another app is chosen. */
-function useSignedIn(host: string | undefined, state: HostState | undefined): boolean
+// How an app stood before it became ready, as the player signed in to it and as it was updated.
+const signingIn: HostState[] = ["signIn", "signingIn"];
+const updating: HostState[] = ["updating"];
+
+/** Whether the app chosen has just become ready after standing in one of these ways: said once, until another app is chosen. */
+function useReadyAfter(host: string | undefined, state: HostState | undefined, after: HostState[]): boolean
 {
-    const before = useRef<{ host: string | undefined; state: HostState | undefined; signed: boolean; }>({ host, state, signed: false });
+    const before = useRef<{ host: string | undefined; state: HostState | undefined; said: boolean; }>({ host, state, said: false });
     const was = before.current;
-    const signed = host === was.host && (was.signed || (state === "ready" && (was.state === "signIn" || was.state === "signingIn")));
-    before.current = { host, state, signed: signed && state === "ready" };
-    return signed && state === "ready";
+    const said = state === "ready" && host === was.host && (was.said || (was.state !== undefined && after.includes(was.state)));
+    before.current = { host, state, said };
+    return said;
 }

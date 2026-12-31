@@ -1,7 +1,7 @@
 // What the engine says by a code, in the page's language (T-162, T-267): the server gives a code and its values beside the engine's own words, which the
 // master and the logs read; the page says each code it knows in its words, written for who plays, and the engine's for one it does not know. What is not the
 // engine's own, as an app's or npm's words, stays as it came. The words are in refusals/, a file for each part of the game they belong to.
-import { appRefusals, installReasons, signInReasons } from "./refusals/apps.ts";
+import { appRefusals, installReasons, signInReasons, updateReasons } from "./refusals/apps.ts";
 import { chatRefusals, tableLines } from "./refusals/chat.ts";
 import { gameRefusals } from "./refusals/game.ts";
 import { gitRefusals } from "./refusals/git.ts";
@@ -56,6 +56,12 @@ export function signInWhy(code: string | undefined, values: Values | undefined, 
 export function installWhy(code: string | undefined, values: Values | undefined): string | undefined
 {
     return phraseOf(installReasons, code, values);
+}
+
+/** Why an app's last update failed, to say after that it did; none for a code the page does not know. */
+export function updateWhy(code: string | undefined, values: Values | undefined): string | undefined
+{
+    return phraseOf(updateReasons, code, values);
 }
 
 /** Why a listed campaign does not read, to say after that it does not; none for a code the page does not know. */
