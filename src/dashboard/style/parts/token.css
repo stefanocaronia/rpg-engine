@@ -8,6 +8,8 @@
         --coin-shadow: var(--line-inside) rgb(0 0 0 / 0.55), 0 1px 1px rgb(0 0 0 / 0.35), 0 3px 6px -1px rgb(0 0 0 / 0.45);
         position: relative;
         display: inline-grid;
+        /* One cell as large as the coin, never as its picture: a photo taller or wider than square is cut to the coin. */
+        grid-template: 100% / 100%;
         place-items: center;
         width: var(--size);
         height: var(--size);

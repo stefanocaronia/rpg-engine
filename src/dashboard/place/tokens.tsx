@@ -64,7 +64,7 @@ export function Token(
                 {/* The coin's dark edge, under the picture: seen only where there is none. */}
                 <circle class="lm-ring" cx={x} cy={y} r={r - 0.5} />
                 {one.image
-                    ? <image href={`/images/${encodeURIComponent(one.image.file)}?v=${one.image.version}`} x={x - r} y={y - r} width={r * 2} height={r * 2} clip-path={`url(#lm-token-${clip})`} />
+                    ? <image href={`/images/${encodeURIComponent(one.image.file)}?v=${one.image.version}`} x={x - r} y={y - r} width={r * 2} height={r * 2} preserveAspectRatio="xMidYMid slice" clip-path={`url(#lm-token-${clip})`} />
                     : (
                         // The mark grows with the token, a large creature's too.
                         <g transform={`translate(${x} ${y}) scale(${side})`}>

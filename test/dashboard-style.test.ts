@@ -127,6 +127,19 @@ describe("the values of the parts and the pages", () => {
     });
 });
 
+describe("the coin of a portrait", () => {
+    it("cuts a photo taller or wider than square to itself, on the page and on the maps, never stretched by it nor banded", () => {
+        const token = /\n\s*\.token \{([^}]*)\}/.exec(sheets.find((sheet) => /parts.token\.css$/.test(sheet.file))?.text ?? "")?.[1] ?? "";
+        expect(token).toContain("grid-template: 100% / 100%;");
+
+        for (const file of ["place/tokens.tsx", "world/map/drawing.tsx"]) {
+            const pictures = readFileSync(join(root, "src/dashboard", file), "utf8").match(/<image\b[^]*?\/>/g) ?? [];
+            expect(pictures.length, file).toBeGreaterThan(0);
+            pictures.forEach((picture) => expect(picture, file).toContain('preserveAspectRatio="xMidYMid slice"'));
+        }
+    });
+});
+
 /** Every var() of the sheets: the name it reads, whether it gives a default, and the file. */
 function reads(): { name: string; fallback: boolean; file: string; }[]
 {

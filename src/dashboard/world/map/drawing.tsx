@@ -248,7 +248,7 @@ function PartyMark({ marks: { party, partySpot }, lead, chosen, screen: { X, Y }
             <g filter="url(#map-drop)">
                 <circle class="party-ring" r={17} />
                 <circle class="party-disc" r={14.5} />
-                {image !== undefined && <image href={image} x={-13} y={-13} width={26} height={26} clip-path="url(#map-token)" />}
+                {image !== undefined && <image href={image} x={-13} y={-13} width={26} height={26} preserveAspectRatio="xMidYMid slice" clip-path="url(#map-token)" />}
                 <Glass r={14.5} prefix="map" />
             </g>
         </g>
