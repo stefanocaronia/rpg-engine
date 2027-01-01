@@ -34,7 +34,7 @@ jobs:
           node-version: 24
       # Writes tmp/site, and fails on a link that leads nowhere.
       - run: npm run site
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         with:
           enablement: true
       - uses: actions/jekyll-build-pages@v1
