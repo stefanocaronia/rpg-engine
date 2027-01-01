@@ -34,6 +34,8 @@ export interface DeckInPlay
     cards: Card[];
     /** Where the player believes them, once something was done to the deck in secret (CRD-8). */
     told?: Card[];
+    /** What its last moves laid on the table and took from it again (CRD-11). */
+    passed?: Card[][];
     /** The names of the cards that left it as items, and of those that came back (CRD-6). */
     gone: string[];
     back: string[];
@@ -69,7 +71,8 @@ export function deckInPlay(root: string, context: Context, world: World, page: P
     const used = kept?.cards.some((card) => names.includes(card.card)) === true;
     const table = cardTable(world, context, kind.reversible, (card) => cardNamed(kind, card)?.name ?? card);
     const told = used && kept.told !== undefined ? { told: settled(kept.told, names, items).cards } : {};
-    return { page, kind, world, used, table, ...settled(used ? kept.cards : [], names, items), ...told };
+    const passed = used && kept.passed !== undefined ? { passed: kept.passed.map((cards) => settled(cards, names, items).cards) } : {};
+    return { page, kind, world, used, table, ...settled(used ? kept.cards : [], names, items), ...told, ...passed };
 }
 
 /** Makes the moves of a deck, all or none, then writes and logs them, in `secret` kept from the player; the first time, it is shuffled before them. */

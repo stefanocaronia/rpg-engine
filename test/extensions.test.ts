@@ -291,6 +291,8 @@ describe("a campaign's widgets on the dashboard (D-502)", () => {
             icon: "() => ({ icon: 'moon', chip: 'x' })",
             lead: "() => ({ parts: [{ lead: 'x', figure: 'moon' }] })",
             figure: "() => ({ parts: [{ figure: 'moon', says: 'a moon' }] })",
+            credit: "() => ({ parts: [{ credit: 'Data by someone', href: 'https://example.org/' }] })",
+            plain: "() => ({ parts: [{ credit: 'Data by someone', href: 'http://example.org/' }] })",
         });
         context = { ...context, extensionFolders: [packages] };
         await campaign("free", { "@rpgengine/gauges": "1.0.0" });
@@ -307,6 +309,9 @@ describe("a campaign's widgets on the dashboard (D-502)", () => {
             "gauges.lost": "it shows the picture lost.png, which its images/ does not have",
             "gauges.icon": "it names the icon moon, which its extension.yaml does not have",
             // A figure alone its extension.yaml does not declare is refused as a lead's is.
+            // Whose the data are, with their https address, never another (API 33).
+            "gauges.credit": { parts: [{ credit: "Data by someone", href: "https://example.org/" }] },
+            "gauges.plain": expect.stringContaining("an https address"),
             "gauges.lead": "it names the figure moon, which its extension.yaml does not declare in figures",
             "gauges.figure": "it names the figure moon, which its extension.yaml does not declare in figures",
         });
@@ -830,9 +835,10 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect(readLogFile(folder)).toHaveLength(lines);
     });
 
-    it("read packages made for the API 1 to 32, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
-        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([
+    it("read packages made for the API 1 to 33, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
+        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([
             false,
+            true,
             true,
             true,
             true,
@@ -870,9 +876,10 @@ describe("the API 3 of an extension's code (D-505)", () => {
             false,
         ]);
         // A game system's first API is 5, the one contract (D-514).
-        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33].map((api) => readsApi(api, "system"))).toEqual([
+        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34].map((api) => readsApi(api, "system"))).toEqual([
             false,
             false,
+            true,
             true,
             true,
             true,
@@ -909,9 +916,9 @@ describe("the API 3 of an extension's code (D-505)", () => {
 
         const newer = join(folder, "newer");
         cpSync(join(testExtensionFolders[0], "wards"), newer, { recursive: true });
-        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 33 } }));
+        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 34 } }));
         expect(() => readExtension(newer)).toThrow(
-            "The extension @rpgengine/wards cannot be used, because it is made for the API 33, and this rpg-engine reads the API 1 to 32 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, which then says how to play on with it.",
+            "The extension @rpgengine/wards cannot be used, because it is made for the API 34, and this rpg-engine reads the API 1 to 33 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, which then says how to play on with it.",
         );
     });
 });

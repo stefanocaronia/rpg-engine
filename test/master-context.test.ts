@@ -274,6 +274,10 @@ describe("the loot of the fallen (D-530, Elena's tests of 27 October)", () => {
         expect(await ok("show", "Forziere")).toContain(loot("Forziere"));
         expect(await ok("show", "Zaino")).not.toContain(loot("Zaino"));
         expect(await ok("show", "Moneta")).not.toContain("is there to be found");
+        // An emptied chest, and a cart the system makes to hold without a measure, have nothing to find.
+        await ok("write", "Forziere", "--remove", "contains=[[Moneta]]");
+        expect(await ok("show", "Forziere")).not.toContain("is there to be found");
+        expect(await ok("show", "Cart")).not.toContain("is there to be found");
         await ok("change", "Bruna", "grit", "--to", "0");
         expect(await ok("show", "Bruna")).not.toContain("is there to be found");
         await ok("scene", "open", "--title", "Agguato", "--type", "combat", "--creatures", "Lupo=1");

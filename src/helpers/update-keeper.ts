@@ -2,7 +2,7 @@
 // or an hour passes, beside an open chat too, as whoever goes back to the same chat each time would never be told; updated never beside one.
 import type { AppProgram, AppVersion, HelperFailure, Helpers } from "../core/context.ts";
 import { fileStamp } from "../core/files.ts";
-import { type HostId, hosts } from "../core/hosts.ts";
+import { type HostId, hostIds, hosts } from "../core/hosts.ts";
 import { type RefusalBody, refusalWords } from "../core/refusal.ts";
 import type { UpdateCode } from "./updates.ts";
 
@@ -29,7 +29,7 @@ export interface UpdateOptions
     /** Whether a chat of the host is open here; and the folder of another campaign with one open on this computer. */
     busy?: (host: HostId) => boolean;
     playedIn?: (host: HostId) => string | undefined;
-    /** What the page shows changed; and a program was updated, told before it. */
+    /** What the page shows changed; and a program was updated, or another window's update of it ended however it went, told before it. */
     changed(): void;
     updated(host: HostId): void;
     now: () => number;
@@ -41,6 +41,8 @@ export interface UpdateKeeper
     shown(host: HostId): AppUpdate;
     /** Reads a host's version again in the background, where its program changed since or an hour passed. */
     look(host: HostId): void;
+    /** Sees the updates another window of the engine, or one closed since, started or ended: what a server does each second while a page is open. */
+    follow(): void;
     /** Whether a host's program is being updated, here or in another window of the engine. */
     updating(host: HostId): boolean;
     /** Starts an update, once however often it is asked: why not, else undefined. */
@@ -57,7 +59,7 @@ export function updateKeeper(options: UpdateOptions): UpdateKeeper
     const { helpers, now } = options;
     const kept = new Map<HostId, Kept>();
     const busy = (host: HostId): boolean => options.busy?.(host) === true;
-    const updating = (host: HostId): boolean => kept.get(host)?.updating === true || helpers.updatingApp?.(host) === true;
+    const updating = (host: HostId): boolean => kept.get(host)?.updating !== undefined || helpers.updatingApp?.(host) === true;
 
     const entry = (host: HostId): Kept => {
         const found = kept.get(host) ?? { asking: false };
@@ -65,7 +67,7 @@ export function updateKeeper(options: UpdateOptions): UpdateKeeper
         return found;
     };
 
-    const change = (host: HostId, how: (one: Kept) => void): void => {
+    const change = (host: HostId, how: (one: Kept) => unknown): void => {
         const one = entry(host);
         const before = JSON.stringify(shownOf(one));
         how(one);
@@ -75,7 +77,50 @@ export function updateKeeper(options: UpdateOptions): UpdateKeeper
         }
     };
 
+    const ended = (host: HostId, failed: HelperFailure | undefined): void => {
+        // While another window updated it, its models were not asked here: they are now, even where it failed.
+        if (failed === undefined || entry(host).updating === "elsewhere") {
+            options.updated(host);
+        }
+
+        // Its version is asked again at the page's next look, which this change brings.
+        change(host, (them) => {
+            delete them.updating;
+            delete them.looked;
+            delete them.asked;
+
+            if (failed === undefined) {
+                delete them.known;
+            } else {
+                them.failed = failed;
+            }
+        });
+    };
+
+    const followOne = (host: HostId): void => {
+        const one = entry(host);
+
+        if (one.updating === "here") {
+            return;
+        }
+
+        const there = helpers.updatingApp?.(host) === true;
+
+        if (there && one.updating === undefined) {
+            change(host, (them) => {
+                them.updating = "elsewhere";
+                delete them.failed;
+            });
+        } else if (!there && one.updating === "elsewhere") {
+            ended(host, helpers.updateFailed?.(host));
+        } else if (one.failed?.code === "elsewhere" && helpers.workingOnApps?.() === false) {
+            // Refused as another app was at work, which is done: it may be tried again, and nothing is left to say.
+            change(host, (them) => delete them.failed);
+        }
+    };
+
     const look = (host: HostId): void => {
+        followOne(host);
         const one = entry(host);
 
         if (helpers.appVersion === undefined || options.program === undefined || one.asking || (one.looked !== undefined && now() - one.looked < lookedEvery) || updating(host)) {
@@ -104,8 +149,8 @@ export function updateKeeper(options: UpdateOptions): UpdateKeeper
             change(host, (them) => {
                 them.asking = false;
 
-                // Updated since, here or elsewhere: why it failed before says nothing more.
-                if (known !== undefined && known.version !== them.known?.version) {
+                // Updated since, here or elsewhere: why it failed before says nothing more. One not known before tells no update.
+                if (known !== undefined && them.known !== undefined && known.version !== them.known.version) {
                     delete them.failed;
                 }
 
@@ -116,9 +161,10 @@ export function updateKeeper(options: UpdateOptions): UpdateKeeper
 
     const tryUpdate = (host: HostId): RefusalBody | undefined => {
         const app = hosts[host].name;
+        followOne(host);
         const one = entry(host);
 
-        if (one.updating === true) {
+        if (one.updating !== undefined) {
             return undefined;
         }
 
@@ -138,34 +184,15 @@ export function updateKeeper(options: UpdateOptions): UpdateKeeper
             return refusalWords(`A chat with the master is open in ${app} in another campaign, ${folder}: close it, then update.`, "update-chat-elsewhere", { host: app, folder });
         }
 
-        const ended = (failed: HelperFailure | undefined): void => {
-            if (failed === undefined) {
-                options.updated(host);
-            }
-
-            // Its version is asked again at the page's next look, which this change brings.
-            change(host, (them) => {
-                delete them.updating;
-                delete them.looked;
-                delete them.asked;
-
-                if (failed === undefined) {
-                    delete them.known;
-                } else {
-                    them.failed = failed;
-                }
-            });
-        };
-
         change(host, (them) => {
-            them.updating = true;
+            them.updating = "here";
             delete them.failed;
         });
-        helpers.updateApp(host, program).then(ended, (error: unknown) => ended({ why: error instanceof Error ? error.message : String(error) }));
+        helpers.updateApp(host, program).then((failed) => ended(host, failed), (error: unknown) => ended(host, { why: error instanceof Error ? error.message : String(error) }));
         return undefined;
     };
 
-    return { shown: (host) => shownOf(kept.get(host) ?? { asking: false }), look, updating, tryUpdate };
+    return { shown: (host) => shownOf(kept.get(host) ?? { asking: false }), look, follow: () => hostIds.forEach(followOne), updating, tryUpdate };
 }
 
 /** What the keeper holds of a host's program: its version, the file it was read from, and its update under way or failed. */
@@ -177,7 +204,8 @@ interface Kept
     looked?: number;
     asked?: number;
     asking: boolean;
-    updating?: true;
+    /** By this process, or by another window of the engine. */
+    updating?: "here" | "elsewhere";
     failed?: HelperFailure;
 }
 
@@ -194,7 +222,7 @@ function shownOf(one: Kept): AppUpdate
     return {
         ...(known === undefined ? {} : { version: known.version }),
         ...(known?.newer === undefined || known.by === undefined ? {} : { newer: known.newer, update: { by: known.by, ...(known.command === undefined ? {} : { command: known.command }) } }),
-        ...(one.updating === true ? { updating: true } : {}),
+        ...(one.updating !== undefined ? { updating: true } : {}),
         ...(failed === undefined
             ? {}
             : {

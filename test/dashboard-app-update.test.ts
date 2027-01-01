@@ -3,10 +3,12 @@
 import type { ComponentChildren, VNode } from "preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { changeMaster, type HostWish } from "../src/dashboard/api.ts";
+import { updateDone } from "../src/dashboard/chat/choice.ts";
 import type { ChatHost } from "../src/dashboard/data.ts";
 
 // The page's .tsx modules are typed by the page's own tsconfig, which has JSX, not by the tests': loaded by their address, with their functions' types.
-const { HostUpdate, newerWhilePlaying, StateWords } = await import(new URL("../src/dashboard/chat/apps.tsx", import.meta.url).href) as {
+const { ChatNeed, HostUpdate, newerWhilePlaying, StateWords } = await import(new URL("../src/dashboard/chat/apps.tsx", import.meta.url).href) as {
+    ChatNeed: (props: { host: ChatHost; onWish(wish: HostWish): void; }) => ComponentChildren;
     HostUpdate: (props: { host: ChatHost; onWish(wish: HostWish): void; }) => ComponentChildren;
     newerWhilePlaying: (host: ChatHost | undefined) => string | undefined;
     StateWords: (props: { state: string; metered?: boolean; newer?: boolean; }) => ComponentChildren;
@@ -47,6 +49,18 @@ describe("a newer version of an app, where an app is chosen", () => {
         const elsewhere = drawing(HostUpdate({ host: { ...old, updateWhy: "under way", updateCode: "elsewhere" }, onWish: () => undefined }));
         expect(elsewhere.words).toContain("Claude Code is being updated from another window of RPG Engine");
         expect(elsewhere.words).not.toContain("It did not update");
+        // At work on a different app: that one is named, never the one pressed (T-692).
+        const values = { host: "OpenCode", work: "install" };
+        const other = drawing(HostUpdate({ host: { ...old, updateWhy: "under way", updateCode: "elsewhere", updateValues: values }, onWish: () => undefined }));
+        expect(other.words).toContain("OpenCode is being installed from another window of RPG Engine");
+        expect(other.words).not.toContain("Claude Code is being");
+        const missing: ChatHost = { ...current, found: false, install: { page: "https://example.org", engine: true }, installWhy: "under way", installCode: "elsewhere" };
+        expect(drawing(ChatNeed({ host: { ...missing, installValues: { ...values, work: "update" } }, onWish: () => undefined })).words).toContain("OpenCode is being updated from another window of RPG Engine");
+        expect(drawing(ChatNeed({ host: missing, onWish: () => undefined })).words).toContain("Claude Code is being installed from another window of RPG Engine");
+    });
+
+    it("says an update done only with nothing newer left: one that never started, as another app's work went on, is not (T-692)", () => {
+        expect([updateDone(current), updateDone(old), updateDone({ ...current, updateWhy: "stopped" })]).toEqual([true, false, false]);
     });
 
     it("marks its row in two words, before that it is paid by the answer; in the open chat says that it waits for the chat to close", () => {

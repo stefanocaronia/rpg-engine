@@ -1,5 +1,5 @@
 // Where the cards of a campaign's decks are, in cards.yaml: for each deck, by the link to its page, its cards in order (CRD-3), and, after a move made in
-// secret, those the player believes (CRD-8).
+// secret, those the player believes (CRD-8), and what passed over the table in the last moves (CRD-11).
 import { join } from "node:path";
 import { stringify } from "yaml";
 import { z } from "zod";
@@ -20,8 +20,8 @@ const cardsSchema: z.ZodType<Card[]> = z.array(z.strictObject({
     seen: z.array(z.enum(["master", "player"])).optional(),
 }));
 
-// A deck is the list of its cards alone while nothing was done to it in secret.
-const deckSchema: z.ZodType<Deck> = z.preprocess((deck) => (Array.isArray(deck) ? { cards: deck } : deck), z.strictObject({ cards: cardsSchema, told: cardsSchema.optional() }));
+// A deck is the list of its cards alone while nothing was done to it in secret and nothing passed over the table.
+const deckSchema: z.ZodType<Deck> = z.preprocess((deck) => (Array.isArray(deck) ? { cards: deck } : deck), z.strictObject({ cards: cardsSchema, told: cardsSchema.optional(), passed: z.array(cardsSchema).optional() }));
 const decksSchema = z.record(z.string(), deckSchema);
 
 /** The decks in play, by the link to their page; none before the first is used. It throws when the file does not read. */
@@ -41,6 +41,6 @@ export function readDecks(root: string): Record<string, Deck>
 /** Writes the decks in play. */
 export function writeDecks(root: string, decks: Record<string, Deck>): void
 {
-    const written = Object.fromEntries(Object.entries(decks).map(([link, { cards, told }]) => [link, told === undefined ? cards : { cards, told }]));
+    const written = Object.fromEntries(Object.entries(decks).map(([link, { cards, told, passed }]) => [link, told === undefined && passed === undefined ? cards : { cards, ...(told && { told }), ...(passed && { passed }) }]));
     files().write(join(root, cardsFileName), stringify(written, { lineWidth: 0, aliasDuplicateObjects: false }));
 }

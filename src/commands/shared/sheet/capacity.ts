@@ -5,6 +5,7 @@ import { numberOf } from "../../../core/formula/index.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText, valueNamed } from "../../../core/text.ts";
 import {
+    baseChain,
     containerFieldOf,
     entriesWeight,
     type FieldChange,
@@ -80,11 +81,14 @@ export function checkEditsRoom(world: World, edits: MovePlan["edits"]): void
     }
 }
 
-/** Whether the system makes an item to hold others: it gives it room for them, or says that what it holds weighs nothing. */
+/** Whether an item is made to hold others: the system gives it room for them, says that what it holds weighs nothing, or its base writes a contains, empty too. */
 export function isMadeToHold(world: World, item: Page): boolean
 {
     const load = world.system?.load;
-    return (roomOf(world, containerFieldOf(item.type) ?? "", effectiveFields(world, item))?.most ?? 0) > 0 || (load !== undefined && holdsWeightless(world, load, item));
+    const field = containerFieldOf(item.type) ?? "";
+    return (roomOf(world, field, effectiveFields(world, item))?.most ?? 0) > 0
+        || (load !== undefined && holdsWeightless(world, load, item))
+        || baseChain(world, item).some((base) => valueNamed(base.fields, field) !== undefined);
 }
 
 /** Lists of things written by hand past what they hold (LIM-3, LIM-4): a container's contents, and what a character has equipped. */

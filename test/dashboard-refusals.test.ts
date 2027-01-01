@@ -77,7 +77,7 @@ const signInCodes: Record<SignInCode, string> = {
 
 /** Why an app's last install failed (`InstallCode`). */
 const installCodes: Record<InstallCode, string> = {
-    "elsewhere": "",
+    "elsewhere": "host work",
     "app-install-stopped": "package",
     "app-install-said": "why",
     "app-install-failed": "why",
@@ -85,7 +85,7 @@ const installCodes: Record<InstallCode, string> = {
 
 /** Why an app's last update failed (`UpdateCode`). */
 const updateCodes: Record<UpdateCode, string> = {
-    "elsewhere": "",
+    "elsewhere": "host work",
     "update-in-use": "host",
     "update-unchanged": "host version",
     "update-stopped": "host",

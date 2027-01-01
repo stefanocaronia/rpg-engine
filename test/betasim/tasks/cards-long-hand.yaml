@@ -1,0 +1,6 @@
+goal: "You hold ten cards at the inn and it is your turn: play the one you like."
+flow: cards-long-hand
+audience: [newcomer, veteran-5e, screen-reader, keyboard]
+frequency: 3
+critical: true
+expected_seconds: 50

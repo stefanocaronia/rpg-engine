@@ -211,6 +211,7 @@ describe("CON-13: after the game of Elena, 3 December (T-394)", () => {
         ["a counter without a maximum", "Glowstone"],
         ["room for other things", "Chip Case"],
         ["what it holds weighing nothing", "Hollow Sack"],
+        ["an empty list of what it holds, with no measure", "Cart"],
     ])("says nothing of a thing whose base gives it %s (T-614)", async (_case, base) => {
         const born = await ok("write", "Il suo", "--type", "item", "--set", `item=[[${base}]]`, "--in", "Lena");
         expect(born).not.toContain("No page for");

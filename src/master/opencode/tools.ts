@@ -1,5 +1,5 @@
 // OpenCode's tools as the table reads them. Its agent calls the rpg server's commands inside `execute`, a tool that runs code over the MCP servers'
-// tools, and names the commands it ran only at the end, in the update's metadata.
+// tools and, since 2.7.0, starts subagents and opens pages there too; it names what it ran only at the end, in the update's metadata.
 import { hosts } from "../../core/hosts.ts";
 import { type AcpHost, pathsOfCall, patternOutside } from "../acp/index.ts";
 import { commandAction, type Failure, type ToolKind } from "../chat.ts";
@@ -25,7 +25,7 @@ const builtInKinds: Record<string, ToolKind> = {
 };
 
 /** OpenCode's tools that read the web, as the master is told where the table refuses another. */
-export const webTools = "websearch, and webfetch for a page";
+export const webTools = "websearch, and for a page webfetch, or fetch within execute where you have no webfetch";
 
 // The providers whose models cost the player nothing apart, in the order their models are kept and proposed before any other's: OpenCode's own, free
 // on the network, then the programs that run a model on this computer. OpenCode says nothing of cost, so a paid model of its own (opencode/…) is not marked.
@@ -38,6 +38,9 @@ const folderTools = ["glob", "grep", "list"];
 // subagent tool's names old and new: task with subagent_type, subagent with agent.
 const rpgPrefix = "rpg.";
 const codeTool = "execute";
+// What opens a page within execute, and the address with which it reaches OpenCode's own sessions in place of the web.
+const codeFetch = "fetch";
+const ownAddress = /^\s*opencode:/i;
 const characterAgent = "rpg-character";
 const agentTools: Record<string, string> = { task: "subagent_type", subagent: "agent" };
 // How OpenCode marks the update of a subagent's session; the search `execute` gives its code over the servers' tools, which reads only what they are.
@@ -71,23 +74,32 @@ export const openCodeAcp: AcpHost = {
         const free = provider === undefined ? -1 : unmetered.indexOf(provider);
         return free >= 0 ? free : unmetered.length + (provider === undefined ? 0 : 1);
     },
-    innerTools: (call) => (ranTools(call) ?? []).filter((one) => !toolLoaders.includes(one.tool)).map((one) => ({ ...commandOf(one.tool), failed: one.failed })),
+    innerTools: (call) => (ranTools(call) ?? []).filter((one) => !toolLoaders.includes(one.tool)).map((one) => ({ ...innerTool(one), failed: one.failed })),
     // A subagent's work comes among the chat's updates, marked with its session; a mark with no id is a subagent all the same, never the master.
     childOf: (update) => {
         const child = isObject(update._meta) ? update._meta[childMark] : undefined;
         return child === undefined ? undefined : isObject(child) && typeof child.id === "string" ? child.id : "";
     },
-    childStarted: (call) => {
-        const metadata = isObject(call.rawOutput) && isObject(call.rawOutput.metadata) ? call.rawOutput.metadata : {};
-        return typeof metadata.sessionID === "string" ? metadata.sessionID : undefined;
+    childrenStarted: (call) => {
+        const within = (ranTools(call) ?? []).filter((one) => innerTool(one).kind === "agent").map((one) => one.metadata);
+        return [metadataOf(call), ...within].map((metadata) => metadata.sessionID).filter((session) => typeof session === "string");
     },
 };
 
+/** A tool a call of `execute` ran: its name, whether it failed, its input and its own metadata. */
+interface RanTool
+{
+    tool: string;
+    failed: boolean;
+    input: Record<string, unknown>;
+    metadata: Record<string, unknown>;
+}
+
 /**
  * A tool's name and kind: a command of the rpg server by its own name; `execute` is the rpg server's when it ran, besides the search of the tools, that
- * server's tools alone, and until it ends when its code reaches that server's tools alone.
+ * server's tools alone, and until it ends when its code reaches that server's tools alone; else it is of the kind of what it ran beside them.
  */
-function toolOf(name: string, input: Record<string, unknown>, ran: { tool: string; }[] | undefined): { name: string; kind: ToolKind; action?: string; }
+function toolOf(name: string, input: Record<string, unknown>, ran: RanTool[] | undefined): { name: string; kind: ToolKind; action?: string; }
 {
     if (name.startsWith(rpgPrefix)) {
         const action = commandAction(input);
@@ -95,12 +107,14 @@ function toolOf(name: string, input: Record<string, unknown>, ran: { tool: strin
     }
 
     if (name === codeTool && ran !== undefined) {
-        return { name, kind: ran.every((one) => toolLoaders.includes(one.tool) || commandOf(one.tool).kind === "rpg") ? "rpg" : "other" };
+        // An address that did not open did nothing, as one of OpenCode's own, denied before.
+        const did = ran.filter((one) => !toolLoaders.includes(one.tool) && !(one.failed && one.tool === codeFetch));
+        return { name, kind: kindOfAll(did.map((one) => innerTool(one).kind)) };
     }
 
     if (name === codeTool) {
-        const servers = serversOf(input.code);
-        return { name, kind: servers.length > 0 && servers.every((server) => server === "rpg") ? "rpg" : "other" };
+        const kinds = kindsOfCode(input.code);
+        return { name, kind: kinds.length === 0 ? "other" : kindOfAll(kinds) };
     }
 
     const agentKey = Object.hasOwn(agentTools, name) ? agentTools[name] : undefined;
@@ -112,29 +126,67 @@ function toolOf(name: string, input: Record<string, unknown>, ran: { tool: strin
     return { name, kind: builtInKinds[name] ?? "other" };
 }
 
+/** A tool `execute` ran: a command of the rpg server, a subagent, or a page opened; any other, one that reads files too, is of kind other. */
+function innerTool(ran: RanTool): { name: string; kind: ToolKind; }
+{
+    if (ran.tool === codeFetch) {
+        return { name: ran.tool, kind: typeof ran.input.url === "string" && !ownAddress.test(ran.input.url) ? "fetch" : "other" };
+    }
+
+    return Object.hasOwn(agentTools, ran.tool) ? toolOf(ran.tool, ran.input, undefined) : commandOf(ran.tool);
+}
+
+/** The kind of a call of `execute` that did things of these kinds: the rpg server's where all are, else the one the table looks at most closely. */
+function kindOfAll(kinds: ToolKind[]): ToolKind
+{
+    return (["other", "agent", "fetch"] as const).find((kind) => kinds.includes(kind)) ?? "rpg";
+}
+
 /** A tool as OpenCode names a command it ran: `rpg.status` is the command status of the rpg server. */
 function commandOf(tool: string): { name: string; kind: ToolKind; }
 {
     return tool.startsWith(rpgPrefix) && tool.length > rpgPrefix.length ? { name: tool.slice(rpgPrefix.length), kind: "rpg" } : { name: tool, kind: "other" };
 }
 
-/** The MCP servers a piece of code reaches, as `tools.rpg` or `tools["rpg"]`; none where it is no code. */
-function serversOf(code: unknown): string[]
+/** The kinds of what a piece of code would do, by the servers, the subagents and the pages it names; none where it is no code, or names none. */
+function kindsOfCode(code: unknown): ToolKind[]
 {
     if (typeof code !== "string") {
         return [];
     }
 
+    const reached = serversOf(code);
+    const agents = reached.filter((server) => Object.hasOwn(agentTools, server)).length;
+    // Each subagent the code starts is to name the character's agent: one named any other way may be another.
+    const characters = [...code.matchAll(/\b(?:agent|subagent_type)["'`]?\s*:\s*["'`]rpg-character["'`]/g)].length;
+    const opens = /\bfetch\s*\(/.test(code) ? [/\bopencode:/i.test(code) ? "other" as const : "fetch" as const] : [];
+    return [...reached.map((server): ToolKind => (server === "rpg" ? "rpg" : Object.hasOwn(agentTools, server) && characters >= agents ? "agent" : "other")), ...opens];
+}
+
+/** What a piece of code reaches of `tools`, as `tools.rpg` or `tools["rpg"]`: an MCP server, or a tool of OpenCode's own. */
+function serversOf(code: string): string[]
+{
     // `tools` reached any other way, as through another name, is a server not known: never the rpg server's alone.
     return [...code.matchAll(/\btools\b\s*(?:\.\s*([A-Za-z_$][\w$]*)|\[\s*["'`]([^"'`]*)["'`]\s*\])?/g)].map(([, dotted, quoted]) => dotted ?? quoted ?? "");
 }
 
 /** The tools a call of `execute` ran, as its end names them; undefined until it says. */
-function ranTools(call: Record<string, unknown>): { tool: string; failed: boolean; }[] | undefined
+function ranTools(call: Record<string, unknown>): RanTool[] | undefined
 {
-    const metadata = isObject(call.rawOutput) && isObject(call.rawOutput.metadata) ? call.rawOutput.metadata : {};
-    const ran = Array.isArray(metadata.toolCalls) ? metadata.toolCalls.filter(isObject) : undefined;
-    return ran?.map((one) => ({ tool: typeof one.tool === "string" ? one.tool : "", failed: one.status !== "completed" }));
+    const { toolCalls } = metadataOf(call);
+    const ran = Array.isArray(toolCalls) ? toolCalls.filter(isObject) : undefined;
+    return ran?.map((one) => ({
+        tool: typeof one.tool === "string" ? one.tool : "",
+        failed: one.status !== "completed",
+        input: isObject(one.input) ? one.input : {},
+        metadata: isObject(one.metadata) ? one.metadata : {},
+    }));
+}
+
+/** What a call's end says of itself beside its answer. */
+function metadataOf(call: Record<string, unknown>): Record<string, unknown>
+{
+    return isObject(call.rawOutput) && isObject(call.rawOutput.metadata) ? call.rawOutput.metadata : {};
 }
 
 /**

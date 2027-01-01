@@ -36,6 +36,18 @@ export function hostReady(host: ChatHost): boolean
     return hostState(host) === "ready";
 }
 
+/** Whether an app is there to play with: ready, or being updated, which makes it wait a minute and never gives its place to another. */
+function hostUsable(host: ChatHost): boolean
+{
+    return ["ready", "updating"].includes(hostState(host));
+}
+
+/** Whether an app's update that just ended was done: nothing went wrong, and no newer version is left, as where another app's work kept it from starting. */
+export function updateDone(host: ChatHost): boolean
+{
+    return host.updateWhy === undefined && host.newer === undefined;
+}
+
 /** An app's state in two words after its name, for the eye and a screen reader alike; none for one that is ready. */
 export function hostStateWords(state: HostState): string | undefined
 {
@@ -109,10 +121,10 @@ export function installSiteWords(host: Pick<ChatHost, "id" | "name">): string
         : t("{maker}'s site opens, in English: install {name} from there, then come back here.", { maker, name: host.name });
 }
 
-/** Whether any app is ready to play: until one is, the launcher puts the apps first. */
-export function anyHostReady(hosts: ChatHost[]): boolean
+/** Whether any app is there to play with, one being updated too: until one is, the launcher puts the apps first. */
+export function anyHostUsable(hosts: ChatHost[]): boolean
 {
-    return hosts.some(hostReady);
+    return hosts.some(hostUsable);
 }
 
 /** A model of an app's list, by its id; none for a name the list does not have, or while the app has not answered. */
@@ -228,13 +240,13 @@ export function settledChoice(host: ChatHost, choice: ChatChoice, written: boole
 }
 
 /**
- * The choice a chat opens with before the player changes it: the campaign's last app, when it is ready; else the first ready; else the first to sign in to.
- * None while every app is still to install: the page lists them to install.
+ * The choice a chat opens with before the player changes it: the campaign's last app, when it is ready or being updated; else the first so; else the first
+ * to sign in to. None while every app is still to install: the page lists them to install.
  */
 export function firstChoice(shown: Pick<MasterShown, "hosts" | "last">): ChatChoice | undefined
 {
-    const ready = shown.hosts.filter(hostReady);
-    const host = ready.find((one) => one.id === shown.last?.host) ?? ready[0] ?? shown.hosts.find((one) => ["signIn", "signingIn"].includes(hostState(one)));
+    const usable = shown.hosts.filter(hostUsable);
+    const host = usable.find((one) => one.id === shown.last?.host) ?? usable[0] ?? shown.hosts.find((one) => ["signIn", "signingIn"].includes(hostState(one)));
     return host === undefined ? undefined : choiceOf(shown, host.id);
 }
 

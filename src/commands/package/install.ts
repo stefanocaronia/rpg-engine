@@ -14,7 +14,7 @@ import { readableSystems } from "../../systems/index.ts";
 import { campaignMode } from "../shared/campaign/mode.ts";
 import { campaignWorld } from "../shared/campaign/world.ts";
 import { campaignExamples } from "../shared/examples.ts";
-import { loadCampaignCode, loadNewSystemCode, packageCommandNames, packagesInstalled } from "../shared/packages/code/index.ts";
+import { extensionNowLines, loadCampaignCode, loadNewSystemCode, packageCommandNames, packagesInstalled } from "../shared/packages/code/index.ts";
 import { playerYes } from "../shared/packages/consent.ts";
 import { listedExtensions, runsCode } from "../shared/packages/extensions.ts";
 import { avatarsHere, isSameSource, languageFolders, themesHere, unpackedSource } from "../shared/packages/unpacked.ts";
@@ -138,9 +138,12 @@ export async function installed(root: string, context: Context, name: string): P
 
     // The campaign's code anew, the new one's included: their hooks are called at the next change, never skipped (D-514).
     await loadCampaignCode(context);
+    // New to a game going on, it begins now and not when the time next passes (T-725).
+    const begins = already ? [] : await extensionNowLines(root, context, extension.name);
 
     return {
         kind: "installed",
+        ...(begins.length === 0 ? {} : { begins }),
         extension,
         verified,
         commands,

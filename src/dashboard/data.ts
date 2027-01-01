@@ -784,14 +784,9 @@ export interface ShownHand
     cards: SeenCard[];
 }
 
-/** A deck of cards as the player sees it (VIEW-16). */
-export interface ShownDeck
+/** Where the cards of a deck lie. */
+export interface LyingCards
 {
-    id: string;
-    name: string;
-    /** Its page, when the character knows it: whose picture is the back of its cards. */
-    page?: string;
-    back?: string;
     count: number;
     looked: SeenCard[];
     /** Those of them that lie face up across under it, as a trump. */
@@ -801,6 +796,18 @@ export interface ShownDeck
     /** The cards each one won, those face up across under the others. */
     piles: ShownHand[];
     discard: SeenCard[];
+}
+
+/** A deck of cards as the player sees it (VIEW-16). */
+export interface ShownDeck extends LyingCards
+{
+    id: string;
+    name: string;
+    /** Its page, when the character knows it: whose picture is the back of its cards. */
+    page?: string;
+    back?: string;
+    /** How its cards lay for a moment in the last moves, in order, where some came to the table and went at once, as a trick (CRD-11). */
+    passed?: LyingCards[];
     /** Its cards, for the player to have fun with out of play (D-670 (2)); left out while they are a secret. */
     faces?: (Pick<SeenCard, "title" | "value" | "picture"> & { count: number; })[];
     reversible?: true;
@@ -1327,6 +1334,8 @@ export interface PlayerSetting
     most?: number;
     /** The parts of a custom difficulty or rigor, each with its level, one of the choices (T-132). */
     entries?: { name: string; value: string; }[];
+    /** The extension that adds it, by its name, which its card is named after (DAT-19). */
+    from?: string;
 }
 
 /** When the character learned something: a game date, or before the story began. */
@@ -1689,6 +1698,7 @@ export type WidgetPart =
     | { figure: string; says?: WidgetText; }
     | { who: string; does?: WidgetText; }
     | { text: WidgetText; }
+    | { credit: WidgetText; href: string; }
     | { facts: WidgetText[]; }
     | { values: { label: WidgetText; value: WidgetValue; }[]; }
     | { track: WidgetTrack; }

@@ -203,9 +203,13 @@ export interface SystemSetting
     about?: string;
     /**
      * Each value with what it means to the master, and to the player when the system says it, as the dashboard shows it (D-341); the values of the engine's
-     * settings it offers (DAT-16), the settings of the system it asks (DAT-17), and whether the setup suggests it.
+     * settings it offers (DAT-16), the settings of the system it asks (DAT-17), and whether the setup suggests it. None for one of the player's own words.
      */
     values: { value: string; means: string; player?: string; without: string[]; engineSettings: Record<string, string[]>; asks: string[]; suggested?: true; }[];
+    /** The value that holds until the player chooses another (DAT-19): the setup never asks such a setting. */
+    standing?: string;
+    /** A setting of the player's own words in place of values (DAT-19), the most letters it takes: unwritten until they give some. */
+    text?: number;
 }
 
 /** What the creatures overcome in a scene give the party (DAT-11): the field of the party, the creatures' field that gives it, and the counter at which one is overcome. */

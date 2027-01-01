@@ -144,6 +144,7 @@ function settingSchema(fewest: number)
         z.string().min(1),
         z.union([
             z.string().min(1),
+            z.number().int().min(1).max(200),
             z.object({
                 means: z.string().min(1),
                 player: z.string().min(1).optional(),
@@ -151,13 +152,17 @@ function settingSchema(fewest: number)
                 "engine-settings": engineSettingsSchema.optional(),
                 asks: z.array(z.string().min(1)).optional(),
                 suggested: z.literal(true).optional(),
+                default: z.literal(true).optional(),
             }).strict(),
         ]),
     ).refine(
-        (values) => Object.entries(values).every(([key, value]) => (key === "about") === (typeof value === "string")),
+        (values) => Object.entries(values).every(([key, value]) => (key === "about") === (typeof value === "string") && (typeof value !== "number" || key === "text")),
         "give about as what the setting is to the player, in a few words, and each value with what it means, such as {about: how your character levels up, xp: {means: ...}}",
     ).refine(
-        (values) => Object.keys(values).filter((key) => key !== "about").length >= fewest,
+        (values) => typeof values.text !== "number" || Object.keys(values).every((key) => key === "about" || key === "text"),
+        "a setting of the player's own words has no values: give about and text, the most letters it takes, such as {about: the town, text: 60}",
+    ).refine(
+        (values) => typeof values.text === "number" || Object.keys(values).filter((key) => key !== "about").length >= fewest,
         fewest === 1 ? "give at least one version, with what it means, such as {srd-5.1: {means: ...}}" : "give at least two values, each with what it means, such as {xp: {means: ...}, milestones: {means: ...}}",
     );
 }

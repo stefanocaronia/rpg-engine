@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
 # RPG Engine：完整指南
 
 **RPG Engine** 让你和一位 **AI 主持人**一起玩桌面角色扮演游戏。你在**仪表盘**里玩：这是电脑上的一个窗口，里面有你的角色卡、骰子、地图、日志，还有和主持人的**聊天**。
@@ -236,11 +236,12 @@ RPG Engine 会在每个场景结束时为战役存档。何时可以回到过去
 
 ## 7. 你的数据 <!-- icon: lock -->
 
-- 战役就是一个文件夹。里面存着战役的秘密，也有你和主持人的聊天记录：你不需要打开它。
+- 战役就是一个文件夹。里面存着战役的秘密，也有你和主持人的聊天记录：你永远不需要打开它。
 - RPG Engine 只在这个文件夹里读写。你的手册只会被读取；战役以外的其他内容，要等你在电脑弹出的窗口中同意后才会动。
 - 在仪表盘的聊天中，主持人不会自行打开你的任何文件。
 - 你写的内容会发送给提供主持人模型的公司，适用你账号的条款。若使用本地模型，内容只留在你的电脑上。
-- 不是我们提供的游戏系统或扩展，是会在你电脑上运行的代码：必须经你同意才能安装。只对你信任的作者说同意。
-- 在**设置**中的**连接 GitHub**，会把战役的副本保存在你自己的私有仓库里，并替你提交。只有仓库保持私有，才让聊天记录一起提交。
+- 不是我们提供的游戏系统或扩展，是会在你电脑上运行的代码：必须经你同意才能装入。只对你信任的作者说同意。
+- **设置**中的**连接 GitHub**，会把战役的副本保存在你自己的私有仓库里，并替你提交。只有仓库保持私有时，才让聊天记录一起提交。
 - 开启**手机访问**后，游戏会通过家庭网络从电脑直接传到手机，不经过任何外部服务，也不加密：同一网络里的人可能读到内容。
 - 如果使用真实城市的地图，提供地图的服务会看到你的 IP 地址和你搜索的地点：搜索用的是 OpenStreetMap 的服务；街道用的是经 Cloudflare 提供的 Protomaps，若它没有响应，则用 Source Cooperative，每个城市只请求一次。至于用哪个搜索服务，RPG Engine 会向项目在 GitHub 上的网站询问，每天最多一次：对方只会看到你的 IP 地址，别的都看不到。如果用你自己的地址或文件，则只涉及那一个。
+- 天气扩展可以显示某个城镇的真实天气，默认关闭，要在**设置**中选择后才启用：启用后，Open-Meteo 会看到你的 IP 地址和那个城镇。它的服务仅限非商业用途免费。

@@ -5,5 +5,5 @@ export { type AskedInCommand, gameOf } from "./game.ts";
 export { codeRefused, extensionCodeRefusal, loadedCode, packageCode, packagesInstalled } from "./load.ts";
 export { campaignPackages, campaignSystemPackage, firstLine, packageLabel } from "./package.ts";
 export { askedName, cappedLines, toldOf } from "./texts.ts";
-export { timePassedLines } from "./time.ts";
+export { extensionNowLines, timePassedLines } from "./time.ts";
 export { gameViewOf } from "./view.ts";

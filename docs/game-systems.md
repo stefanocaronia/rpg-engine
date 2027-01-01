@@ -1,6 +1,6 @@
 # Game systems
 
-A game system is the data of one game: fields, sheet, formulas, pages and rules text; each campaign plays one. Examples come from the [5e](https://github.com/stefanocaronia/rpg-engine-5e) and from [systems/free](../systems/free/), the one system the engine ships. [src/systems/read.ts](../src/systems/read.ts) reads a `system.yaml` against [schema.ts](../src/systems/schema.ts).
+A game system is the data of one game: fields, sheet, formulas, pages and rules text; each campaign plays one. Examples come from the [5e](https://github.com/stefanocaronia/rpg-engine-5e) and from [systems/free](../systems/free/), the engine's own. [src/systems/read.ts](../src/systems/read.ts) reads a `system.yaml` against [schema.ts](../src/systems/schema.ts).
 
 ## 1. The folder
 
@@ -110,9 +110,10 @@ settings:
 engine-settings: {rigor: [smooth]}
 ```
 
-- `settings`: what the setup asks. Each value has `means`; optional `player`, `without`, `asks`, `suggested` and `engine-settings`.
-- `engine-settings`: the values offered of an engine setting such as `rigor` or `lethality`; one value alone is enforced, never asked.
-- `versions`: picked with the engine setting `ruleset`; the first listed, the oldest, is the default. Each has `versions/<name>/` in the system's shape, with a `system.yaml` of only the keys it changes; maps merge by name, lists and values replace, a same-named page, chapter or word replaces.
+- `settings`: what the setup asks. Values have `means`, optional `player`, `without`, `asks`, `suggested`, `default` and `engine-settings`.
+  A `default` value, or `text: 60`, the player's own words, is never asked.
+- `engine-settings`: values offered of an engine setting such as `rigor`; one alone is enforced, never asked.
+- `versions`: picked with `ruleset`; the first, the oldest, is the default. Each has `versions/<name>/` in the system's shape, with a `system.yaml` of only the keys it changes; maps merge by name, lists and values replace, a same-named page, chapter or word replaces.
 
 ### The sheet
 
@@ -154,7 +155,7 @@ status-line: [level, hp, temp-hp?]
 | `burning` | `{Torch: {lasts, spends}}`: what an effect burns |
 | `bonds` | `{attuned: {most, needs, while, rules}}`: lists a character binds items in |
 | `at-most` | the most a sheet field holds, number or formula |
-| `capacity` | `{contains: {most, each}}`: what a list of things holds (`equipped` too), and the field each takes |
+| `capacity` | `{contains: {most, each}}`: what a list (`equipped` too) holds, and the field each takes; an item's `contains: []`: no measure |
 | `turn-uses` | per-turn uses `scene use` counts: `most`, `any-turn`, `needs`, `within`, `resets`, `note`, `note-when`; `shown` shows a use with `within` or `needs` in the turn |
 | `damage` | `{counter, halves, ignores, doubles, rules}`: resistance lists `change` reads |
 | `conditions`, `condition-icons` | effects that show their rule; SVG icons for effects |

@@ -434,6 +434,7 @@ const partSchema = z.union([
     z.object({ figure: iconName, says: textSchema.optional() }).strict(),
     z.object({ who: text(80), does: textSchema.optional() }).strict(),
     z.object({ text: textSchema }).strict(),
+    z.object({ credit: textSchema, href: z.string().max(300).regex(/^https:\/\/\S+$/, "an https address") }).strict(),
     z.object({ facts: z.array(textSchema).max(12) }).strict(),
     z.object({ values: z.array(z.object({ label: textSchema, value: valueSchema }).strict()).max(12) }).strict(),
     z.object({
@@ -555,6 +556,10 @@ function shownContent(extension: CodePackage, words: ExtensionWords | undefined,
 
                 if ("text" in part) {
                     return { text: said(part.text) };
+                }
+
+                if ("credit" in part) {
+                    return { credit: said(part.credit), href: part.href };
                 }
 
                 if ("facts" in part) {

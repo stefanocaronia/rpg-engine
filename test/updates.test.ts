@@ -167,6 +167,39 @@ describe("the version of a program, and its update", () => {
         expect(helpers.updatingApp?.("openCode")).toBe(true);
         await vi.waitFor(() => expect(helpers.updatingApp?.("openCode")).toBe(false), { timeout: 15_000, interval: 50 });
         expect(readFileSync(file, "utf8")).toBe("2.7.0");
+        // Whoever started it is gone: how it ended is told all the same.
+        expect(helpers.updateFailed?.("openCode")).toBeUndefined();
+    });
+
+    it("names the app another window is at work on, and what it does to it, to whoever asks for a different one meanwhile (T-692)", async () => {
+        const folder = makeTempFolder();
+        const { program, file } = fakeProgram(makeTempFolder(), "2.3.0", `rmSync(file); setTimeout(() => writeFileSync(file, "2.7.0"), 1000)`);
+        const engine = `const { computerHelpers } = await import(${JSON.stringify(new URL("../src/helpers/index.ts", import.meta.url).href)});
+            await computerHelpers(${JSON.stringify(folder)}).updateApp("openCode", ${JSON.stringify(program)});`;
+        const child = spawn(process.execPath, ["--no-warnings", "--input-type=module", "-e", engine], { stdio: "ignore" });
+        const gone = new Promise((done) => child.on("exit", done));
+        await vi.waitFor(() => expect(existsSync(file)).toBe(false), { timeout: 15_000, interval: 20 });
+        const helpers = computerHelpers(folder);
+        const elsewhere = { why: "OpenCode is being updated in another window of RPG Engine: wait for it to end there, then try again", code: "elsewhere", values: { host: "OpenCode", work: "update" } };
+        expect(helpers.workingOnApps?.()).toBe(true);
+        expect(await helpers.tryInstall?.("codex")).toEqual(elsewhere);
+        expect(await helpers.updateApp?.("claudeCode", program)).toEqual(elsewhere);
+        await gone;
+        expect(helpers.workingOnApps?.()).toBe(false);
+    });
+
+    it("tells every window how the last one ended: done, why it failed, or stopped where it said nothing (T-685)", async () => {
+        const folder = makeTempFolder();
+        const [here, there] = [computerHelpers(folder), computerHelpers(folder)];
+        const run = async (updates: string): Promise<unknown> => here.updateApp?.("openCode", fakeProgram(makeTempFolder(), "2.3.0", updates).program);
+        await run(`console.error("no space left on device"); process.exit(1)`);
+        expect(there.updateFailed?.("openCode")).toEqual({ why: "it said: no space left on device", code: "update-said", values: { why: "no space left on device" } });
+        // The next has nothing of the one before, from its start.
+        const next = run(`setTimeout(() => writeFileSync(file, "2.7.0"), 150)`);
+        expect(there.updatingApp?.("openCode")).toBe(true);
+        expect(there.updateFailed?.("openCode")).toMatchObject({ code: "update-stopped", values: { host: "OpenCode" } });
+        await next;
+        expect(there.updateFailed?.("openCode")).toBeUndefined();
     });
 
     it("quotes the last words of a program, without a terminal's colors and movements nor npm's pointer to its log", () => {
@@ -260,6 +293,84 @@ describe("what the page knows of a host's version", () => {
         expect(keeper.known("claudeCode")).toMatchObject({ version: "2.1.358" });
         expect(keeper.known("claudeCode")).not.toHaveProperty("updating");
         expect(keeper.updating("claudeCode")).toBeUndefined();
+    });
+
+    it("shows an update another window has under way, opened half way or open all along, starts no second one, and tells how it ended (T-685)", async () => {
+        const { helpers, keeper, told } = keeping();
+        helpers.updatedElsewhere.add("claudeCode");
+        // Opened half way: its first look says it, and asks the program nothing.
+        expect(keeper.access("claudeCode")).toMatchObject({ updating: true });
+        expect(keeper.tryUpdate("claudeCode")).toBeUndefined();
+        await wait();
+        expect(helpers.asked.filter((one) => one !== "look codex")).toEqual([]);
+
+        // It fails: why is said, and stays once the version is known.
+        const failed = { why: "it said: no space", code: "update-said" as const, values: { why: "no space" } };
+        helpers.failedElsewhere.claudeCode = failed;
+        helpers.versions.claudeCode = { version: "2.1.332", newer: "2.1.358", by: "engine" };
+        helpers.updatedElsewhere.clear();
+        told.length = 0;
+        keeper.followWork();
+        // Its models, not asked meanwhile, are asked now.
+        expect(told).toEqual(["claudeCode", "changed"]);
+        expect(keeper.access("claudeCode")).not.toHaveProperty("updating");
+        await wait();
+        expect(keeper.known("claudeCode")).toMatchObject({ version: "2.1.332", newer: "2.1.358", updateWhy: failed.why, updateCode: failed.code, updateValues: failed.values });
+
+        // Tried again there, while this page is open and reads nothing: it is told as it starts and as it ends, once each.
+        told.length = 0;
+        helpers.updatedElsewhere.add("claudeCode");
+        keeper.followWork();
+        keeper.followWork();
+        expect(told).toEqual(["changed"]);
+        expect(keeper.known("claudeCode")).toMatchObject({ updating: true });
+        expect(keeper.known("claudeCode")).not.toHaveProperty("updateWhy");
+        delete helpers.failedElsewhere.claudeCode;
+        helpers.versions.claudeCode = { version: "2.1.358" };
+        helpers.updatedElsewhere.clear();
+        keeper.followWork();
+        keeper.followWork();
+        expect(told).toEqual(["changed", "claudeCode", "changed"]);
+        keeper.access("claudeCode");
+        await wait();
+        expect(keeper.known("claudeCode")).toMatchObject({ version: "2.1.358" });
+        expect(keeper.known("claudeCode")).not.toHaveProperty("updating");
+        expect(keeper.known("claudeCode")).not.toHaveProperty("updateWhy");
+
+        // One of its own is never taken for another's.
+        helpers.versions.claudeCode = { version: "2.1.358", newer: "2.1.401", by: "engine" };
+        const own = keeping();
+        own.helpers.versions.claudeCode = helpers.versions.claudeCode;
+        own.keeper.access("claudeCode");
+        await wait();
+        own.keeper.tryUpdate("claudeCode");
+        own.keeper.followWork();
+        expect(own.keeper.known("claudeCode")).toMatchObject({ updating: true });
+    });
+
+    it("says that another app's work keeps it waiting only as long as that goes on, an update as an installation (T-692)", async () => {
+        const { helpers, keeper, told } = keeping();
+        helpers.versions.claudeCode = { version: "2.1.332", newer: "2.1.358", by: "engine" };
+        keeper.access("claudeCode");
+        await wait();
+        const elsewhere = { why: "Codex is being updated elsewhere", code: "elsewhere" as const, values: { host: "Codex", work: "update" } };
+        helpers.workElsewhere.now = true;
+        keeper.tryUpdate("claudeCode");
+        helpers.endUpdate("claudeCode", elsewhere);
+        keeper.tryInstall("openCode");
+        helpers.endInstall("opencode", elsewhere);
+        await wait();
+        keeper.followWork();
+        expect(keeper.known("claudeCode")).toMatchObject({ updateCode: "elsewhere", updateValues: elsewhere.values });
+        expect(keeper.known("openCode")).toMatchObject({ installCode: "elsewhere", installValues: elsewhere.values });
+
+        told.length = 0;
+        helpers.workElsewhere.now = false;
+        keeper.followWork();
+        keeper.followWork();
+        expect(keeper.known("claudeCode")).not.toHaveProperty("updateCode");
+        expect(keeper.known("openCode")).not.toHaveProperty("installCode");
+        expect(told).toEqual(["changed", "changed"]);
     });
 
     it("never updates beside an open chat of that host, here or in another campaign, nor during its sign-in, nor what the engine does not update", async () => {

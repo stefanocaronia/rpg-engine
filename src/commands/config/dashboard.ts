@@ -7,7 +7,7 @@ import { antigravitySays, claudeSays, codexSays, elevenLabsSays, toolAtTableSays
 import { isInParty } from "../../pages/index.ts";
 import { readBetweenSessions } from "../../time/index.ts";
 import { gitProblem, isCampaignRepository, isInLargerRepository } from "../shared/campaign/git.ts";
-import { heldSystemSettings, isLeading, offeredValues, playedEngineSetting } from "../shared/campaign/offers.ts";
+import { heldSystemSettings, isLeading, offeredValues, playedEngineSetting, settingOwner } from "../shared/campaign/offers.ts";
 import { campaignWorld, playedSettingValue } from "../shared/campaign/world.ts";
 import { customOf } from "./custom-levels.ts";
 import { betweenSessionsWays, gitSettingNames, playerSettingNames, type PlayerWords, playerWords, setupWords, wordsOf } from "./words.ts";
@@ -41,6 +41,8 @@ export interface PlayerSetting
     most?: number;
     /** The items of a custom difficulty or rigor, each with its level, one of the choices (T-132). */
     entries?: { name: string; value: string; }[];
+    /** The extension that adds it, by its name, which its card is named after (DAT-19). */
+    from?: string;
 }
 
 /**
@@ -56,7 +58,8 @@ export function setupQuestions(root: string, context: Context, writtenWorld: boo
         return setting === undefined ? [] : [setting];
     };
 
-    const held = heldSystemSettings(root, context);
+    // One with a value that holds until another is chosen, or of the player's own words, is no question (DAT-19).
+    const held = heldSystemSettings(root, context).filter((setting) => setting.standing === undefined && setting.text === undefined);
     const system = held.map((setting) => setting.name);
     const settings = readSettings(root);
     const difficulty = settings.difficulty;
@@ -196,7 +199,14 @@ export function playerSettings(root: string, context: Context): PlayerSetting[]
     const own = heldSystemSettings(root, context).map((setting): PlayerSetting => {
         const value = playedSettingValue(root, context, setting);
         const choices = setting.values.map((one) => ({ value: one.value, ...(one.player === undefined ? {} : { means: one.player }) }));
-        return { name: setting.name, about: setting.about ?? "a setting of the game system", ...(value === undefined ? {} : { value }), choices };
+        const from = settingOwner(root, context, setting.name);
+        return {
+            name: setting.name,
+            about: setting.about ?? "a setting of the game system",
+            ...(value === undefined ? {} : { value }),
+            ...(setting.text === undefined ? { choices } : { most: setting.text }),
+            ...(from === undefined ? {} : { from }),
+        };
     });
     return [
         ...playerSettingNames.flatMap((name): PlayerSetting[] => {

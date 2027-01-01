@@ -294,8 +294,9 @@ function atWork(server: Server, port: number, options: LauncherOptions): Launche
     const ended = new Promise<void>((done) => (markEnded = done));
     const places = { environment, platform: options.platform, userHome: options.userHome, npmProgram: (host: HostId) => hostCommand(host, environment) };
     const notify = (): void => pages.forEach((page) => page.write("event: changed\ndata: {}\n\n"));
-    // The models each host offers, asked of it in the engine's data folder, which is no campaign's.
-    const models = modelKeeper({ ask: (host) => askModels(host, { ...places, folder: options.home, log }), changed: notify, now });
+    // The models each host offers, asked of it in the engine's data folder, which is no campaign's; never while its program is being replaced.
+    const ask = (host: HostId): Promise<MasterModel[]> => (access?.updating(host) === undefined ? askModels(host, { ...places, folder: options.home, log }) : Promise.resolve([]));
+    const models = modelKeeper({ ask, changed: notify, now });
     // Each host's account, looked at in the background: a page never waits for a program's status; once it changes, the host's models are asked again.
     const access = options.helpers === undefined
         ? undefined
@@ -384,6 +385,7 @@ function atWork(server: Server, port: number, options: LauncherOptions): Launche
         if (pages.size > 0) {
             paged = true;
             lastBusy = now();
+            access?.followWork();
         } else if (programsAtWork()) {
             lastBusy = now();
         } else if (now() - lastBusy >= waitFor) {

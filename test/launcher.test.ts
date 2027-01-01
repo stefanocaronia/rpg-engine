@@ -918,6 +918,27 @@ describe("the AI apps from the launcher's page", () => {
         await vi.waitFor(() => expect(ended).toBe(true));
     });
 
+    it("tells an open page that another window updates a program, and that it ended, with nothing asked of it (T-685)", async () => {
+        const helpers = drivenHelpers({ codex: "ready" }, true);
+        const launcher = await startLauncher({ helpers, hosts: appHosts({ codex: true }), idleEvery: 20 });
+        const codexNow = async (): Promise<unknown> => ((await call(launcher.url, "GET", "/api/launcher")).body as { hosts: { id: string; }[]; }).hosts.find((host) => host.id === "codex");
+        await codexNow();
+        const heard = listenTo(launcher.url);
+        await vi.waitFor(() => expect(heard.opened()).toBe(true));
+        await new Promise((done) => setTimeout(done, 50));
+        const before = heard.count();
+        helpers.updatedElsewhere.add("codex");
+        await vi.waitFor(() => expect(heard.count()).toBe(before + 1));
+        expect(await codexNow()).toMatchObject({ updating: true });
+        // The click of a page that has not read it yet starts no second one.
+        expect((await call(launcher.url, "POST", "/api/launcher", { update: { host: "codex" } })).status).toBe(200);
+        expect(helpers.asked).not.toContain("update codex");
+        helpers.updatedElsewhere.clear();
+        await vi.waitFor(() => expect(heard.count()).toBe(before + 2));
+        expect(await codexNow()).not.toHaveProperty("updating");
+        heard.close();
+    });
+
     it("looks at every host again when the page asks, at most once a minute", async () => {
         const helpers = drivenHelpers({ claude: "logged out", codex: "logged out" }, true);
         let time = Date.now();

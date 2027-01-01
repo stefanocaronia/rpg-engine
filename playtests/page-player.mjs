@@ -113,6 +113,12 @@ export function pagePlayer({ folder, askPlayer, moments })
     // A question the run cannot play as the player would is still answered, through the page's request and said, so that the master's turn never waits half
     // an hour: with the player's reply, or the first button when the player gave none.
     const answer = async (asked, seen) => {
+        // Cards are touched on their deck's page, where the question is (ASK-19).
+        if (asked.pick !== undefined) {
+            await pickCards(asked, seen);
+            return;
+        }
+
         // A question waits among the chat's messages; where the chat is not in sight, in the banner over the page; a death save of the player's character, on
         // the heartbeat card with its one button (D-461). Turns of a fight held back are let through first, as the question may be among them.
         await releaseHeld();
@@ -147,6 +153,111 @@ export function pagePlayer({ folder, askPlayer, moments })
         // What reached the master: a click, an answer sent around the page, or one the server refused, as when the question had already changed.
         const how = clicked === true ? "" : clicked === false ? " (not on the page: see page/console.txt)" : ` (not delivered: ${clicked}; the master got another answer or none)`;
         record(folder, "Page", `(${asked.title}: ${asked.question})\n\n${choices} → ${reply.square ?? reply.label ?? `«${reply.words}»`}${reply.points === undefined ? "" : ` (+${reply.points} ${asked.points.field})`}${how}`);
+    };
+
+    // The cards the master asks for, on the page of their deck: the player reads the words so far and the table as the page says it, then touches theirs there,
+    // takes the question back by its button, or writes what they do. A card drawn from the deck itself is one touch with nothing to choose.
+    const pickCards = async (asked, seen) => {
+        const { pick } = asked;
+        const notice = state.page.locator(".asked-notice").first();
+        const table = state.page.locator(".asked-cards").first();
+        await state.page.locator(".asked-notice, .asked-cards").first().waitFor({ state: "visible", timeout: bannerWait }).catch(() => undefined);
+
+        if (!(await table.isVisible()) && await notice.isVisible()) {
+            await notice.click();
+        }
+
+        const isShown = await table.waitFor({ state: "visible", timeout: bannerWait }).then(() => true, () => false);
+        const shownMs = Date.now() - seen;
+        const cards = state.page.locator(".deck-felt .deck-card.asked-card");
+        const pile = state.page.locator(".deck-pile button.pile-cards");
+        // The trick before is seen whole, then taken, and the cards asked for come after it: a person waits for them too.
+        await cards.or(pile).first().waitFor({ state: "visible", timeout: bannerWait }).catch(() => undefined);
+        await state.page.waitForTimeout(drawWait);
+        const count = await cards.count();
+
+        if (!isShown || (count === 0 && await pile.count() === 0)) {
+            note(`run: the cards of "${asked.question}" did not show on the page; its first button instead`);
+            await post("/api/answer", { asked: asked.id, choice: 0 });
+            return;
+        }
+
+        const name = `M${state.turn}-cards-${asked.id.slice(0, 8)}`;
+        await keep(`${name}-asked`);
+        // As they lie, from the left: the order of the keyboard's steps.
+        const order = await cards.evaluateAll((all) => all.map((card, index) => ({ index, at: Number(card.dataset.at), label: card.getAttribute("aria-label") })).sort((one, other) => one.at - other.at));
+        const others = await state.page.locator(".deck-felt").evaluate((felt) => {
+            const lying = [...felt.querySelectorAll(".deck-card:not(.asked-card):not([aria-hidden=true])")].map((card) => card.getAttribute("aria-label"));
+            const counts = [...felt.querySelectorAll(".deck-label, .pile-cards")].map((label) => label.getAttribute("aria-label") ?? label.textContent);
+            return [...counts, ...lying].filter(Boolean).join(" · ");
+        });
+        const line = await state.page.locator(".asked-cards-count").first().innerText().catch(() => "");
+        const many = pick.least === pick.most ? `${pick.most}` : `from ${pick.least} to ${pick.most}`;
+        const prompt = [
+            notYetRead(folder, await chatSince(false)),
+            `(The page of the cards shows the master's question: «${asked.question}», and under it: «${line}». On the table of «${pick.deck}»: ${others || "nothing else"}. ${
+                count === 0 ? `You draw from the deck itself: ${many} to draw; give as many numbers as you draw, 1 for the first.` : `The cards you may touch, from the left: ${order.map(({ label }, index) => `${index + 1}. ${label}`).join(" · ")}. Touch ${many}: give their numbers.`
+            } Or leave cards empty and, in words, write what you do instead${asked.labels.length === 0 ? "" : `, or give a button's text exactly: ${asked.labels.join(" · ")}`}.)`,
+        ].filter(Boolean).join("\n\n");
+        const schema = {
+            type: "object",
+            required: ["cards"],
+            properties: { cards: { type: "array", items: { type: "integer", minimum: 1 }, description: "the numbers of the cards you touch, in order" }, words: { type: "string", description: "only when you touch no card: a button's text, or what you do or say instead" } },
+        };
+        const given = await askPlayer(prompt, schema).catch((error) => {
+            note(`run: the player gave no answer (${error.message}); the first cards instead`);
+            return { cards: Array.from({ length: Math.max(1, pick.least) }, (_, index) => index + 1) };
+        });
+        const wanted = [...new Set(given.cards)].filter((number) => count === 0 || number <= count).slice(0, pick.most);
+        const said = given.words?.trim() ?? "";
+        const button = asked.labels.findIndex((label) => label.trim() === said);
+        const answeredFrom = Date.now();
+        let what;
+
+        if (wanted.length < pick.least || (wanted.length === 0 && said !== "")) {
+            what = said === "" ? "nothing that could be touched: the first button" : `«${said}»`;
+
+            if (button >= 0 || said === "") {
+                await table.locator(".asked-cards-line button.quiet").nth(Math.max(0, button)).click();
+            } else {
+                await writeAndSend(said);
+            }
+        } else {
+            what = count === 0 ? `${wanted.length} from the deck` : wanted.map((number) => order[number - 1].label).join(" · ");
+
+            for (const number of wanted) {
+                await (count === 0 ? pile.click() : touchCard(cards.nth(order[number - 1].index)));
+                await state.page.waitForTimeout(200);
+            }
+
+            if (pick.least !== pick.most) {
+                await table.locator(".button.gold").click();
+            }
+        }
+
+        const isTaken = await until(async () => (await getJson(`${state.link}api/asked`))?.asked?.id !== asked.id, sayWait);
+
+        if (!isTaken) {
+            note(`run: "${asked.question}" still waits after ${what}; its first button instead`);
+            await post("/api/answer", { asked: asked.id, choice: 0 });
+        }
+
+        // The cards fly to their places before the page is kept.
+        await state.page.waitForTimeout(drawWait * 2);
+        sight("decks", await keep(`${name}-moved`));
+        appendFileSync(join(pageFolder, "asked.jsonl"), JSON.stringify({ asked: asked.id, title: asked.title, question: asked.question, pick: { deck: pick.deck, from: pick.from, least: pick.least, most: pick.most, of: count }, reply: what, shownMs, seenAt: seen, answeredFrom, taken: isTaken }) + "\n");
+        record(folder, "Page", `(Cards: ${asked.question})\n\n${what}${isTaken ? "" : " (not taken: see page/console.txt)"}`);
+    };
+
+    // A card is touched near its left corner, that no other covers, however it is turned.
+    const touchCard = async (card) => {
+        const at = await card.evaluate((element) => {
+            const felt = element.offsetParent.getBoundingClientRect();
+            const [width, height] = [element.offsetWidth, element.offsetHeight];
+            const corner = new DOMMatrix(getComputedStyle(element).transform).transformPoint(new DOMPoint(6 - width / 2, 0));
+            return { x: felt.left + 1 + width / 2 + corner.x, y: felt.top + 1 + height / 2 + corner.y };
+        });
+        await state.page.mouse.click(at.x, at.y);
     };
 
     // The buttons, as the chat shows them: the player reads the master's words so far, then presses one or writes what they do.

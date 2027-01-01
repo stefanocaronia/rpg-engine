@@ -193,6 +193,30 @@ describe("the drawings of effects by their names (D-516)", () => {
     });
 });
 
+describe("a page a package's code creates (API 33)", () => {
+    it("creates a page as write does, in what holds it, with its line in the log, and never over one there is (API 33)", async () => {
+        extension(
+            "lanterns",
+            [
+                "export default ({ z }) => ({",
+                '    commands: [{ name: "lanterns", description: "Gives someone a lantern.", input: z.object({ who: z.string() }), positionals: ["who"],',
+                '        run: ({ who }, game) => game.create({ name: `Lantern of ${who}`, type: "item", fields: { weight: 2 }, text: "Brass.", in: who }, "an echo") }],',
+                "});",
+                "",
+            ].join("\n"),
+        );
+        expect(await ok("lanterns", "Tamsin")).toBe("Lantern of Tamsin");
+        const shown = await ok("show", "Lantern of Tamsin");
+        expect(shown).toContain("weight: 2");
+        expect(shown).toContain("Brass.");
+        expect(await ok("show", "Tamsin")).toContain("Gear: Lantern of Tamsin");
+        expect(readLogFile(folder).filter((entry) => entry.type === "page-created").at(-1)).toMatchObject({ data: { page: "Lantern of Tamsin" } });
+        const again = await runCommandLine(["lanterns", "Tamsin"], context);
+        expect(again.exitCode).toBe(1);
+        expect(again.output).toContain("There is already a page named Lantern of Tamsin");
+    });
+});
+
 describe("an extension's code under the same contract (D-511, D-514)", () => {
     beforeEach(() => {
         extension(

@@ -26,7 +26,7 @@ export type PackageResult =
         avatars: ListedAvatar[];
     }
     | { kind: "available"; packages: Available[]; failed?: string; }
-    | { kind: "installed"; extension: Extension; verified: boolean; commands: string[]; codeLeftOut: boolean; already: boolean; part?: string; tools: string; }
+    | { kind: "installed"; extension: Extension; verified: boolean; commands: string[]; codeLeftOut: boolean; already: boolean; part?: string; tools: string; begins?: string[]; }
     | { kind: "removed"; name: string; neutral: NeutralKind[]; }
     | { kind: "uninstalled"; name: string; wasUsed: boolean; extension: boolean; neutral?: NeutralKind[]; }
     | { kind: "system-installed"; system: InstalledSystem; plays?: string; loaded?: { runs: true; } | { why: string; }; theme?: SystemTheme; avatar?: SystemTheme; }

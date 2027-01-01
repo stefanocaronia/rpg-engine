@@ -4,11 +4,16 @@ import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
+import { gameViewOf } from "../src/commands/shared/packages/code/index.ts";
 import { realLaid } from "../src/commands/shared/places/index.ts";
 import type { Context } from "../src/core/context.ts";
 import { readLog } from "../src/core/log.ts";
+import type { GameView } from "../src/core/packages/api.ts";
+import { SessionStore } from "../src/core/session-store.ts";
+import { withFiles } from "../src/core/store.ts";
 import type { WorldMap } from "../src/dashboard/data.ts";
 import { waysOf } from "../src/dashboard/world/map/layout.ts";
+import type { CodePackage } from "../src/extensions/index.ts";
 import { distanceToLine, insideArea, isFree, type LatLon, lineLength, readRealFile, type RealLine, tileSeams, toMetres } from "../src/map/index.ts";
 import { loadWorld, mapKey, type Page } from "../src/pages/index.ts";
 import { encodeArchive, fakeWeb, geocoded, lineAt, type SyntheticFeature, tilesOf } from "./real-tiles.ts";
@@ -216,6 +221,17 @@ describe("a city becomes real (CIT-9, CIT-10, CIT-13)", () => {
         expect(web.asked.filter((request) => request.url === "https://build.protomaps.com/20260102.pmtiles").every((request) => /^bytes=\d+-\d+$/.test(request.range ?? ""))).toBe(true);
         expect(asked(buildsList)).toBe(1);
         expect(asked(mirror)).toBe(0);
+    });
+
+    it("API 33: a package knows where on Earth the party is in a real city, never elsewhere, and the player's own time", async () => {
+        const game = (): GameView => gameViewOf(folder, context, { kind: "extension", name: "tides" } as CodePackage);
+        await ok("write", "Torre", "--type", "place");
+        await ok("move", "Ettore", "--to", "Torre");
+        expect(withFiles(new SessionStore(), () => game().party()?.earth)).toBeUndefined();
+        await borgo();
+        await ok("move", "Ettore", "--to", "Borgo");
+        expect(withFiles(new SessionStore(), () => game().party()?.earth)).toEqual({ name: "Borgo, Città Finta", ...anchor });
+        expect(game().clock()).toBe(context.now().getTime());
     });
 
     it("CIT-10: written again, the same city asks nothing; with another radius it takes its streets anew", async () => {

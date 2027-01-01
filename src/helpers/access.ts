@@ -56,6 +56,11 @@ export interface AccessKeeper
     install(host: HostId): string | undefined;
     /** Updates a host's program, once however often it is asked: why not, else undefined. */
     tryUpdate(host: HostId): RefusalBody | undefined;
+    /**
+     * Sees what another window of the engine, or one closed since, does to an app: an update that started or ended, and the work that kept one from starting
+     * here, done. For a server to call each second while a page is open.
+     */
+    followWork(): void;
     /** Why a host's program cannot start now, as it is being updated in this window of the engine or another; undefined where it can. */
     updating(host: HostId): RefusalBody | undefined;
     /** As signIn, cancelSignIn and install: why not as a refusal, the words with their code and values for the page to say in its language. */
@@ -364,6 +369,22 @@ export function accessKeeper(options: AccessOptions): AccessKeeper
         return undefined;
     };
 
+    // An installation refused as another window was at work on an app, once that is done: nothing is left to say, and the app may be there now.
+    const followInstalls = (): void =>
+        helperHost.forEach((host, name) => {
+            const helper = hostHelper[host];
+
+            if (kept.get(name)?.installFailed?.code === elsewhere && options.helpers.workingOnApps?.() === false) {
+                shown(name, (one) => {
+                    delete one.installFailed;
+                });
+
+                if (helper !== undefined) {
+                    look(helper, "ended");
+                }
+            }
+        });
+
     return {
         access: (host) => {
             const name = hostHelper[host];
@@ -385,6 +406,10 @@ export function accessKeeper(options: AccessOptions): AccessKeeper
         cancelSignIn: (host) => tryCancelSignIn(host)?.error,
         install: (host) => tryInstall(host)?.error,
         tryUpdate,
+        followWork: () => {
+            updates.follow();
+            followInstalls();
+        },
         updating,
         trySignIn,
         tryCancelSignIn,

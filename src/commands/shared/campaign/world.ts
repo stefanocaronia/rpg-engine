@@ -69,7 +69,7 @@ export function ownTranslationFolder(context: Context, system: string, language:
 
 /**
  * The game system's words in the campaign's language (D-403): its own, else those translated on the fly on this computer (D-406); with the names of the
- * fields the campaign's extensions add, from their words, layered as their additions are (CAM-2, D-505).
+ * fields the campaign's extensions add, from their words, layered as their additions are (CAM-2, D-505), and the phrases of their settings (DAT-19).
  */
 export function systemWordsOf(root: string, system: GameSystem, language: string, context: Context): SystemWords | undefined
 {
@@ -77,8 +77,15 @@ export function systemWordsOf(root: string, system: GameSystem, language: string
     const pack = languagePackFor(languageFolders(context), language);
     const packed = pack === undefined ? undefined : packSystemFolder(pack, system.name);
     const own = (packed === undefined ? undefined : systemWords(packed, language)) ?? layeredSystemWords(systemContentFolders(system), language) ?? homeSystemWords(context.home, system, language);
-    const added = campaignExtensions(root, context).extensions.reduce((fields, extension) => ({ ...fields, ...extensionFieldWords(extension, language) }), {});
-    return Object.keys(added).length === 0 ? own : { ...(own ?? { groups: {}, words: {} }), fields: { ...own?.fields, ...added } };
+    const extensions = campaignExtensions(root, context).extensions;
+    const added = extensions.reduce((fields, extension) => ({ ...fields, ...extensionFieldWords(extension, language) }), {});
+    const settings = extensions.reduce((words, extension) => ({ ...words, ...extensionSettingWords(extension, language) }), {});
+
+    if (Object.keys(added).length + Object.keys(settings).length === 0) {
+        return own;
+    }
+
+    return { ...(own ?? { groups: {} }), fields: { ...own?.fields, ...added }, words: { ...settings, ...own?.words } };
 }
 
 /**
@@ -138,11 +145,12 @@ export function systemSetting(root: string, context: Context, name: string): Sys
 
 /**
  * The value a setting of the system has in the campaign (DAT-10): the one campaign.yaml gives, when the system has it; for the version of the rules, once the game
- * has begun, the one it plays unwritten, the first (VER-2). Undefined while it is still to be chosen.
+ * has begun, the one it plays unwritten, the first (VER-2); the one that holds until another is chosen, and the player's own words as written (DAT-19).
+ * Undefined while it is still to be chosen.
  */
 export function playedSettingValue(root: string, context: Context, setting: SystemSetting): string | undefined
 {
-    const written = systemSettingValue(root, setting);
+    const written = systemSettingValue(root, setting) ?? setting.standing;
     return written !== undefined || setting.name !== rulesetSetting || playersOfTheGame(root, context).length === 0 ? written : campaignSystem(root, context)?.version?.name;
 }
 
@@ -178,6 +186,10 @@ export function systemSettingProblems(root: string, context: Context): Problem[]
 /** "xp or milestones": the values of a setting of the system. */
 export function valuesText(setting: SystemSetting): string
 {
+    if (setting.text !== undefined) {
+        return `the player's own words, at most ${setting.text} letters, or none`;
+    }
+
     const values = setting.values.map((value) => value.value);
     return values.length === 1 ? values[0] : `${values.slice(0, -1).join(", ")} or ${values.at(-1) ?? ""}`;
 }
@@ -435,10 +447,37 @@ function extensionFieldWords(extension: Extension, language: string): Record<str
     }
 }
 
-/** The value campaign.yaml gives a setting of the system, when it is one the system has (DAT-10). */
+/** The phrases of an extension's settings in a language (DAT-19), by their English, with its own name over them; none when its words do not read. */
+function extensionSettingWords(extension: Extension, language: string): Record<string, string>
+{
+    const settings = Object.entries(extension.adds.settings ?? {});
+
+    if (settings.length === 0) {
+        return {};
+    }
+
+    try {
+        const words = extensionWords(extension.folder, language)?.words ?? {};
+        const title = `${extension.name.charAt(0).toUpperCase()}${extension.name.slice(1)}`;
+        const phrases = settings.flatMap(([name, values]) => [
+            name,
+            ...Object.entries(values as Record<string, unknown>).flatMap(([value, meaning]) => typeof meaning === "string" ? [meaning] : typeof meaning === "object" ? [value, String((meaning as { player?: unknown; }).player ?? "")] : []),
+        ]);
+        return Object.fromEntries([title, ...phrases].flatMap((phrase) => (Object.hasOwn(words, phrase) ? [[phrase, words[phrase]]] : [])));
+    } catch {
+        return {};
+    }
+}
+
+/** The value campaign.yaml gives a setting of the system, when it is one the system has (DAT-10), or the player's words (DAT-19). */
 function systemSettingValue(root: string, setting: SystemSetting): string | undefined
 {
     const written = readTextSetting(root, setting.name);
+
+    if (setting.text !== undefined) {
+        return written === undefined || written.trim() === "" ? undefined : written.trim();
+    }
+
     return setting.values.find((value) => written !== undefined && comparableText(value.value) === comparableText(written))?.value;
 }
 

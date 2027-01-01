@@ -525,7 +525,8 @@ describe("what the page gets of a drawing, the server's half of the second wall"
 
                 passed++;
                 expect(readSheet(reading.css)).toEqual(reading);
-                expect(reading.css).not.toMatch(/@import|expression|attr\(|:host\b|<!--|url\((?!#)/i);
+                // Of attr, the function alone: in 1pxattr(x) it is the end of a unit, which reads nothing.
+                expect(reading.css).not.toMatch(/@import|expression|(?<![\w-])attr\(|:host\b|<!--|url\((?!#)/i);
             }),
             { numRuns: 2000 },
         );

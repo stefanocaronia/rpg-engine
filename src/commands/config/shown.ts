@@ -87,6 +87,11 @@ export function offeredShown(root: string, context: Context, name: string, shown
 export function systemShownValue(root: string, context: Context, setting: SystemSetting): string
 {
     const value = playedSettingValue(root, context, setting);
+
+    if (setting.text !== undefined) {
+        return value ?? "none";
+    }
+
     const chosen = setting.values.find((candidate) => candidate.value === value);
     return chosen === undefined ? `(missing; ${setting.values.map((candidate) => `${candidate.value}: ${candidate.means}`).join("; ")})` : `${chosen.value}: ${chosen.means}`;
 }

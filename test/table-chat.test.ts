@@ -1155,6 +1155,23 @@ describe("the models a host offers at the table", () => {
         expect(chat.shown().hosts.find((host) => host.id === "claudeCode")?.models).toEqual(listed);
     });
 
+    it("asks a program its models never while another window replaces it, and as soon as that ends (T-685)", async () => {
+        const helpers = drivenHelpers({ claude: "ready" }, true);
+        listed = [{ id: "opus", name: "Opus 5.6", efforts: [] }];
+        const chat = chatWith({ helpers });
+        const before = asked.length;
+        helpers.updatedElsewhere.add("claudeCode");
+        chat.shown();
+        await settle();
+        expect(chat.shown().hosts.find((host) => host.id === "claudeCode")).toMatchObject({ updating: true, models: [] });
+        expect(asked).toHaveLength(before);
+        helpers.updatedElsewhere.clear();
+        chat.followWork();
+        chat.shown();
+        await settle();
+        expect(chat.shown().hosts.find((host) => host.id === "claudeCode")).toMatchObject({ models: listed });
+    });
+
     it("updates the host's program at the page's click, opening no chat meanwhile; updated while a chat is open, its models are asked once the chat closes (T-663)", async () => {
         const program = join(makeTempFolder(), "claude-program");
         writeFileSync(program, "old");

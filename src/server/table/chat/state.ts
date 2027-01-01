@@ -98,7 +98,12 @@ export function chatState(options: TableChatOptions): ChatState
         untoldTimes: new Map<string, number>(),
         unstoried: 0,
         fightTurn: { untold: 0, next: false },
-        models: modelKeeper({ ask: (host) => askModels(host, { ...options, folder: options.root }, driverOf), changed: () => options.changed(), now }),
+        // Never asked while the host's program is being replaced.
+        models: modelKeeper({
+            ask: (host) => (state.access?.updating(host) === undefined ? askModels(host, { ...options, folder: options.root }, driverOf) : Promise.resolve([])),
+            changed: () => options.changed(),
+            now,
+        }),
         access: undefined,
         pictures: new Map(),
         made: undefined,

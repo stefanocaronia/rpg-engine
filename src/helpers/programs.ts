@@ -2,7 +2,7 @@
 // npm, never globally, as OpenCode is (D-587), and signed in by the player in the browser; started through the shell from a folder of no campaign, without
 // the chat's variables or an API key.
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
-import { accessSync, constants, existsSync, readFileSync, statSync } from "node:fs";
+import { accessSync, constants, existsSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import type { AppName, AppProgram, HelperFailure, HelperLogin, HelperName, Helpers, HelperState, PicturesReady } from "../core/context.ts";
@@ -37,6 +37,9 @@ const named = (name: AppName): Record<string, string> => ({ host: programNames[n
 // What a sign-in and an installation answer where another process of the engine has one under way.
 const signInElsewhere = (name: HelperName): HelperFailure =>
     signInFailure("elsewhere", `a sign-in to ${programNames[name]} is already under way in another window of RPG Engine: finish it there, or close that window, then try again`, named(name));
+// One app is installed or updated at a time on a computer: the value `host` is the app at work there, often another than the one asked, `work` what is done to it.
+const workElsewhere = ({ host, work }: AppWork): HelperFailure =>
+    installFailure("elsewhere", `${host} is being ${work === "update" ? "updated" : "installed"} in another window of RPG Engine: wait for it to end there, then try again`, { host, work });
 const installElsewhere = installFailure("elsewhere", "an installation is already under way in another window of RPG Engine: wait for it to end there, then try again");
 
 const signInEnding = (name: HelperName): HelperFailure => signInFailure("signin-ending", `the sign-in to ${programNames[name]} just stopped is still ending: try again in a few seconds`, named(name));
@@ -85,6 +88,13 @@ let changes = 0;
 let lastWork: Promise<unknown> = Promise.resolve();
 let works = 0;
 
+/** An app being installed or updated: its name for the player, and which of the two. */
+interface AppWork
+{
+    host: string;
+    work: "install" | "update";
+}
+
 /** A sign-in under way, or failed and not yet told: how it stands, its program, who waits for its end, and how it is stopped. */
 interface LoginRun
 {
@@ -108,7 +118,7 @@ export function computerHelpers(folder = toolsFolder(), environment: NodeJS.Proc
 {
     const tryInstall = (name: AppName): Promise<HelperFailure | undefined> => {
         // One installation of a program at a time: a call the host gave up on and asked again waits for the first.
-        const running = installs.get(name) ?? alone(folder, () => installHelper(name, folder)).finally(() => installs.delete(name));
+        const running = installs.get(name) ?? alone(folder, { host: programNames[name], work: "install" }, () => installHelper(name, folder)).finally(() => installs.delete(name));
         installs.set(name, running);
         return running;
     };
@@ -130,18 +140,23 @@ export function computerHelpers(folder = toolsFolder(), environment: NodeJS.Proc
         updateApp: async (host, program) => {
             // Said on the computer before anything runs: no window opens a chat with a program being replaced.
             const mark = markFile(folder, `update-${host}`);
+            const work: AppWork = { host: hosts[host].name, work: "update" };
 
             if (!claimMark(mark)) {
-                return installElsewhere;
+                return workElsewhere(work);
             }
 
             try {
-                return await alone(folder, () => updateApart(host, program, folder, environment));
+                // How the one before ended says nothing of this one.
+                rmSync(endingFile(folder, host), { force: true });
+                return await alone(folder, work, () => updateApart(host, program, folder, environment));
             } finally {
                 releaseMark(mark);
             }
         },
         updatingApp: (host) => markHolder(markFile(folder, `update-${host}`)) !== undefined,
+        workingOnApps: () => markHolder(markFile(folder, "install")) !== undefined,
+        updateFailed: (host) => updateEnding(folder, host),
         state: (name) => helperState(name, folder, environment).state,
         look: async (name) => noteState(name, await lookAtHelper(name, folder, environment)),
         install: async (name) => (await tryInstall(name))?.why,
@@ -583,19 +598,21 @@ function packageBin(name: AppName, modules: string): string | undefined
 
 /**
  * An installation or an update, one at a time in this process and on this computer: two windows of the engine, a table and the launcher, may ask for one in
- * the same folder, which npm cannot share.
+ * the same folder, which npm cannot share. `app`, what is at work, is written beside the mark for the other windows to name.
  */
-function alone(folder: string, work: () => Promise<HelperFailure | undefined>): Promise<HelperFailure | undefined>
+function alone(folder: string, app: AppWork, work: () => Promise<HelperFailure | undefined>): Promise<HelperFailure | undefined>
 {
     const mark = markFile(folder, "install");
 
     works++;
     const turn = lastWork.then(async () => {
         if (!claimMark(mark)) {
-            return installElsewhere;
+            const there = appAtWork(folder);
+            return there === undefined ? installElsewhere : workElsewhere(there);
         }
 
         try {
+            writeFileSync(workFile(folder), JSON.stringify(app));
             return await work();
         } finally {
             releaseMark(mark);
@@ -603,6 +620,22 @@ function alone(folder: string, work: () => Promise<HelperFailure | undefined>): 
     }).finally(() => works--);
     lastWork = turn.catch(() => undefined);
     return turn;
+}
+
+/** The app being installed or updated, while the mark of it is held; undefined where it was not said, as by an engine from before. */
+function appAtWork(folder: string): AppWork | undefined
+{
+    try {
+        return JSON.parse(readFileSync(workFile(folder), "utf8")) as AppWork;
+    } catch {
+        return undefined;
+    }
+}
+
+/** The file that says which app the installation or update under way is of. */
+function workFile(folder: string): string
+{
+    return `${markFile(folder, "install")}.app`;
 }
 
 /** The file of a mark of work done alone in the engine's folder, as a sign-in or an installation. */
@@ -666,7 +699,7 @@ async function updateProgram(host: HostId, program: AppProgram, way: UpdateWay):
         return updateFailure("update-unchanged", `the update ended, and ${name} is still at version ${after}`, { host: name, version: after });
     }
 
-    return said === undefined ? updateFailure("update-stopped", `the update of ${name} stopped before the end`, { host: name }) : updateFailure("update-said", `it said: ${said}`, { why: said });
+    return said === undefined ? updateStopped(host) : updateFailure("update-said", `it said: ${said}`, { why: said });
 }
 
 /** How a host's program on this computer is updated, the engine's own folder in `folder`. */
@@ -692,7 +725,7 @@ function updateApart(host: HostId, program: AppProgram, folder: string, environm
             try {
                 done((JSON.parse(said) as { failed?: HelperFailure; }).failed);
             } catch {
-                done(updateFailure("update-stopped", `the update of ${hosts[host].name} stopped before the end`, { host: hosts[host].name }));
+                done(updateStopped(host));
             }
         });
 
@@ -705,7 +738,10 @@ function updateApart(host: HostId, program: AppProgram, folder: string, environm
     });
 }
 
-/** `rpg --update-app <host> <folder> <command> <arguments…>`: the update updateApart starts, its answer on stdout, where whoever started it may be gone. */
+/**
+ * `rpg --update-app <host> <folder> <command> <arguments…>`: the update updateApart starts, its answer on stdout, where whoever started it may be gone, and
+ * in a file beside its marks for every other window of the engine, written before the marks go (T-685).
+ */
 export async function updateAppHere(host: string, folder: string, command: string, args: string[]): Promise<void>
 {
     const known = hostIds.find((one) => one === host);
@@ -721,9 +757,33 @@ export async function updateAppHere(host: string, folder: string, command: strin
     try {
         const failed = await updateProgram(known, program, wayOf(known, program, folder, process.env));
         process.stdout.write(JSON.stringify({ failed }));
+        writeFileSync(endingFile(folder, known), JSON.stringify({ failed }));
     } finally {
         updateMarks(folder, known).forEach(releaseMark);
     }
+}
+
+/** How the last update of a host's program ended, as its own process wrote it: why it failed, as one that wrote nothing was stopped; undefined once done. */
+function updateEnding(folder: string, host: HostId): HelperFailure | undefined
+{
+    try {
+        return (JSON.parse(readFileSync(endingFile(folder, host), "utf8")) as { failed?: HelperFailure; }).failed;
+    } catch {
+        return updateStopped(host);
+    }
+}
+
+/** The file that says how the last update of a host's program ended. */
+function endingFile(folder: string, host: HostId): string
+{
+    return `${markFile(folder, `update-${host}`)}.ended`;
+}
+
+/** An update cut short before it said how it went. */
+function updateStopped(host: HostId): HelperFailure
+{
+    const name = hosts[host].name;
+    return updateFailure("update-stopped", `the update of ${name} stopped before the end`, { host: name });
 }
 
 /** The marks an update holds: its program's, which no window opens a chat with meanwhile, and the one of all installations. */

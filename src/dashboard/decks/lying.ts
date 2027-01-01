@@ -40,13 +40,15 @@ export function lyingCards(deck: ShownDeck, asked: CardsAsked | undefined, fan: 
     const looked = deck.looked.map((card): Lying => ({ zone: "table", group: lookedGroup, card, open: true }));
     const hands = deck.hands.flatMap((hand, at) => {
         const isAsked = asked?.hand === at;
-        return (isAsked ? asked.cards : hand.cards).map((card, index): Lying => ({
+        const held = (isAsked ? asked.cards : hand.cards).map((card, index): Lying => ({
             zone: hand.own === true ? "hand" : "other",
             group: String(at),
             card,
             open: hand.own === true && card.title !== undefined,
             ...touching(isAsked ? index : undefined),
         }));
+        // The player holds theirs in the deck's order, suit by suit, as anyone does at a table.
+        return hand.own === true ? held.toSorted((one, other) => orderOf(deck, one.card) - orderOf(deck, other.card)) : held;
     });
     const trumps = deck.across.map((card): Lying => ({ zone: "across", group: "deck", card, open: true }));
     const piles = deck.piles.flatMap(({ own, cards }, at) =>
@@ -87,6 +89,16 @@ export function deckOfQuestion(asked: CardsAsked): ShownDeck
     };
 }
 
+/** The decks as they were for a moment between two readings, one after another, where cards came to the table and went at once (CRD-11): none already shown. */
+export function passing(before: ShownDeck[], now: ShownDeck[]): ShownDeck[][]
+{
+    return now.flatMap((deck, at) => {
+        const last = before.find((one) => one.id === deck.id);
+        const isSeen = last === undefined || JSON.stringify(last.passed) === JSON.stringify(deck.passed);
+        return isSeen ? [] : (deck.passed ?? []).map((lying) => now.with(at, { ...deck, ...lying }));
+    });
+}
+
 /** The slots of the table with their cards, each asked one with its place in the question. */
 function tableOf(deck: ShownDeck, asked: CardsAsked | undefined): { slot: string; cards: { card: SeenCard; touch?: number; }[]; }[]
 {
@@ -112,6 +124,13 @@ function tableOf(deck: ShownDeck, asked: CardsAsked | undefined): { slot: string
 function gathered(asked: CardsAsked | undefined): Lying[]
 {
     return asked?.from !== "discard" && asked?.from !== "pile" ? [] : asked.cards.map((card, touch) => ({ zone: "table", group: askedGroup, card, open: card.title !== undefined, touch }));
+}
+
+/** A card's place among those of its deck; one the player knows nothing of after the others. */
+function orderOf(deck: ShownDeck, card: SeenCard): number
+{
+    const at = card.title === undefined ? -1 : deck.faces?.findIndex((face) => face.title === card.title) ?? -1;
+    return at === -1 ? Number.MAX_SAFE_INTEGER : at;
 }
 
 function touching(touch: number | undefined): { touch?: number; }

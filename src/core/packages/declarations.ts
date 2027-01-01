@@ -26,9 +26,12 @@ export type { CardPage, FigureSize };
  * which members of the party keep the sheet (party's sheet); a group's drawing gets its things, their verbs and whose gender it is (items, act, gender),
  * 29 a counter whose points the player adds to a roll asked, before the dice (counters' boosts), 30 what a rest
  * brings back on the items carried (recipes' carried), 31 the decks of cards a package brings (decks/, an item's deck and card),
- * 32 what a form takes from a creature's page (down's forms, with takes and best).
+ * 32 what a form takes from a creature's page (down's forms, with takes and best), 33 the settings
+ * an extension adds to the player's (settings), a value that holds until another is chosen (default) and a setting of the player's own words (text), and
+ * where on Earth the party is in a real city (party's earth), the player's own time (clock), the credit of a card's data (credit), and a
+ * page a package's code creates (create).
  */
-export const packageApi = 32;
+export const packageApi = 33;
 
 /**
  * Our game systems (D-513): the name a campaign gives each, which package install takes alone, its package, and what it is; the setup offers them even when

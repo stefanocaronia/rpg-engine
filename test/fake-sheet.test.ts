@@ -131,6 +131,12 @@ describe("what is written on the sheet (DAT-2, D-206, SYS-8)", () => {
         expect(await ok("write", "Rosa", "--type", "character", "--set", "role=npc")).toBe("Created Rosa (character, world/characters/Rosa.md): set role.");
     });
 
+    it("lacks no counter that can only be 0, as the resolve of who has none to keep", async () => {
+        await ok("config", "counters", 'resolve: {max: "0 * might"}');
+        const joined = await ok("write", "Mira", "--type", "character", "--set", "role=companion", "--set", "might=3", "--set", "vocations=[[Scout]] 1");
+        expect(joined).toContain("still lacks, by these names: renown, grace, wit, skilled, stride.");
+    });
+
     it("takes in a list only the names the system gives, in any case and never as links, and refuses the others with those names, changing nothing", async () => {
         expect(await refused("write", "Ettore", "--add", "skilled=[[Might]]")).toBe("skilled takes the system's names, not links: Might. Nothing changed.");
         await ok("write", "Ettore", "--add", "skilled=MIGHT");

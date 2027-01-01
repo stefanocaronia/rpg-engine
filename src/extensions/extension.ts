@@ -16,7 +16,7 @@ const aboutWords = 40;
 const partWords = 400;
 
 /** What an extension may add to the campaign's game system in extension.yaml, written as campaign.yaml writes it (CAM-2, D-505). */
-const systemAdditionNames = ["fields", "tables", "computed", "counters", "recipes", "values", "condition-icons", "square-kinds"] as const;
+const systemAdditionNames = ["fields", "tables", "computed", "counters", "recipes", "values", "condition-icons", "square-kinds", "settings"] as const;
 
 /** What an extension adds to the game system, by key, as extension.yaml writes it: the system checks it when it is read with it (CAM-3). */
 export type SystemAdditions = Partial<Record<(typeof systemAdditionNames)[number], Record<string, unknown>>>;
@@ -89,6 +89,8 @@ const extensionSchema = z.object({
     "condition-icons": addition,
     // Its own things on a place's map, or the engine's redrawn (GRD-7).
     "square-kinds": addition,
+    // Its own choices for the player, in Settings (DAT-19).
+    settings: addition,
 }).strict().superRefine((declared, check) => {
     for (const issue of packagePartsIssues(declared, "an extension")) {
         check.addIssue({ code: "custom", ...issue });
@@ -169,6 +171,12 @@ export function readExtension(folder: string): Extension
     }
 
     const adds: SystemAdditions = Object.fromEntries(systemAdditionNames.flatMap((key) => (declared.data[key] === undefined ? [] : [[key, declared.data[key]]])));
+    const unfit = Object.entries(adds.settings ?? {}).flatMap(([setting, values]) => settingIssue(shortName(manifest.data.name), setting, values) ?? [])[0];
+
+    if (unfit !== undefined) {
+        throw new Error(`${owner} cannot be read, because its ${extensionFileName} is not valid: settings.${unfit}.`);
+    }
+
     const parts = readParts(folder, owner);
     // What the master reads of it in every chat, kept short (D-441).
     const long = [["about", about, aboutWords] as const, ...Object.entries(parts).map(([name, part]) => [`instructions/${name}.md`, part.text, partWords] as const)]
@@ -199,6 +207,18 @@ export function readExtension(folder: string): Extension
         figures: figures ?? {},
         linked: installedFromFolder(folder),
     };
+}
+
+/** What keeps a setting from being an extension's (DAT-19): a name that is not its own, or nothing that holds before the player chooses; undefined when it fits. */
+function settingIssue(name: string, setting: string, values: unknown): string | undefined
+{
+    if (!setting.startsWith(`${name}-`)) {
+        return `${setting}: start its name with the extension's, as ${name}-${setting}, so that it is no other package's`;
+    }
+
+    const given = typeof values === "object" && values !== null ? Object.values(values) : [];
+    const holds = given.some((value) => typeof value === "number" || (typeof value === "object" && value !== null && (value as { default?: unknown; }).default === true));
+    return holds ? undefined : `${setting}: give default: true to the value that holds until the player chooses, as no setup asks an extension's settings`;
 }
 
 /** The name a package's commands start with: its name without the scope, weather for @rpgengine/weather. */

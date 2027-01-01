@@ -9,6 +9,10 @@ export interface DrivenHelpers extends Helpers
     versions: Partial<Record<HostId, AppVersion>>;
     /** The hosts another window of the engine is updating. */
     updatedElsewhere: Set<HostId>;
+    /** Whether another window is installing or updating an app, whichever it is. */
+    workElsewhere: { now: boolean; };
+    /** Why another window's last update of a host failed, none where it was done. */
+    failedElsewhere: Partial<Record<HostId, HelperFailure>>;
     /** Ends the update of a host's program under way: undefined once done, else why not. */
     endUpdate(host: HostId, failed: HelperFailure | undefined): void;
     states: Partial<Record<HelperName, HelperState>>;
@@ -31,6 +35,8 @@ export function drivenHelpers(states: Partial<Record<HelperName, HelperState>> =
     const updates = new Map<HostId, (failed: HelperFailure | undefined) => void>();
     const versions: Partial<Record<HostId, AppVersion>> = {};
     const updatedElsewhere = new Set<HostId>();
+    const workElsewhere = { now: false };
+    const failedElsewhere: Partial<Record<HostId, HelperFailure>> = {};
 
     const tryInstall = (name: AppName): Promise<HelperFailure | undefined> => {
         asked.push(`install ${name}`);
@@ -41,6 +47,8 @@ export function drivenHelpers(states: Partial<Record<HelperName, HelperState>> =
         states,
         versions,
         updatedElsewhere,
+        failedElsewhere,
+        workElsewhere,
         asked,
         appVersion: (host) => {
             asked.push(`version ${host}`);
@@ -51,6 +59,8 @@ export function drivenHelpers(states: Partial<Record<HelperName, HelperState>> =
             return new Promise((done) => updates.set(host, done));
         },
         updatingApp: (host) => updatedElsewhere.has(host),
+        workingOnApps: () => workElsewhere.now || updatedElsewhere.size > 0,
+        updateFailed: (host) => failedElsewhere[host],
         endUpdate: (host, failed) => updates.get(host)?.(failed),
         state: () => {
             throw new Error("the blocking status was asked");

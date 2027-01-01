@@ -21,9 +21,10 @@ const sheetUnder = 600;
 /**
  * The button and its list. `model` and `effort` are those chosen. `onPick` has a model of the list; `onEffort` a level of thinking. `foot`, the small
  * one under the open chat's words; `off`, why it cannot be opened now, as in the master's turn. `efforts`, the model's levels where the app said them
- * once it was chosen, in place of its list's. `newer`, that the app has a newer version, said at the list's foot to who misses a new model there. `author`, where the AI is the co-author of a campaign for writing (D-627).
+ * once it was chosen, in place of its list's. `whole`, the app, the model and the level in a line, for the tooltip of the small one,
+ * whose name may be cut. `newer`, that the app has a newer version, said at the list's foot to who misses a new model there. `author`, where the AI is the co-author of a campaign for writing (D-627).
  */
-export function ModelPicker({ host, model, effort, efforts: told, id, labelledBy, describedBy, foot = false, off, newer, author = false, onPick, onEffort }: {
+export function ModelPicker({ host, model, effort, efforts: told, id, labelledBy, describedBy, foot = false, off, whole, newer, author = false, onPick, onEffort }: {
     host: ChatHost;
     model: string;
     effort: string | undefined;
@@ -33,6 +34,7 @@ export function ModelPicker({ host, model, effort, efforts: told, id, labelledBy
     describedBy?: string;
     foot?: boolean;
     off?: string | undefined;
+    whole?: string;
     newer?: ComponentChildren;
     author?: boolean;
     onPick(model: string): void;
@@ -161,14 +163,14 @@ export function ModelPicker({ host, model, effort, efforts: told, id, labelledBy
                 aria-describedby={describedBy}
                 aria-activedescendant={searching ? undefined : activeId}
                 aria-disabled={off === undefined ? undefined : true}
-                data-tip={off}
+                data-tip={off ?? whole}
                 onClick={() => (open ? close(true) : show())}
                 onKeyDown={keys}
             >
                 <span class="model-name" dir="auto">{listed?.name ?? model}</span>
                 {
-                    /* After the model, always, how much the master thinks, where a level is chosen: nothing of the choice is left unsaid. Under the chat's words
-                    it is what gives way first where the line is short; kept while the app takes another model. */
+                    /* After the model, always, how much the master thinks, where a level is chosen: nothing of the choice is left unsaid. Where the line
+                    is short the name is cut, never this; kept while the app takes another model. */
                 }
                 {effort !== undefined && <span class="model-effort">· {effort}</span>}
                 {!foot && listed !== undefined && <ModelTags model={listed} />}

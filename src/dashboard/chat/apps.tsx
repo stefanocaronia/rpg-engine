@@ -194,7 +194,7 @@ function Install({ host, row, onWish }: { host: ChatHost; row: boolean; onWish(w
         return (
             <>
                 {!row && <p class="chat-need-what">{t("{name} is not on this computer.", { name })}</p>}
-                {elsewhere && <Said calm words={t("{name} is being installed from another window of RPG Engine: once it is done, check again.", { name })} />}
+                {elsewhere && <Said calm words={workElsewhere(host.installValues, name, "install")} />}
                 {failed !== undefined && <Said words={t("It did not install: {why}", { why: failed })} />}
                 <div class="chat-need-buttons">
                     <button type="button" class={row || elsewhere ? "button" : "button gold"} onClick={() => onWish({ install: { host: host.id } })}>
@@ -244,7 +244,7 @@ export function HostUpdate({ host, onWish }: { host: ChatHost; onWish(wish: Host
             <Icon name="download" />
             <div class="chat-update-body">
                 <p>{t("{name} {newer} is out, and you have {version}. New versions often bring new models.", { name, newer, version })}</p>
-                {elsewhere && <Said calm words={t("{name} is being updated from another window of RPG Engine: once it is done, check again.", { name })} />}
+                {elsewhere && <Said calm words={workElsewhere(host.updateValues, name, "update")} />}
                 {failed !== undefined && <Said words={t("It did not update: {why}", { why: failed })} />}
                 {update.by === "engine" && (
                     <div class="chat-need-buttons">
@@ -351,6 +351,18 @@ function Said({ words, calm = false }: { words: string; calm?: boolean; })
             <span>{words}</span>
         </p>
     );
+}
+
+/**
+ * That another window is at work on an app, which keeps this one waiting: by the values the engine gives, the app at work, often another, and whether it is
+ * installed or updated; without them, as from an engine before them, the app `name` and what was `asked` of it.
+ */
+function workElsewhere(values: Record<string, string> | undefined, name: string, asked: "install" | "update"): string
+{
+    const at = { name: values?.host ?? name };
+    return (values?.work ?? asked) === "update"
+        ? t("{name} is being updated from another window of RPG Engine: once it is done, check again.", at)
+        : t("{name} is being installed from another window of RPG Engine: once it is done, check again.", at);
 }
 
 /** Why the app's last install failed, in the page's words by its code, else as the engine said it; none where it did not, or goes on in another window. */

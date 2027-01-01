@@ -423,6 +423,35 @@ describe("the places of any game (CRD-10)", () => {
     });
 });
 
+describe("what passes over the table (CRD-11)", () => {
+    const passed = (): string[][] => (readDecks(folder)["[[Mazzo]]"].passed ?? []).map((cards) => cards.filter((card) => card.place === "table").map((card) => `${card.slot}: ${card.card}`));
+
+    it("is kept as it lay, a trick once whole, until the next moves before the player", async () => {
+        await play({ do: "deal", to: ["Kira", "Varro"], count: 2 });
+        await play({ do: "move", from: "Kira", to: "table", slot: "Kira", up: true, count: 1 });
+        expect(passed()).toEqual([]);
+        await play({ do: "move", from: "Varro", to: "table", slot: "Varro", up: true, count: 1 }, { do: "move", from: "table", to: "pile of Varro" }, { do: "move", from: "Varro", to: "table", slot: "Varro", up: true });
+        const [[led, answer], ...more] = passed();
+        expect([led.startsWith("Kira: "), answer.startsWith("Varro: "), more.length]).toEqual([true, true, 0]);
+        // What is done in secret leaves it, as all the player sees.
+        await ok("cards", "Mazzo", "--secret", "--moves", JSON.stringify([{ do: "move", to: "away" }]));
+        expect(passed()).toEqual([[led, answer]]);
+        await play({ do: "deal", to: "Kira" });
+        expect(passed()).toEqual([]);
+    });
+
+    it("is each trick of a call that plays more, and nothing of cards already there, laid face down or taken in secret", async () => {
+        const trick = [{ do: "move", to: "table", up: true, count: 2 }, { do: "move", from: "table", to: "pile of Varro" }] as const;
+        await play(...trick, ...trick);
+        expect(passed().map((cards) => cards.length)).toEqual([2, 2]);
+        await play({ do: "shuffle", from: "all" }, { do: "move", to: "table", up: true });
+        await play({ do: "move", from: "table", to: "discard" }, { do: "move", to: "table" }, { do: "move", from: "table", to: "discard" });
+        expect(passed()).toEqual([]);
+        await ok("cards", "Mazzo", "--secret", "--moves", JSON.stringify(trick));
+        expect(passed()).toEqual([]);
+    });
+});
+
 describe("who sees what (CRD-5)", () => {
     it("tells the master how many cards the player's character holds, never which, until they are shown", async () => {
         const dealt = await play({ do: "deal", to: ["Kira", "Varro"], count: 2 });

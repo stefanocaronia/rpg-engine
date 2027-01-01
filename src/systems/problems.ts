@@ -357,15 +357,19 @@ function namesInBraces(text: string): string[]
 }
 
 /** What is wrong in the settings a value asks, or in the value a setting suggests (DAT-17): "die.d6: asks die, which is its own setting"; undefined when nothing is. */
-function settingsAsking(settings: Record<string, Record<string, string | { asks?: string[]; suggested?: true; }>>): string | undefined
+function settingsAsking(settings: Record<string, Record<string, string | number | { asks?: string[]; suggested?: true; default?: true; }>>): string | undefined
 {
     const names = Object.keys(settings);
 
     for (const [setting, values] of Object.entries(settings)) {
-        const shown = Object.entries(values).flatMap(([value, meaning]) => (typeof meaning === "string" ? [] : [[value, meaning] as const]));
+        const shown = Object.entries(values).flatMap(([value, meaning]) => (typeof meaning !== "object" ? [] : [[value, meaning] as const]));
 
         if (shown.filter(([, meaning]) => meaning.suggested === true).length > 1) {
             return `${setting}: suggest one value at most`;
+        }
+
+        if (shown.filter(([, meaning]) => meaning.default === true).length > 1) {
+            return `${setting}: give default to one value at most`;
         }
 
         for (const [value, meaning] of shown) {

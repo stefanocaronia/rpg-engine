@@ -14,6 +14,7 @@ export type {
     GameMoment,
     GamePage,
     GameView,
+    NewPage,
     PackageCode,
     PackageCommand,
     PackageEntry,

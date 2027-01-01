@@ -117,6 +117,17 @@ describe("the values of the parts and the pages", () => {
         expect(shadowsOf("drop-shadow(0 12px 8px rgb(0 0 0 / 0.4))")).toEqual([{ blur: 8, insideLine: false, tinted: false }]);
     });
 
+    // The app goes first, then the model's name is cut; its level, the memory and Disconnect stay whole, and nothing stands over them (T-695).
+    it("lets only the model's name shrink under the chat's words", () => {
+        const chat = sheets.find((sheet) => sheet.file === "pages/chat.css")?.text ?? "";
+        const said = (selector: string): string => [...chat.matchAll(/([^{};]+)\{([^{}]*)\}/g)].filter(([, all]) => all.split(",").some((one) => one.trim() === selector)).map(([, , body]) => body).join("");
+        expect(said(".model-switch .model-name")).toMatch(/min-width: 0;[^]*overflow: hidden;[^]*text-overflow: ellipsis;[^]*flex: 0 1 auto;/);
+        expect(said(".model-switch")).toMatch(/min-width: 0;[^]*max-width: 100%;/);
+        expect(said(".model-switch .model-effort")).toMatch(/flex: none;/);
+        expect(said(".chat-plays")).toMatch(/min-width: 0;[^]*overflow: hidden;/);
+        expect(said(".chat-plays.changes")).not.toContain("overflow");
+    });
+
     it("has every part the guide names", () => {
         const guide = readFileSync(join(root, "docs/dashboard-style.md"), "utf8");
         const parts = guide.slice(guide.indexOf("## 2. Parts"), guide.indexOf("## 3."));

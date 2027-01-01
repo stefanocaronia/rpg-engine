@@ -32,7 +32,7 @@ export async function changeSetting(request: IncomingMessage, response: ServerRe
     try {
         await served.session.ready();
         const change = parsed.data;
-        const refused = withFiles(served.session, () => {
+        const refused = await withFiles(served.session, async () => {
             const root = requireCampaign(served.context.folder);
             // In the setup, how the character and the companions come, the preparation, the length and the name are the player's too (D-370).
             const setup = campaignMode(root, campaignWorld(root, served.context)) === "setup";
@@ -57,7 +57,8 @@ export async function changeSetting(request: IncomingMessage, response: ServerRe
             }
 
             const input = "value" in change ? { value: change.value } : "add" in change ? { add: [change.add] } : { remove: [change.remove] };
-            config.run(config.input.parse({ setting: before.name, ...input }), { ...served.context, actor: "player" });
+            // An extension may take a moment to play by its setting, as one that asks the web (DAT-19).
+            await config.run(config.input.parse({ setting: before.name, ...input }), { ...served.context, actor: "player" });
 
             if (!served.changed.has(before.name)) {
                 served.changed.set(before.name, before);

@@ -26,6 +26,10 @@ export const pickInput = z.strictObject({
 
 type CardsPick = z.infer<typeof pickInput>;
 
+// A card at a time, a long telling after each is what makes a game drag: the player waits for the next card, not for a page to read.
+const pace = "In a game, cards go as fast as at a table: move what follows, then tell it in one short sentence, who played what and who takes it, with the points where the players count them. "
+    + "A face, a word or the room comes in only where the game turns, a few times in a game, never after each card.";
+
 /**
  * The cards of a deck the player picks for a move (ASK-19): only the page can show them; those touched move as cards moves them, and the master hears of them only
  * what they may see. Refused before the player is asked when the move cannot be made.
@@ -76,7 +80,7 @@ export async function cardsPicked(root: string, context: Context, question: stri
     // From the deck the player only says how many: its first cards come out.
     const picked = chosen.cards.map((at, index) => now.there[isFromDeck(from) ? index : at]);
     const played = playDeck(root, { ...context, actor: "player" }, now.deck, [{ ...now.order, picked }]);
-    return { kind: "picked", text: `The player made their choice.\n${playedText({ ...played, picture })}` };
+    return { kind: "picked", text: ["The player made their choice.", playedText({ ...played, picture }), ...(isHand(from) ? [pace] : [])].join("\n") };
 }
 
 /** What the player picks from: the deck, who picks, the move their cards will make, those cards, and how many at most. */

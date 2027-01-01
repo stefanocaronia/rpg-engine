@@ -40,10 +40,10 @@ import { checkLibraryRemovals, libraryAdditions, libraryRemovals, startLibraryRe
 import { gitProblem, isCampaignRepository } from "../shared/campaign/git.ts";
 import { campaignMode, campaignNote } from "../shared/campaign/mode.ts";
 import { campaignCoins } from "../shared/campaign/money.ts";
-import { askedBy, heldSystemSettings, offerRefusal, playedEngineSetting, unofferedLines, valuePart } from "../shared/campaign/offers.ts";
+import { askedBy, heldSystemSettings, offerRefusal, playedEngineSetting, settingOwner, unofferedLines, valuePart } from "../shared/campaign/offers.ts";
 import { lengthPart, mentorPart, stylePart } from "../shared/campaign/parts.ts";
 import { campaignSystem, campaignWorld, installedSystemName, playersOfTheGame, systemSetting, valuesText } from "../shared/campaign/world.ts";
-import { loadNewSystemCode } from "../shared/packages/code/index.ts";
+import { extensionNowLines, loadNewSystemCode } from "../shared/packages/code/index.ts";
 import { checkWidgetSpots } from "../shared/packages/widgets.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
 import { campaignCalendar, newDatedLogEntry } from "../shared/time/time.ts";
@@ -103,7 +103,13 @@ export const config = defineCommand({
         const result = withGitState(configure(input, context), input, context);
 
         // A system installed in this chat, as in the setup, brings its code once the campaign plays it (D-513 (1)).
-        return input.setting === "system" && input.value !== undefined ? loadNewSystemCode(context).then(() => result) : result;
+        if (input.setting === "system" && input.value !== undefined) {
+            return loadNewSystemCode(context).then(() => result);
+        }
+
+        // An extension plays by its setting at once, not when the time next passes (DAT-19).
+        const owner = input.setting === undefined || input.value === undefined ? undefined : settingOwner(requireCampaign(context.folder), context, input.setting);
+        return owner === undefined ? result : extensionNowLines(requireCampaign(context.folder), context, owner).then((lines) => ({ ...result, replaced: [...result.replaced, ...lines] }));
     },
 
     format(result)
@@ -428,7 +434,12 @@ function systemSettingResult(
 ): { settings: Record<string, unknown>; note: string; replaced: string[]; part?: string; }
 {
     if (input.add !== undefined || input.remove !== undefined) {
-        throw new Error(`${setting.name} takes one value, ${valuesText(setting)}, such as setting ${setting.name}, value ${setting.values[0].value}. Nothing changed.`);
+        const example = setting.text === undefined ? `, such as setting ${setting.name}, value ${setting.values[0].value}` : "";
+        throw new Error(`${setting.name} takes one value, ${valuesText(setting)}${example}. Nothing changed.`);
+    }
+
+    if (setting.text !== undefined && input.value !== undefined) {
+        return ownWordsResult(root, context, setting, input.value.replace(/\s+/g, " ").trim(), setting.text);
     }
 
     if (input.value !== undefined) {
@@ -462,6 +473,22 @@ function systemSettingResult(
             replaced: unofferedLines(root, context),
             ...(part === undefined ? {} : { part }),
         };
+    }
+
+    return { settings: { [setting.name]: systemShownValue(root, context, setting) }, note: campaignNote(root, context, true), replaced: [] };
+}
+
+/** A setting of the player's own words changed (DAT-19), or cleared with none. */
+function ownWordsResult(root: string, context: Context, setting: SystemSetting, given: string, most: number): ConfigResult
+{
+    if (given.length > most) {
+        throw new Error(`${setting.name} takes at most ${most} letters, and these are ${given.length}. Nothing changed.`);
+    }
+
+    const value = given.toLowerCase() === "none" ? undefined : given;
+
+    if (changeOtherSetting(root, setting.name, value)) {
+        appendLogEntry(root, newDatedLogEntry(root, context, "config-changed", "public", { setting: setting.name, value: value ?? "none" }));
     }
 
     return { settings: { [setting.name]: systemShownValue(root, context, setting) }, note: campaignNote(root, context, true), replaced: [] };

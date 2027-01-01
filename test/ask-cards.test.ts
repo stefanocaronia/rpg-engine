@@ -82,6 +82,9 @@ describe("a card the player plays from their hand (ASK-19)", () => {
         expect(told).toContain("The player made their choice.\nFrom Kira's hand to the table: 1: Two.");
         expect(told).toContain("- Kira's hand: 2 cards you have not seen");
         expect(namesIn("table")).toEqual(["Two"]);
+        // A card of a hand is one of a game: the master hears its pace, and not for a card drawn from the deck.
+        expect(told).toContain("in one short sentence");
+        expect(await asked({ to: "table", up: true }, { cards: [0] })).not.toContain("in one short sentence");
     });
 
     it("tells the master the same, in words and in the log, whichever card is played face down", async () => {

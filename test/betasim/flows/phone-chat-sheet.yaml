@@ -11,5 +11,6 @@ steps:
   - phone: {tapOn: {label: Close}}
   - phone: {assertNotVisible: The master plays with}
   - phone: {tapOn: {label: "The chat: model, close"}}
+  - phone: {assertVisible: The master plays with}
   - phone: {tapOn: Disconnect Claude Code}
   - phone: {assertVisible: Resume the chat}   # where a chat is opened, with the one just closed to take up

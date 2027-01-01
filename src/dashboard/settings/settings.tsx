@@ -7,7 +7,7 @@ import { changeSetting, readSettings, type SettingChange } from "../api.ts";
 import type { MasterShown, PlayerSetting } from "../data.ts";
 import { writing } from "../kind.ts";
 import { cardIcons, Icon, iconPath } from "../parts/icons.tsx";
-import { settingLabel, valueLabel } from "../parts/labels.ts";
+import { phraseLabel, settingLabel, valueLabel } from "../parts/labels.ts";
 import { PageHead } from "../shell/pages.tsx";
 import { PageTabs } from "../shell/tabs.tsx";
 import { t } from "../text.ts";
@@ -130,7 +130,7 @@ export function SettingsView({ version, tab, several = false, master }: { versio
                 {settings !== undefined && (author ? authorGroups : groups).map((group) => {
                     const shown = [
                         ...group.names.flatMap((name) => offered.filter((setting) => setting.name === name)),
-                        ...(group.system ? settings.filter((setting) => !known.has(setting.name)) : []),
+                        ...(group.system ? settings.filter((setting) => !known.has(setting.name) && setting.from === undefined) : []),
                     ];
 
                     // Git's card has GitHub, to make a repository, and the dice's how the player rolls, whatever else they hold.
@@ -166,6 +166,15 @@ export function SettingsView({ version, tab, several = false, master }: { versio
                         </SettingsCard>
                     );
                 })}
+                {/* What an extension lets the player choose, a card each under the game's (DAT-19). */}
+                {settings !== undefined && !author && shownTab === "game"
+                    && [...new Set(settings.flatMap((setting) => setting.from ?? []))].map((extension) => (
+                        <SettingsCard key={`extension-${extension}`} name={`extension-${extension}`} icon={iconPath("packages")} title={settingLabel(phraseLabel(extension))}>
+                            {settings.filter((setting) =>
+                                setting.from === extension
+                            ).map((setting) => <SettingRow key={setting.name} setting={setting} several={several} onChange={change} />)}
+                        </SettingsCard>
+                    ))}
                 {shownTab === "page" && <PageSettings onChange={change} />}
             </div>
         </section>

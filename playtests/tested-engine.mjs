@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 
 // What the build reads and the engine needs once built.
-const engineFiles = ["package.json", "tsconfig.json", "src", "systems", "avatars", "instructions", "plugins"];
+const engineFiles = ["package.json", "tsconfig.json", "src", "systems", "avatars", "decks", "instructions", "plugins"];
 const outputLimit = 256 * 1024 * 1024;
 
 /**

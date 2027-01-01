@@ -240,6 +240,13 @@
     }
 
     /* The words and the value in a row, the value at its end; where the words would have less than a few of their own, the value under them. */
+    /* Whose the data are, as their licence asks: small, under what it credits. */
+    .widget-credit {
+        margin: 0;
+        color: var(--muted);
+        font-size: var(--text-small);
+    }
+
     .widget-lead.on-backdrop {
         display: flex;
         flex-wrap: wrap;

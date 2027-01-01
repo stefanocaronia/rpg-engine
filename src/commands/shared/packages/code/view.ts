@@ -33,8 +33,9 @@ import {
 } from "../../../../pages/index.ts";
 import type { Scene } from "../../../../scene/index.ts";
 import { formatGameDate, type GameDate } from "../../../../time/index.ts";
-import { campaignSystemWords, campaignWorld } from "../../campaign/world.ts";
+import { campaignSystemWords, campaignWorld, playedSettingValue, systemSetting } from "../../campaign/world.ts";
 import { type Knowledge, knowsPage, playerKnowledge } from "../../characters/knowledge.ts";
+import { realTownOf } from "../../places/index.ts";
 import { copyName, copyPage, copyPlace, readOpenScene, sceneMembers } from "../../scene/scene.ts";
 import { effectiveFields, effectsOf } from "../../sheet/effect-layer.ts";
 import { formulaValue } from "../../sheet/formula-scope.ts";
@@ -53,6 +54,7 @@ export function gameViewOf(root: string, context: Context, code: CodePackage): G
             const now = presentDate(root);
             return now === undefined ? undefined : momentOf(root, context, now);
         },
+        clock: () => context.now().getTime(),
         calendarDay: (day) => calendarDayOf(root, context, day),
         units: () => (readTextSetting(root, "units") === "imperial" ? "imperial" : "metric"),
         party: () => {
@@ -64,6 +66,7 @@ export function gameViewOf(root: string, context: Context, code: CodePackage): G
                     places: locate(world, player).chain.filter((page) => page.type === "place").map((page) => page.name),
                     environment: Object.fromEntries(environmentAt(world, player).map(({ entry }) => [entry.name, entry.value])),
                     members: world.pages.filter(isInParty).map((page) => ({ name: page.name, pc: isPlayerCharacter(page), sheet: hasSheet(world, page) })),
+                    ...earthOf(world, player),
                 };
         },
         page: (name) => {
@@ -88,11 +91,22 @@ export function gameViewOf(root: string, context: Context, code: CodePackage): G
                 ...(scene.hostile === undefined ? {} : { hostile: [...scene.hostile] }),
             };
         },
-        setting: (name) => readTextSetting(root, name),
+        setting: (name) => {
+            const own = systemSetting(root, context, name);
+            return own === undefined ? readTextSetting(root, name) : playedSettingValue(root, context, own);
+        },
         // A name in the campaign's language is the system's by its words, Prono its Prone (D-403).
         sameName: (one, other) => sameWord(one, other, campaignSystemWords(root, context)),
         state: { read: () => readPackageState(root, code) },
     };
+}
+
+/** The real city a character is in, by the name it was looked up by, with its centre; nothing elsewhere, or before the city was found. */
+function earthOf(world: World, player: Page): { earth?: { name: string; lat: number; lon: number; }; }
+{
+    const place = locate(world, player).chain.find((page) => page.type === "place");
+    const city = place === undefined ? undefined : realTownOf(world, place);
+    return city?.anchor === undefined ? {} : { earth: { name: city.real, lat: city.anchor.lat, lon: city.anchor.lon } };
 }
 
 /** A game date as the API gives it: as written, its day and minute, and its day of the calendar. */

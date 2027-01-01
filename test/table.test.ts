@@ -21,6 +21,7 @@ import { subagentRefusal } from "../src/server/subagent.ts";
 import { chatEnvironmentNames } from "../src/server/table/hello.ts";
 import { openTable, pipeHere, pipeToTable, readPlace, readRefusal, runTable, runTableStop, stopTable, type Table, tableBusy, tableEnded, tableLogFile, type TableOptions, type TablePlace } from "../src/server/table/index.ts";
 import { tableSocket, writePlace } from "../src/server/table/place.ts";
+import { drivenHelpers } from "./fake-helpers.ts";
 import { pageFolder } from "./i18n/phrases.ts";
 import { type FakeHost, fakeHost, loadFlow, manualClock } from "./master/fake-host.ts";
 import { inPlay, makeTempFolder, tableChat, testContext, testSystemCode, testSystemFolders } from "./support.ts";
@@ -216,15 +217,16 @@ function get(url: string, path: string, method = "GET", body?: object): Promise<
     });
 }
 
-/** A page open on the table's link, listening for notices and seen, as the player's browser keeps it. */
-async function openPage(url: string): Promise<{ close(): void; }>
+/** A page open on the table's link, listening for notices, counted, and seen, as the player's browser keeps it. */
+async function openPage(url: string): Promise<{ close(): void; notices(): number; }>
 {
     const port = Number(new URL(url).port);
-    const page = await new Promise<{ close(): void; }>((done) => {
+    let heard = "";
+    const page = await new Promise<{ close(): void; notices(): number; }>((done) => {
         const sent = request({ host: "127.0.0.1", port, path: "/events?page=p1", headers: { Accept: "text/event-stream" } }, (response) => {
-            response.on("data", () => undefined);
+            response.setEncoding("utf8").on("data", (chunk: string) => (heard += chunk));
             response.on("error", () => undefined);
-            done({ close: () => sent.destroy() });
+            done({ close: () => sent.destroy(), notices: () => heard.split("event: ").length - 1 });
         });
         sent.on("error", () => undefined).end();
     });
@@ -1000,6 +1002,26 @@ describe("the table's own chat with the master", () => {
     {
         return await get(table.url, "/api/master", "POST", { open: { host: "claudeCode", model: "sonnet" } });
     }
+
+    it("tells an open page that another window updates an app's program, and that it ended, with nothing asked of it (T-685)", async () => {
+        const helpers = drivenHelpers({ claude: "ready" }, true);
+        const made = withMaster({ idleEvery: 20 });
+        const table = await open({ ...made, master: { ...made.master, helpers } });
+        const claudeNow = async (): Promise<unknown> => (JSON.parse((await get(table.url, "/api/master")).body) as { hosts: { id: string; }[]; }).hosts.find((host) => host.id === "claudeCode");
+        const page = await openPage(table.url);
+        await claudeNow();
+        await ticks(20);
+        const before = page.notices();
+        helpers.updatedElsewhere.add("claudeCode");
+        await until(() => page.notices() > before, "the page told of the update");
+        expect(await claudeNow()).toMatchObject({ updating: true });
+        await ticks(20);
+        const during = page.notices();
+        helpers.updatedElsewhere.clear();
+        await until(() => page.notices() > during, "the page told of its end");
+        expect(await claudeNow()).not.toHaveProperty("updating");
+        page.close();
+    });
 
     it("seats only its own server while it is open: a chat opened by hand is refused, another table chat's is busy", async () => {
         const table = await open(withMaster());

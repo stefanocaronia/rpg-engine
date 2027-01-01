@@ -6,6 +6,7 @@ import type { GameSystem } from "../../../../systems/index.ts";
 import { firstInChat } from "../../campaign/parts.ts";
 import { effectiveFields } from "../effect-layer.ts";
 import { hasSheet } from "../system-fields.ts";
+import { workedMaximum } from "../worked-out.ts";
 import { entryFields, sheetFields } from "./fields.ts";
 
 /** What status says of the sheet before there is a player character (DAT-2): what is written, what only when it applies, what the system works out, and the lists it names. */
@@ -58,8 +59,10 @@ export function missingSheetFields(system: GameSystem | undefined, world: World,
         return [];
     }
 
-    const fields = new Set(Object.entries(effectiveFields(world, page)).filter(([, value]) => !isEmptyField(value)).map(([field]) => comparableText(field)));
-    return remindedFields(system).filter((field) => !fields.has(comparableText(field)));
+    const fields = effectiveFields(world, page);
+    const written = new Set(Object.entries(fields).filter(([, value]) => !isEmptyField(value)).map(([field]) => comparableText(field)));
+    // A counter whose most works out at 0 is not theirs to have, as the luck pool of who has no luck: nothing to write.
+    return remindedFields(system).filter((field) => !written.has(comparableText(field)) && workedMaximum(world, fields, field)?.value !== 0);
 }
 
 /**

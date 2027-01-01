@@ -133,6 +133,8 @@ export interface GameView
 {
     /** Now, in the game; undefined before the game has a date. */
     now(): GameMoment | undefined;
+    /** The player's own time, in milliseconds since 1970 (API 33), for what follows the real world; the game's is now. */
+    clock(): number;
     /** The day of the calendar a game day falls on; undefined when the story counts only the days. */
     calendarDay(day: number): CalendarDay | undefined;
     /** The units of measure the campaign tells the story in. */
@@ -141,7 +143,13 @@ export interface GameView
      * Where the party is: the first living player character's places, in the order of the pages, the nearest first, and what holds there by the places'
      * environment, such as biome: desert; and its living members, in the order of the pages (D-505), each whether it keeps the system's sheet (API 28).
      */
-    party(): { places: string[]; environment: Record<string, string>; members: { name: string; pc: boolean; sheet: boolean; }[]; } | undefined;
+    party(): {
+        places: string[];
+        environment: Record<string, string>;
+        members: { name: string; pc: boolean; sheet: boolean; }[];
+        /** In a real city of the map (API 33), its name as the campaign looked it up and where it is on Earth, in degrees north and east. */
+        earth?: { name: string; lat: number; lon: number; };
+    } | undefined;
     /**
      * A page by its name or alias (D-505), or a copy in the open scene by its name, as a foe's; else a page of the game system by its name, the bare name, not a
      * link. Undefined when no page, or more than one of the campaign, has it.
@@ -152,7 +160,7 @@ export interface GameView
      * who takes them in order; who attacks the party, when the master marked someone. Undefined when none is open.
      */
     scene(): { title: string; opened?: string; round?: number; turn?: string; with: string[]; order?: string[]; hostile?: string[]; } | undefined;
-    /** A setting of the campaign, as mentor; undefined when it has none. */
+    /** A setting of the campaign, as mentor, or one the package adds, with the value that holds until the player chooses (API 33); undefined when it has none. */
     setting(name: string): string | undefined;
     /** Whether two names are the same, as the engine compares them: case and accents aside. */
     sameName(one: string, other: string): boolean;
@@ -219,6 +227,11 @@ export interface Game extends GameView
      */
     set(page: string, values: Record<string, number | string>, why: string): void;
     /**
+     * Creates a page of the campaign (API 33), as write does with a type, its fields and its checks: a thing of someone's own, as the gun issued to a guard. With
+     * `in`, in what holds it, as write's own in. Its name when it is written; it throws what write refuses, and for a name a page already has.
+     */
+    create(page: NewPage, why: string): string;
+    /**
      * Changes a counter or money on a page as the change command does, the way to change one the rules watch, such as hit points: by an amount, to a value, or
      * spent, within its limits; its text, with the hooks' lines. Called from a command it calls the hooks of the campaign's packages after the change; from
      * inside a hook, none, so that no change sets off another.
@@ -238,6 +251,16 @@ export interface Game extends GameView
     state: { read(): unknown; write(value: unknown): void; };
     /** A line in the campaign's log: public when the player may see it, hidden when only the master may. */
     log(text: string, visibility?: "public" | "hidden"): void;
+}
+
+/** A page a package's code creates (API 33): its name, its type, as item, its fields as set takes them, its introduction, and the page that holds it. */
+export interface NewPage
+{
+    name: string;
+    type: string;
+    fields?: Record<string, number | string>;
+    text?: string;
+    in?: string;
 }
 
 /** Whom a roll is for (D-505): who rolls, why, as the master reads it, what the player sees it as, and the faces of physical dice. */
@@ -412,13 +435,15 @@ export interface Track
  * A part of a widget's card: one thing large, with its icon and its value; text; facts, as chips; values, each in a box under its label; a count as pips or a
  * bar; rows of a label, a value and a note; a table; a picture of the package's images/; a figure of its page code alone, the card's width and as tall as it
  * draws, with no words of the dashboard around it, its says what a screen reader hears in its place. A lead's figure with `backdrop` fills its card behind
- * the card's head and parts, which the dashboard writes over it on a veil (API 26): the picture of the sky under the sky's words.
+ * the card's head and parts, which the dashboard writes over it on a veil (API 26): the picture of the sky under the sky's words. A credit is a small line that
+ * leads to the https address of whose the data are, as their licence asks (API 33).
  */
 export type WidgetPart =
     | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: DieTone; figure?: string; backdrop?: boolean; }
     | { figure: string; says?: WidgetText; }
     | { who: string; does?: WidgetText; }
     | { text: WidgetText; }
+    | { credit: WidgetText; href: string; }
     | { facts: WidgetText[]; }
     | { values: { label: WidgetText; value: WidgetValue; }[]; }
     | { track: Track; }

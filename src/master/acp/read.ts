@@ -189,10 +189,10 @@ function readToolCall(state: State, update: Message): void
 
     if (status === "completed") {
         ranUnasked(state, turn, id, call, inners);
-        const child = tool.kind === "agent" && state.allowed.includes("agent") ? state.host.childStarted?.(call) : undefined;
 
-        if (child !== undefined) {
-            state.children.add(child);
+        // By its end, as the code of a call may not say which subagent it starts.
+        if (state.host.toolOf(call, state.session).kind === "agent" && state.allowed.includes("agent")) {
+            state.host.childrenStarted?.(call).forEach((child) => state.children.add(child));
         }
     } else if (state.host.refusedBefore?.(call) === true) {
         // The turn goes on: the log says what the master tried, as the path it would have read, where the host said no before it ran.

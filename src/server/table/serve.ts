@@ -429,6 +429,10 @@ async function atWork(options: TableOptions, parts: Parts): Promise<Opened>
     const looking = setInterval(() => {
         paged ||= dashboard.pages() > 0;
 
+        if (dashboard.pages() > 0) {
+            chat.followWork();
+        }
+
         if (!chat.active() || dashboard.pages() > 0) {
             chatBusy = now();
         } else if (now() - chatBusy >= idleFor() && chat.inTurn()) {

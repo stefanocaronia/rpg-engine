@@ -1,6 +1,6 @@
 // The decks of cards as the player sees them (VIEW-16), for the dashboard: those their character knows or that were played with before them, each with its table,
 // the hands, the discards and its back; every card where the player believes it is (CRD-8).
-import { believed, type Card, holderOf, isPile } from "../../cards/index.ts";
+import { believed, type Card, type DeckKind, holderOf, isPile } from "../../cards/index.ts";
 import type { SeenCard } from "../../core/context.ts";
 import { type LogEntry, readLog } from "../../core/log.ts";
 import { isPlayerCharacter, type Page, pageNamed, pagesWithNameOrAlias } from "../../pages/index.ts";
@@ -13,7 +13,7 @@ import { knownCopy, knownInScene, shownTurn } from "./place/names.ts";
 import type { PlaceSight } from "./place/shown.ts";
 
 /** A deck as the player sees it. */
-export interface ShownDeck
+export interface ShownDeck extends LyingCards
 {
     /** Its mark, by which a question names it (ASK-19). */
     id: string;
@@ -22,6 +22,16 @@ export interface ShownDeck
     page?: string;
     /** The address of its back among the pictures. */
     back?: string;
+    /** How its cards lay for a moment in the last moves, in order, where some came to the table and went at once, as a trick (CRD-11). */
+    passed?: LyingCards[];
+    /** Its cards, for the player to have fun with them out of play, unless they are a secret; and whether they come upside down. */
+    faces?: (Pick<SeenCard, "title" | "value" | "picture"> & { count: number; })[];
+    reversible?: true;
+}
+
+/** Where the cards of a deck lie. */
+export interface LyingCards
+{
     /** How many cards it holds, and those of them the player has seen where they lie, from the top. */
     count: number;
     looked: SeenCard[];
@@ -33,9 +43,6 @@ export interface ShownDeck
     piles: ShownHand[];
     /** The discards, the top first. */
     discard: SeenCard[];
-    /** Its cards, for the player to have fun with them out of play, unless they are a secret; and whether they come upside down. */
-    faces?: (Pick<SeenCard, "title" | "value" | "picture"> & { count: number; })[];
-    reversible?: true;
 }
 
 /** The cards someone holds or won; own for a player's character; a stranger by what is seen of them. */
@@ -78,11 +85,7 @@ function shownDeck(sight: PlaceSight, page: Page): ShownDeck
 {
     const { root, context, world, knowledge } = sight;
     const deck = deckInPlay(root, context, world, page);
-    const { kind } = deck;
-    const cards = believed(deck);
-    const there = (place: string): Card[] => cards.filter((card) => card.place === place);
-    const shown = (some: Card[]): SeenCard[] => some.map((card) => seenCard(card, kind));
-    const table = there("table");
+    const { kind, passed } = deck;
     const back = deckBack(root, context, knowledge, page, kind);
     const { id, name, known } = shownDeckName(knowledge, page, kind);
     return {
@@ -90,6 +93,19 @@ function shownDeck(sight: PlaceSight, page: Page): ShownDeck
         name,
         ...(known && { page: page.name }),
         ...(back !== undefined && { back }),
+        ...lyingCards(sight, believed(deck), kind),
+        ...(passed !== undefined && { passed: passed.map((cards) => lyingCards(sight, cards, kind)) }),
+        ...(!kind.sealed && { faces: kind.cards.map((face) => ({ ...seenFace(face, kind), count: face.count })) }),
+        ...(kind.reversible && { reversible: true as const }),
+    };
+}
+
+function lyingCards(sight: PlaceSight, cards: Card[], kind: DeckKind): LyingCards
+{
+    const there = (place: string): Card[] => cards.filter((card) => card.place === place);
+    const shown = (some: Card[]): SeenCard[] => some.map((card) => seenCard(card, kind));
+    const table = there("table");
+    return {
         count: there("deck").length,
         looked: shown(there("deck").filter((card) => !card.up && card.seen?.includes("player"))),
         across: shown(there("deck").filter((card) => card.up)),
@@ -97,8 +113,6 @@ function shownDeck(sight: PlaceSight, page: Page): ShownDeck
         hands: handsSeen(cards).map((hand) => ({ ...holder(sight, hand), cards: shown(there(hand)) })),
         piles: [...new Set(cards.map((card) => card.place).filter(isPile))].sort().map((pile) => ({ ...holder(sight, pile), cards: shown(there(pile)) })),
         discard: shown(there("discard")),
-        ...(!kind.sealed && { faces: kind.cards.map((face) => ({ ...seenFace(face, kind), count: face.count })) }),
-        ...(kind.reversible && { reversible: true as const }),
     };
 }
 

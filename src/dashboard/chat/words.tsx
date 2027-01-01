@@ -286,8 +286,10 @@ function ChatFoot({ played: { host, plays, app, model, memory, newer }, onClose 
         <div class="chat-foot">
             {model === undefined ? <span class="chat-plays" dir="ltr" title={plays}>{plays}</span> : (
                 <span class="chat-plays changes" dir="ltr">
-                    <span class="chat-plays-app">{app}</span>
-                    <span aria-hidden="true">·</span>
+                    <span class="chat-plays-app">
+                        {app}
+                        <span aria-hidden="true">{" ·"}</span>
+                    </span>
                     {model}
                 </span>
             )}

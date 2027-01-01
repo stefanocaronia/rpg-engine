@@ -2,11 +2,16 @@
 // alike again. A secret move never touches it, so nothing the player sees can tell of one.
 import { type Card, isFromDeck, makeMoves, type Moved, type MoveOrder, type Step, type Table } from "./moves.ts";
 
+// How many of them are kept, the last ones: a hand that others play to its end before the player.
+const mostPassed = 4;
+
 /** A deck in play: where its cards are, and, while something done in secret makes the two differ, where the player believes they are. */
 export interface Deck
 {
     cards: Card[];
     told?: Card[];
+    /** What the last moves made before the player laid on the table and took from it again, as they saw it meanwhile (CRD-11): a trick, once it is whole. */
+    passed?: Card[][];
 }
 
 /** The cards where the player believes they are. */
@@ -19,7 +24,39 @@ export function believed({ cards, told }: Deck): Card[]
 export function playMoves(deck: Deck, orders: MoveOrder[], table: Table, secret = false): { deck: Deck; moved: Moved[]; }
 {
     const { cards, moved, steps } = makeMoves(deck.cards, orders, { ...table, secret });
-    return { deck: together(cards, secret ? believed(deck) : deck.told === undefined ? undefined : steps.reduce(afterStep, deck.told)), moved };
+
+    // What was done in secret leaves what the player sees as it is, what passed before them too.
+    if (secret) {
+        return { deck: { ...together(cards, believed(deck)), ...(deck.passed !== undefined && { passed: deck.passed }) }, moved };
+    }
+
+    const { told } = deck;
+    const seen = steps.reduce<Card[][]>((states, step) => [...states, told === undefined ? step.cards : afterStep(states.at(-1) ?? told, step)], [believed(deck)]);
+    const passed = passedOf(seen);
+    return { deck: { ...together(cards, told === undefined ? undefined : seen.at(-1)), ...(passed.length > 0 && { passed }) }, moved };
+}
+
+/** Of the states the moves of a call go through, those with a card shown on the table since the call began, or since the last of them, that the next move takes away. */
+function passedOf(states: Card[][]): Card[][]
+{
+    const passed: Card[][] = [];
+    let before = states[0];
+
+    for (const [index, state] of states.entries()) {
+        const next = states.at(index + 1);
+
+        if (next !== undefined && namesLeft(namesLeft(shownOnTable(state), shownOnTable(before)), next.filter((card) => card.place === "table")).length > 0) {
+            passed.push(state);
+            before = next;
+        }
+    }
+
+    return passed.slice(-mostPassed);
+}
+
+function shownOnTable(cards: Card[]): Card[]
+{
+    return cards.filter((card) => card.place === "table" && card.up === true);
 }
 
 /** The deck once the player looks well at a place, as they pick a card from it: the cards there are those they see, whatever was done in secret. */

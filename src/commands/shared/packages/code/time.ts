@@ -1,5 +1,7 @@
 import type { Context } from "../../../../core/context.ts";
+import type { CodePackage } from "../../../../extensions/index.ts";
 import type { GameDate } from "../../../../time/index.ts";
+import { presentDate } from "../../time/time.ts";
 import { gameOf } from "./game.ts";
 import { packageCode } from "./load.ts";
 import { campaignPackages, firstLine, packageLabel } from "./package.ts";
@@ -12,9 +14,24 @@ import { momentOf } from "./view.ts";
  */
 export async function timePassedLines(root: string, context: Context, from: GameDate, to: GameDate): Promise<string[]>
 {
+    return await linesOf(root, context, campaignPackages(root, context), from, to);
+}
+
+/**
+ * What an extension says as it comes to a game going on, or as a setting of its own changes (DAT-19): told of this very moment, as when the game starts, it
+ * begins at once and not when the time next passes. Nothing before the game has its date.
+ */
+export async function extensionNowLines(root: string, context: Context, name: string): Promise<string[]>
+{
+    const now = presentDate(root);
+    return now === undefined ? [] : await linesOf(root, context, campaignPackages(root, context).filter((code) => code.kind === "extension" && code.name === name), now, now);
+}
+
+async function linesOf(root: string, context: Context, packages: CodePackage[], from: GameDate, to: GameDate): Promise<string[]>
+{
     const lines: string[] = [];
 
-    for (const code of campaignPackages(root, context)) {
+    for (const code of packages) {
         try {
             const given = await packageCode(code, context);
 

@@ -1,6 +1,6 @@
 # Extensions
 
-An extension is an npm package adding what a game system lacks: rules as text, master's instructions, a calendar, code. A campaign plays one system and any number of extensions. Ours: [rpg-engine-weather](https://github.com/stefanocaronia/rpg-engine-weather), [rpg-engine-lockpicking](https://github.com/stefanocaronia/rpg-engine-lockpicking).
+An npm package adding what a game system lacks: rules, master's instructions, a calendar, code. A campaign plays any number. Ours: [rpg-engine-weather](https://github.com/stefanocaronia/rpg-engine-weather), [rpg-engine-lockpicking](https://github.com/stefanocaronia/rpg-engine-lockpicking).
 
 - Read by [src/extensions/](../src/extensions/); run through [code/](../src/commands/shared/packages/code/) and [widgets.ts](../src/commands/shared/packages/widgets.ts).
 - Extensions and game systems share one code contract, [core/packages/api.ts](../src/core/packages/api.ts).
@@ -23,13 +23,13 @@ rpg-engine-<name>/
 |---|---|
 | `kind` | `"extension"` |
 | `api` | the package API it is made for |
-| `system` | the game system it needs, so the catalog warns before downloading |
+| `system` | the game system it needs |
 | `page` | its page module (section 3) |
 
-- `bugs`, or a GitHub `repository`, gives the "Report a problem" link.
+- `bugs`, or a GitHub `repository`, gives "Report a problem".
 - The name without scope prefixes its commands: `@rpgengine/weather` gives `weather`, `weather-set`.
 - `api` covers the code contract and what the yaml may declare; it rises with each addition an older engine would misread. Name the lowest with what you use ([declarations.ts](../src/core/packages/declarations.ts) lists them).
-- The engine reads extensions from API 1, systems from 5, up to its own. Newer is refused before installing; older asks for a newer package.
+- The engine reads extensions from API 1, systems from 5, up to its own.
 
 ## 2. extension.yaml
 
@@ -46,16 +46,16 @@ calendar:
 
 | Key | Meaning |
 |---|---|
-| `title`, `about`, `language` | required; `status` gives `about` to the master |
-| `attribution` | the licence line it requires |
+| `title`, `about`, `language` | required; the master reads `about` |
+| `attribution` | licence line |
 | `needs` | `{system}` it is made for |
 | `calendar` | months replacing the core's; the campaign's own wins |
 | `fields`, `tables`, `computed`, `counters`, `recipes`, `values`, `condition-icons`, `square-kinds` | additions to the system, as in [`campaign.yaml`](game-systems.md#5-what-a-campaign-adds) |
+| `settings` | its choices in Settings, as a [system's](game-systems.md#settings-engine-settings-versions), named after it, each with a `default` or a `text` |
 | `icons` | SVG paths on 24×24, stroked in the dashboard's colour; at most 40 |
 | `widgets` | at most 16 (below) |
 | `figures` | `{width, height, mirror?}` of each page-code figure; at most 8 |
 
-An unknown key is refused by name.
 
 - Layers: the system, the extensions in `campaign.yaml`'s order, the campaign; the nearest wins.
 - `fields`, `tables`, `computed`, `counters`, `condition-icons`, `square-kinds` replace a same-named entry below; a recipe adds to the one below; `values` adds names to lists.
@@ -91,7 +91,7 @@ A widget has `title` (40 characters), `icon` (from `icons`), `place`, `page` (wi
 
 ## 3. Code
 
-`main` is a module whose default export takes the kit and returns the package's code, every part optional. A game system's code has the [same contract](game-systems.md#6-code); the types come from rpg-engine.
+`main`'s default export takes the kit and returns the package's code, every part optional. A game system's code has the [same contract](game-systems.md#6-code); the types come from rpg-engine.
 
 ```ts
 import type { PackageEntry } from "rpg-engine";
@@ -128,7 +128,7 @@ export default weather;
 |---|---|
 | `now()`, `calendarDay(day)`, `units()` | game moment, calendar date, `metric`/`imperial` |
 | `setting(name)`, `sameName(a, b)` | a campaign setting; names compared as the engine does |
-| `party()` | `{places, environment, members: {name, pc}[]}` |
+| `party()` | `{places, environment, members: {name, pc}[], earth?}`, `earth` a real city's `{name, lat, lon}` |
 | `page(name)` | by name or alias, a copy in the scene, else a system page by name: `name`, `pc`, `party`, `value(field)`, `counter(field)`, `has(effect)`, `carries(thing)`, `formula(text)`, `text()`: its public words; `inside()`: what holds it, nearest first; `holds()`: `{name, count?}[]` it holds; `known()`: whether the player knows it, a copy by its creature |
 | `scene()` | `{title, opened, round?, turn?, with, order?, hostile?}`: who is in it, takes turns, attacks, by name |
 | `state.read()`, `state.write(v)` | its state, `extensions/<name>/state.yaml` |
@@ -136,6 +136,7 @@ export default weather;
 | `roll(notation, by?)` | unlogged; with `{who, why, check?, values?, says?, tones?}` logged for `who`, `values` being physical dice. Gives `{notation, total, faces, dice, text, id?, hidden?}` |
 | `ask(asked)` | asks the player for a roll (below) |
 | `set(page, values, why)` | writes fields as `write --set`; throws what it refuses |
+| `create({name, type, fields?, text?, in?}, why)` | a new page, as `write` does; its name |
 | `change(page, field, {by \| to \| spend}, why)` | as `change`, for counters the rules watch; hooks run only from a command |
 | `addEffect`, `endEffect` `(page, name, why)` | add an endless effect, end one |
 
@@ -175,7 +176,7 @@ widgets: {
 | `lead` | `{lead, icon?, value?, tone?, figure?, backdrop?}`; `backdrop`: figure behind the whole card |
 | `figure` | `{figure, says?}`: a figure alone, card-wide; `says` for a screen reader |
 | `who` | `{who, does?}` |
-| `text`, `facts` | `{text}`, `{facts: [...]}` |
+| `text`, `facts`, `credit` | `{text}`, `{facts: [...]}`, `{credit, href}` |
 | `values`, `rows` | `{values: {label, value}[]}`, `{rows: {label, value?, note?}[]}` |
 | `track` | `{track: {label, value, max, look?, held?, marked?, coming?, stage?, tone?, figure?, field?}}` |
 | `table`, `image` | `{table: {head, rows}}`, `{image, alt}` from `images/` |

@@ -203,6 +203,7 @@ export const packageCommand = defineCommand({
                 result.codeLeftOut ? "Its code is not used: the player's yes holds for another version or other files; install it again for their yes." : "",
                 result.commands.length === 0 ? "" : `Its commands: ${result.commands.join(", ")}.${result.tools === "" ? "" : ` ${result.tools}`}`,
                 Object.keys(extension.parts).length === 0 ? "" : `Its parts of your instructions are given when they apply: ${Object.keys(extension.parts).join(", ")}.`,
+                ...(result.begins ?? []),
             ].filter((line) => line !== "").join(" ");
             return result.part === undefined ? said : `${said}\n\nIts part for now:\n\n${result.part}`;
         }

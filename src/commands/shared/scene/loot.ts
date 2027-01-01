@@ -2,7 +2,7 @@
 // where the master put a fallen foe's coins in the character's pocket): text for the master where they read it, show of the page or the close of the scene.
 import { valueNamed } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
-import { inheritedFields, isEmptyField, isPartyMember, type Page, type World } from "../../../pages/index.ts";
+import { inheritedFields, isPartyMember, type Page, textsIn, type World } from "../../../pages/index.ts";
 import type { GameSystem } from "../../../systems/index.ts";
 
 /** What the master is told of what the fallen carry: there, for the player to take. */
@@ -20,10 +20,10 @@ export function isFallen(world: World, system: GameSystem | undefined, page: Pag
     return page.fields.status === "dead" || (down !== undefined && counter !== undefined && counter.value <= down.value);
 }
 
-/** Whether an item holds something, as a chest. */
+/** Whether an item holds something, as a chest; an emptied one, or a container as the system has it, writes an empty list. */
 export function holdsItems(world: World, page: Page): boolean
 {
-    return page.type === "item" && !isEmptyField(valueNamed(inheritedFields(world, page), "contains"));
+    return page.type === "item" && textsIn(valueNamed(inheritedFields(world, page), "contains")).some((entry) => entry.trim() !== "");
 }
 
 /**

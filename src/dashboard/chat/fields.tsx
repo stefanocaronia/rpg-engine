@@ -10,7 +10,7 @@ import { Segmented } from "../parts/segmented.tsx";
 import { listText, t } from "../text.ts";
 import { AppChoice } from "./app-choice.tsx";
 import { ChatNeed, HostRows, HostUpdate, Independent } from "./apps.tsx";
-import { choiceOf, effortsOf, hostFacts, type HostState, hostState, modelOf, settledChoice, withModel } from "./choice.ts";
+import { choiceOf, effortsOf, hostFacts, type HostState, hostState, modelOf, settledChoice, updateDone, withModel } from "./choice.ts";
 import { ModelPicker } from "./models.tsx";
 
 // How long a model's name may be, as the table takes it.
@@ -35,7 +35,7 @@ export function ChoiceFields({ shown, choice, author = false, onChoice, onWish }
     const host = shown.hosts.find((one) => one.id === choice?.host && states.get(one.id) !== "later");
     const state = host === undefined ? undefined : states.get(host.id);
     const signedIn = useReadyAfter(host?.id, state, signingIn);
-    const updated = useReadyAfter(host?.id, state, updating) && host?.updateWhy === undefined;
+    const updated = useReadyAfter(host?.id, state, updating) && host !== undefined && updateDone(host);
     const installed = shown.hosts.some((one) => !["install", "installing", "later"].includes(states.get(one.id) ?? "later"));
 
     // The app's list arrives a moment after the form, and may change, as the levels of a model do: the choice follows it, a model it does not list giving

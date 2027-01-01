@@ -19,6 +19,7 @@ import { scrollToTabs } from "../shell/tabs.tsx";
 import { browserLanguage, pageDirection, setLanguage, setSystemWords } from "../text.ts";
 import { useFace } from "./face.ts";
 import { makeFocus } from "./focus.ts";
+import { oneAtATime } from "./following.ts";
 import { type NewRolls, useNewRolls } from "./new-rolls.ts";
 import { type Cast, castOf, nothingRead, type Shown, shownOf, withHeld } from "./shown.ts";
 
@@ -183,7 +184,13 @@ export function useGame(master: MasterChat): Game
 
         document.addEventListener("visibilitychange", tellSeen);
 
-        events.addEventListener("changed", () => void read());
+        const follow = oneAtATime(read);
+        events.addEventListener("changed", () => {
+            // A reading reads the chat too; the chat never waits for one under way.
+            if (!follow()) {
+                void master.read();
+            }
+        });
         // The master's prose as it comes: the chat alone is read again.
         events.addEventListener("chat", () => void master.read());
         events.onerror = () => setLive(false);

@@ -22,8 +22,8 @@ export interface AcpHost
     innerTools(call: Message): { name: string; kind: ToolKind; failed: boolean; }[];
     /** For a host that tells a subagent's work among its chat's updates: the subagent's session an update is of, undefined for the master's own. */
     childOf?(update: Message): string | undefined;
-    /** The subagent's session a call of kind agent started, as its end names it. */
-    childStarted?(call: Message): string | undefined;
+    /** The sessions of the subagents a call of kind agent started, as its end names them. */
+    childrenStarted?(call: Message): string[];
     /** How the player signs the host in, for a chat it refuses as not signed in, never in a terminal: "sign in from … itself". */
     login: string;
     /** For a host whose error for a player not signed in is not known yet: words of an error that say so, beside the protocol's own code. */

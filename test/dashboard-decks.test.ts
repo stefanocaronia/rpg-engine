@@ -2,10 +2,10 @@
 // in the room there is, and the deck out of play. Pure: the drawing is looked at on the page (test/demo/look.ts --cards).
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { CardsAsked, ShownDeck } from "../src/dashboard/data.ts";
+import type { CardsAsked, LyingCards, ShownDeck } from "../src/dashboard/data.ts";
 import { canPlayAlone, drawn, shuffled, withFun } from "../src/dashboard/decks/fun.ts";
-import { cardRatio, layCards, type Spot } from "../src/dashboard/decks/laying.ts";
-import { deckAsked, deckOfQuestion, type Lying, lyingCards, placesPicked } from "../src/dashboard/decks/lying.ts";
+import { cardRatio, isTight, layCards, type Spot } from "../src/dashboard/decks/laying.ts";
+import { deckAsked, deckOfQuestion, type Lying, lyingCards, passing, placesPicked } from "../src/dashboard/decks/lying.ts";
 import { matched, type Sprite } from "../src/dashboard/decks/sprites.ts";
 
 const deck: ShownDeck = {
@@ -32,6 +32,16 @@ function lies(cards: Lying[]): string[]
     return cards.map(({ zone, group, card, open, touch }) => [zone, group, card.title ?? "-", open ? "open" : "shut", touch ?? ""].join(" ").trim());
 }
 
+describe("what passes over the table between two readings (CRD-11)", () => {
+    const lay = (slot: string): LyingCards => ({ count: 20, looked: [], across: [], table: [{ slot, cards: [{ title: "Tre", up: true }] }], hands: [], piles: [], discard: [] });
+
+    it("is shown once, in order, each deck in its place", () => {
+        const after = { ...deck, passed: [lay("a"), lay("b")] };
+        expect(passing([alone, deck], [alone, after]).map((decks) => decks.map((one) => one.table[0]?.slot))).toEqual([[undefined, "a"], [undefined, "b"]]);
+        expect([passing([alone, after], [alone, after]), passing([alone], [alone, after]), passing([after], [deck])]).toEqual([[], [], []]);
+    });
+});
+
 describe("the cards on the table of a deck's page", () => {
     it("are those of the slots, the hands, the piles, across under them and the top of the discards, open where the player reads them", () => {
         expect(lies(lyingCards(deck, undefined, 21))).toEqual([
@@ -47,6 +57,12 @@ describe("the cards on the table of a deck's page", () => {
             "hand 1 Re open",
             "discard  Due open",
         ]);
+    });
+
+    it("lie in the player's hand in the deck's order, each with its own place in the question", () => {
+        const faces = ["Asso", "Fante", "Re"].map((title) => ({ title, count: 1 }));
+        const hand = lyingCards({ ...deck, faces }, asks({ from: "hand", hand: 1, cards: [{ title: "Re" }, {}, { title: "Asso" }, { title: "Fante" }] }), 21);
+        expect(lies(hand).filter((line) => line.startsWith("hand"))).toEqual(["hand 1 Asso open 2", "hand 1 Fante open 3", "hand 1 Re open 0", "hand 1 - shut 1"]);
     });
 
     it("have their place in the question where the master asks for them, whose cards win over the reading", () => {
@@ -262,6 +278,14 @@ describe("the cards laid in the room there is", () => {
         const { cards } = layCards([...lying("hand", "0", 3), ...pile], { pile: true, empty: 0 }, { width: 343, height: 400, phone: true });
         expect(cards[1].x - cards[0].x).toBeGreaterThan(cards[0].width * 0.6);
         expect(cards[0].x - cards[0].width / 2).toBeGreaterThan(cards[3].x);
+    });
+
+    it("lie too close for a finger to be sure in a long hand on a phone alone, never among backs, which are all alike", () => {
+        const phone = { width: 343, height: 560, phone: true };
+        const asked = (zone: Lying["zone"], many: number, title?: string): Lying[] => lying(zone, "0", many).map((card, touch) => ({ ...card, card: title === undefined ? {} : { title }, touch }));
+        const tight = (cards: Lying[], room = phone): boolean => isTight(cards, layCards(cards, { pile: true, empty: 0 }, room).cards, room);
+        expect([3, 5, 7, 10, 13].map((many) => tight(asked("hand", many, "Asso")))).toEqual([false, false, false, true, true]);
+        expect([tight(asked("hand", 13, "Asso"), { width: 616, height: 560, phone: false }), tight(asked("fan", 13)), tight(lying("hand", "0", 13))]).toEqual([false, false, false]);
     });
 
     it("lie one on the other on the table where all are face down, and spread to be picked from", () => {

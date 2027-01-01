@@ -3,8 +3,8 @@ import { isObject } from "../core/objects.ts";
 import { comparableText } from "../core/text.ts";
 import { nameIn } from "./maps.ts";
 
-/** What campaign.yaml adds to the game system, as it writes it: checked when the system is read with it (CAM-3). */
-export type CampaignData = Partial<Record<(typeof campaignDataNames)[number], unknown>>;
+/** What campaign.yaml adds to the game system, as it writes it, and the settings an extension adds (CAM-2): checked when the system is read with it (CAM-3). */
+export type CampaignData = Partial<Record<(typeof campaignDataNames)[number] | "settings", unknown>>;
 
 /** What an extension or the campaign adds to the game system (CAM-1, CAM-2): from where, as messages name it, and what. */
 export interface SystemLayer
@@ -29,7 +29,7 @@ export function withCampaignData(raw: unknown, data: CampaignData): Record<strin
     const base = isObject(raw) ? raw : {};
     const merged: Record<string, unknown> = { ...base };
 
-    for (const key of ["fields", "tables", "computed", "counters", "condition-icons", "square-kinds"] as const) {
+    for (const key of ["fields", "tables", "computed", "counters", "condition-icons", "square-kinds", "settings"] as const) {
         const added = mapOf(data[key], key);
         merged[key] = added === undefined ? base[key] : { ...withoutNames(isObject(base[key]) ? base[key] : {}, Object.keys(added)), ...added };
     }

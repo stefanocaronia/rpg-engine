@@ -135,7 +135,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
     const voices = writing() ? [] : speakersOf(game.party);
     const speakers = voices.length === 0 ? undefined : { list: voices, speaking: speakerNow(voices, chat.picked, game.speaks)?.name, onPick: (name: string) => chat.pick({ name, over: game.speaks }) };
     const switcher = open?.changes === true && playing !== undefined && playing.models.length > 0
-        ? <ModelSwitch chat={chat} open={open} host={playing} phone={phone} onPicked={() => setSheet(false)} />
+        ? <ModelSwitch chat={chat} open={open} host={playing} whole={choiceLine(shown, open)} phone={phone} onPicked={() => setSheet(false)} />
         : undefined;
     return (
         <section
@@ -250,14 +250,22 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
  * chosen, else as its list says. Another model is asked with its level: the one chosen where that model takes it, else the one proposed for it; with none where
  * its levels are not known until it is chosen. On a phone it changes from the chat's sheet, named and described by the sheet's lines.
  */
-function ModelSwitch({ chat, open, host, phone, onPicked }: { chat: MasterChat; open: NonNullable<MasterShown["chat"]>; host: ChatHost; phone: boolean; onPicked(): void; })
+function ModelSwitch({ chat, open, host, whole, phone, onPicked }: {
+    chat: MasterChat;
+    open: NonNullable<MasterShown["chat"]>;
+    host: ChatHost;
+    /** The app, the model and its level in a line. */
+    whole: string;
+    phone: boolean;
+    onPicked(): void;
+})
 {
     return (
         <ModelPicker
             host={host}
             id="chat-switch"
             foot={!phone}
-            {...(phone ? { labelledBy: chatSheetLabel, describedBy: chatSheetNote } : {})}
+            {...(phone ? { labelledBy: chatSheetLabel, describedBy: chatSheetNote } : { whole })}
             model={open.model}
             effort={open.effort}
             efforts={open.efforts}

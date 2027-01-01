@@ -43,7 +43,7 @@ export function readableSystems(folders: string[]): GameSystem[]
 export function findCampaignSystem(folders: string[], name: string, layers: SystemLayer[], ruleset?: string): { system?: GameSystem; refused: { from: string; problem: string; }[]; }
 {
     const found = systemFolders(folders).find((candidate) => comparableText(candidate.name) === comparableText(name.trim()));
-    const given = layers.filter((layer) => campaignDataNames.some((key) => layer.data[key] !== undefined && layer.data[key] !== null));
+    const given = layers.filter((layer) => ([...campaignDataNames, "settings"] as const).some((key) => layer.data[key] !== undefined && layer.data[key] !== null));
 
     if (found === undefined) {
         return { refused: [] };

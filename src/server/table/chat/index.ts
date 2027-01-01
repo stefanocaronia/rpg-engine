@@ -23,6 +23,7 @@ export function tableChat(options: TableChatOptions): TableChat
         shown: () => shown(state),
         open: (choice) => openChat(state, choice),
         hostWish: (wish) => hostWish(state, wish),
+        followWork: () => state.access?.followWork(),
         changeModel: (model, effort) => changeModel(state, model, effort),
         renew: () => renew(state),
         say: (text, shownText, files, quiet, note, speaker) => say(state, text, shownText, files, quiet, note, speaker),

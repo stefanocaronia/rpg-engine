@@ -57,7 +57,7 @@ export function clearSetting(root: string, name: string): boolean
  * Writes a setting that is not the campaign's own but one a game system adds (DAT-10), as text, keeping the rest of campaign.yaml as it is; its value is checked by
  * who knows the system. Returns whether it changed.
  */
-export function changeOtherSetting(root: string, name: string, value: string): boolean
+export function changeOtherSetting(root: string, name: string, value: string | undefined): boolean
 {
     if ((settingNames as string[]).some((setting) => comparableText(setting) === comparableText(name))) {
         throw new Error(`${name} is a setting of the campaign: change it as one.`);
@@ -69,7 +69,12 @@ export function changeOtherSetting(root: string, name: string, value: string): b
         return false;
     }
 
-    document.set(name, value);
+    if (value === undefined) {
+        document.delete(name);
+    } else {
+        document.set(name, value);
+    }
+
     saveSettings(root, document);
     return true;
 }

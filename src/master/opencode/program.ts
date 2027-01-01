@@ -31,16 +31,15 @@ export function openCodeEnvironment(environment: NodeJS.ProcessEnv): NodeJS.Proc
 }
 
 /**
- * The environment of the master's OpenCode at the table in `folder`: its own tools that read files denied where the kinds allowed hold no read, its shell
- * where they hold none, and any folder outside the campaign always; every MCP server but the game's off. Given for this process alone beside the
- * campaign's opencode.json, so that a chat opened by hand keeps the player's.
+ * The environment of the master's OpenCode at the table in `folder`: every tool denied before it runs but those of the kinds allowed, one a later version
+ * brings too, and any folder outside the campaign; every MCP server but the game's off. Given for this process alone beside the campaign's opencode.json,
+ * so that a chat opened by hand keeps the player's.
  */
 export function masterEnvironment(environment: NodeJS.ProcessEnv, allowed: ToolKind[], folder: string): NodeJS.ProcessEnv
 {
-    const reading = allowed.includes("read") ? {} : Object.fromEntries(readingTools.map((tool) => [tool, "deny"]));
-    // A shell the table refuses is never offered: OpenCode cancels a turn after a refused one.
-    const shell = allowed.includes("shell") ? {} : { bash: "deny" };
-    const settings = { permission: { ...reading, ...shell, external_directory: "deny" }, ...playerServersOff(folder, environment) };
+    const permissions = [{ action: "*", resource: "*", effect: "deny" }, ...allowed.flatMap((kind) => toolsOfKind[kind] ?? []).map((tool) => ({ resource: "*", ...tool, effect: "allow" }))];
+    // For every agent, and again for the one that plays, OpenCode's own: an agent's rules come after everyone's, and the last that matches decides.
+    const settings = { permissions, default_agent: playingAgent, agents: { [playingAgent]: { disabled: false, permissions } }, ...playerServersOff(folder, environment) };
     return { ...environment, OPENCODE_CONFIG_CONTENT: JSON.stringify(settings) };
 }
 
@@ -51,8 +50,19 @@ export function listingEnvironment(environment: NodeJS.ProcessEnv, folder: strin
     return off.mcp === undefined ? environment : { ...environment, OPENCODE_CONFIG_CONTENT: JSON.stringify(off) };
 }
 
-// OpenCode's tools that read files, by their permission's names.
-const readingTools = ["read", "glob", "grep", "list"];
+// OpenCode's agent of every chat where the player chose none of their own.
+const playingAgent = "build";
+
+// What OpenCode asks permission for, by the kinds the table knows: the rpg server's commands, run within execute, the character's agent alone, the web.
+const toolsOfKind: Partial<Record<ToolKind, { action: string; resource?: string; }[]>> = {
+    rpg: [{ action: "execute" }, { action: "rpg_*" }],
+    agent: [{ action: "subagent", resource: "rpg-character" }],
+    web: [{ action: "websearch" }],
+    fetch: [{ action: "webfetch" }],
+    read: [{ action: "read" }, { action: "glob" }, { action: "grep" }, { action: "list" }],
+    shell: [{ action: "shell" }],
+    write: [{ action: "edit" }],
+};
 
 /** The environment of OpenCode in a folder: it takes the folder it works in from PWD, not from where its process starts. */
 export function inFolder(environment: NodeJS.ProcessEnv, folder: string): NodeJS.ProcessEnv

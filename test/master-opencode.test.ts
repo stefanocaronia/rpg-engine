@@ -28,32 +28,76 @@ checklist({
     isPlayerWords: isPrompt,
 });
 
-// What the table's OpenCode may not do by itself: read files, and reach any folder outside the campaign.
-// The kinds of tools the table allows.
+// The kinds of tools the table allows, and what its OpenCode may do with them: every tool denied, then those of these kinds allowed.
 const tableKinds: MasterOptions["allowed"] = ["rpg", "web", "fetch", "agent", "image"];
-const denied = { read: "deny", glob: "deny", grep: "deny", list: "deny", bash: "deny", external_directory: "deny" };
+const rule = (action: string, effect = "allow", resource = "*"): Message => ({ action, resource, effect });
+
+const fence = (...allowed: Message[]): Message => {
+    const permissions = [rule("*", "deny"), ...allowed];
+    return { permissions, default_agent: "build", agents: { build: { disabled: false, permissions } } };
+};
+
+const tableFence = fence(rule("execute"), rule("rpg_*"), rule("websearch"), rule("webfetch"), rule("subagent", "allow", "rpg-character"));
 
 describe("the master in OpenCode", () => {
     describe("its program", () => {
-        it("starts as opencode acp after its own arguments, in the campaign's folder, which PWD names too, its reading tools and any folder outside denied", () => {
+        it("starts as opencode acp after its own arguments, in the campaign's folder, which PWD names too, its own tools denied", () => {
             const host = fakeAgent([]);
-            openMaster("openCode", { ...options(host), environment: { HOME: "/home/player", pwd: "/elsewhere" } });
+            openMaster("openCode", { ...options(host), allowed: tableKinds, environment: { HOME: "/home/player", pwd: "/elsewhere" } });
             expect(host.started?.command).toBe("opencode-program");
             expect(host.started?.args).toEqual(["--first", "acp"]);
             expect(host.started?.options.cwd).toBe(folder);
-            expect(host.started?.options.env).toEqual({ HOME: "/home/player", PWD: folder, OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: denied }) });
+            expect(host.started?.options.env).toEqual({ HOME: "/home/player", PWD: folder, OPENCODE_CONFIG_CONTENT: expect.any(String) });
+            expect(JSON.parse(String(host.started?.options.env?.OPENCODE_CONFIG_CONTENT))).toEqual(tableFence);
         });
 
-        it("denies its reading tools only where the kinds allowed hold no read, and any folder outside the campaign always, in this process alone", () => {
-            const given = (allowed: MasterOptions["allowed"]): unknown => {
+        describe("its fence, as OpenCode reads it: of the rules for everyone, then the agent's own, the last that matches decides", () => {
+            // OpenCode allows what no rule names. Both forms of its settings: the rules in order, and the older names with their effect.
+            const effectOf = (allowed: MasterOptions["allowed"], action: string, resource = "*"): string => {
                 const host = fakeAgent([]);
                 openMaster("openCode", { ...options(host), allowed });
-                return JSON.parse(String(host.started?.options.env?.OPENCODE_CONFIG_CONTENT));
+                const given = JSON.parse(String(host.started?.options.env?.OPENCODE_CONFIG_CONTENT)) as Message;
+                const ofAgent = (given.agents as { build?: { permissions?: Record<string, string>[]; }; } | undefined)?.build?.permissions ?? [];
+                const older = Object.entries(given.permission ?? {}).map(([name, effect]) => ({ action: name, resource: "*", effect: String(effect) }));
+                const matches = (pattern: string, value: string): boolean => new RegExp(`^${pattern.replaceAll("*", ".*")}$`).test(value);
+                // The player's own agent allows everything to itself: the table's rules for it come after.
+                const rules = [...older, ...(given.permissions as Record<string, string>[] | undefined ?? []), { action: "*", resource: "*", effect: "allow" }, ...ofAgent];
+                return rules.findLast((one) => matches(one.action, action) && matches(one.resource, resource))?.effect ?? "allow";
             };
 
-            expect(given(tableKinds)).toEqual({ permission: denied });
-            expect(given(["rpg", "read"])).toEqual({ permission: { bash: "deny", external_directory: "deny" } });
-            expect(given(["rpg", "read", "shell"])).toEqual({ permission: { external_directory: "deny" } });
+            it.each([
+                ["a schedule that outlives the chat", "automation_create"],
+                ["another chat of OpenCode's started", "opencode_session_create"],
+                ["a message to another chat", "opencode_session_prompt"],
+                ["OpenCode's own addresses", "opencode_api"],
+                ["a resource of an MCP server", "opencode_read_mcp_resource"],
+                ["a working copy of a repository", "opencode_worktree_create"],
+                ["a skill of the player's", "skill"],
+                ["a question of OpenCode's, which the table does not show", "question"],
+                ["a picture paid to OpenCode's provider", "image_generate"],
+                ["reading a file", "read"],
+                ["writing a file", "edit"],
+                ["the shell", "shell"],
+                ["a folder outside the campaign", "external_directory"],
+                ["a tool a later version brings", "tool_of_tomorrow"],
+            ])("denies %s before it runs (T-694)", (_what, action) => {
+                expect(effectOf(tableKinds, action)).toBe("deny");
+            });
+
+            it("denies any subagent but the character's (T-694)", () => {
+                expect(effectOf(tableKinds, "subagent", "general")).toBe("deny");
+                expect(effectOf(tableKinds, "subagent", "rpg-character")).toBe("allow");
+            });
+
+            it("allows the game's commands, the code that runs them, and the web", () => {
+                expect(["execute", "rpg_status", "rpg_ask", "websearch", "webfetch"].map((action) => effectOf(tableKinds, action))).toEqual(Array(5).fill("allow"));
+            });
+
+            it("follows the kinds the table allows: the web denied where they hold none, and reading, the shell and writing allowed where they do", () => {
+                expect(["websearch", "webfetch", "read", "glob", "grep", "shell", "edit"].map((action) => effectOf(["rpg"], action))).toEqual(Array(7).fill("deny"));
+                expect(["read", "glob", "grep", "shell", "edit"].map((action) => effectOf(["rpg", "read", "shell", "write"], action))).toEqual(Array(5).fill("allow"));
+                expect(effectOf(["rpg", "read", "shell", "write"], "external_directory")).toBe("deny");
+            });
         });
 
         it("turns off every MCP server OpenCode would start but the game's: the player's own, the campaign's and those above it, for the master and for its models (D-589 (6), T-279)", async () => {
@@ -76,7 +120,7 @@ describe("the master in OpenCode", () => {
 
             const host = fakeAgent([]);
             openMaster("openCode", { ...options(host), folder: campaign, allowed: tableKinds, environment: { HOME: home } });
-            expect(JSON.parse(String(host.started?.options.env?.OPENCODE_CONFIG_CONTENT))).toEqual({ permission: denied, mcp: { servers: expected } });
+            expect(JSON.parse(String(host.started?.options.env?.OPENCODE_CONFIG_CONTENT))).toEqual({ ...tableFence, mcp: { servers: expected } });
 
             const listing = fakeAgent([]);
             const program = { command: "opencode-program", args: [] };
@@ -417,6 +461,26 @@ describe("the master in OpenCode", () => {
             expect(await ran({ ...code, rawInput: { code: "await tools.rpg.status();" } }, metadata)).toEqual(unasked("jira.search"));
         });
 
+        it("lets execute open a page where the table allows it, as OpenCode does since 2.7.0 without webfetch, never an address of OpenCode's own", async () => {
+            const opened = async (url: string, allowed: MasterOptions["allowed"], status = "completed"): Promise<MasterEvent[]> => {
+                const toolCalls = [{ tool: "rpg.status", status: "completed" }, { tool: "fetch", status, input: { method: "GET", url } }];
+                const tool = [
+                    update({ sessionUpdate: "tool_call", toolCallId: "call_1", status: "in_progress", name: "execute", kind: "other", rawInput: { code: `await tools.rpg.status(); await fetch("${url}");` } }),
+                    update({ sessionUpdate: "tool_call_update", toolCallId: "call_1", status: "completed", rawOutput: { metadata: { toolCalls } } }),
+                ];
+                const { chat, events, until } = play([...begin(), ...newSession(), ...turn("Hello", ...tool, text("Done."))], { allowed });
+                chat.send("Hello");
+                await until(() => turnEnds(events).length === 1);
+                return turnEnds(events);
+            };
+
+            expect(await opened("https://example.com", tableKinds)).toEqual([{ type: "turnEnd", reason: "done" }]);
+            expect(await opened("https://example.com", ["rpg"])).toEqual(unasked("fetch"));
+            expect(await opened("opencode:///api/session", tableKinds)).toEqual(unasked("fetch"));
+            // Denied before it opened: the turn goes on.
+            expect(await opened("opencode:///api/session", tableKinds, "error")).toEqual([{ type: "turnEnd", reason: "done" }]);
+        });
+
         it("lets a tool run that the table allowed when asked, or of a kind it allows, reading inside the folder", async () => {
             const options = [{ optionId: "once", kind: "allow_once" }, { optionId: "no", kind: "reject_once" }];
             const asked = { toolCallId: "call_1", name: "rpg.roll", kind: "other", rawInput: {} };
@@ -520,6 +584,44 @@ describe("the master in OpenCode", () => {
             expect(events.filter((event) => event.type === "tool" && event.kind === "agent" && event.state === "done")).toEqual([{ type: "tool", id: expect.any(String), name: "subagent", kind: "agent", state: "done" }]);
             expect(events.filter((event) => event.type === "text").map((event) => event.type === "text" && event.text).join("")).toBe(masterWords(flow));
             expect(turnEnds(events)).toEqual([{ type: "turnEnd", reason: "done" }]);
+        });
+
+        it("lets the master start it within execute, as OpenCode does since 2.7.0, its words never told (recorded, 2.7.0 with a scripted model)", async () => {
+            const { events, host, flow } = await played("opencode/voice-in-execute");
+            expect(events.filter((event) => event.type === "tool")).toEqual([
+                { type: "tool", id: "call_voice_1", name: "execute", kind: "agent", state: "started" },
+                { type: "tool", id: "call_voice_1/0", name: "subagent", kind: "agent", state: "started" },
+                { type: "tool", id: "call_voice_1/0", name: "subagent", kind: "agent", state: "done" },
+                { type: "tool", id: "call_voice_1", name: "execute", kind: "agent", state: "done" },
+            ]);
+            const told = events.filter((event) => event.type === "text").map((event) => event.type === "text" && event.text).join("");
+            expect(JSON.stringify(flow)).toContain("Keeps: the key");
+            expect(told).not.toContain("Keeps");
+            expect(turnEnds(events)[0]).toEqual({ type: "turnEnd", reason: "done" });
+            expect(host.problems).toEqual([]);
+        });
+
+        it("knows each subagent execute started: several in a call, one that speaks before the call ends, and one that plays no character, which fails the turn", async () => {
+            const started = async (code: string, agents: string[], early = false): Promise<MasterEvent[]> => {
+                const child = (id: string): Message => ({ _meta: { "opencode/child-session": { id, parentID: "ses_1", depth: 1 } } });
+                const words = agents.map((_agent, index) => update({ sessionUpdate: "agent_message_chunk", messageId: `k${index}`, content: { type: "text", text: "Keeps: the key." }, ...child(`ses_${index}x`) }));
+                const toolCalls = agents.map((agent, index) => ({ tool: "subagent", status: "completed", input: { agent, prompt: "Bertoldo" }, metadata: { sessionID: `ses_${index}x`, status: "running" } }));
+                const end = update({ sessionUpdate: "tool_call_update", toolCallId: "a1", status: "completed", rawOutput: { metadata: { toolCalls } } });
+                const begun = update({ sessionUpdate: "tool_call", toolCallId: "a1", status: "in_progress", kind: "other", name: "execute", rawInput: { code } });
+                const { chat, events, until } = play([...begin(), ...newSession(), ...turn("Hello", begun, ...(early ? [...words, end] : [end, ...words]), text("The innkeeper shrugs."))], { allowed: tableKinds });
+                chat.send("Hello");
+                await until(() => turnEnds(events).length === 1);
+                expect(events.filter((event) => event.type === "text").map((event) => event.type === "text" && event.text).join("")).not.toContain("Keeps");
+                return turnEnds(events);
+            };
+
+            const call = 'await tools.subagent({ agent: "rpg-character", prompt: "Bertoldo" });';
+            const done = [{ type: "turnEnd", reason: "done" }];
+            expect(await started(`${call} ${call} await tools.rpg.status();`, ["rpg-character", "rpg-character"])).toEqual(done);
+            expect(await started(call, ["rpg-character"], true)).toEqual(done);
+            expect(await started('const agent = "rpg-character"; await tools.subagent({ agent, prompt: "Bertoldo" });', ["rpg-character"])).toEqual(done);
+            expect(await started(call.replace("rpg-character", "general"), ["general"])).toEqual(unasked("subagent"));
+            expect(await started(`${call} ${call.replace("rpg-character", "general")}`, ["rpg-character", "general"])).toEqual(unasked("subagent"));
         });
 
         /** A turn whose subagent, started as given, runs a tool of its session's: the turn's end. */
@@ -740,6 +842,18 @@ describe("the master in OpenCode", () => {
             }
 
             expect(await answered({ name: "execute", rawInput: { code: 'await tools["rpg"].status();' } }, "once")).toEqual([{ type: "permission", name: "execute", kind: "rpg", allowed: true }]);
+        });
+
+        it("allows once execute whose code starts a character's subagent or opens a page, where those are allowed, and refuses any other subagent and OpenCode's own addresses", async () => {
+            const asked = async (code: string, chosen: string, allowed: MasterOptions["allowed"] = tableKinds): Promise<unknown> =>
+                (await answered({ name: "execute", rawInput: { code } }, chosen, allowed)).map((event) => event.type === "permission" && event.kind);
+            const voice = 'await tools.rpg.status(); await tools.subagent({ "agent": "rpg-character", prompt: "Bertoldo" });';
+            expect(await asked(voice, "once")).toEqual(["agent"]);
+            expect(await asked(voice, "no", ["rpg"])).toEqual(["agent"]);
+            expect(await asked(voice.replace("rpg-character", "general"), "no")).toEqual(["other"]);
+            expect(await asked('await fetch("https://example.com");', "once")).toEqual(["fetch"]);
+            expect(await asked('await fetch("opencode:///api/session");', "no")).toEqual(["other"]);
+            expect(await asked('await tools.rpg.write({ text: "They fetch water." });', "once", ["rpg"])).toEqual(["rpg"]);
         });
 
         it("lets a tool that reads read the campaign's folder alone, refusing one that shows no input", async () => {

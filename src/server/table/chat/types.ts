@@ -16,6 +16,8 @@ export interface TableChat extends PageMaster
     open(choice: ChatChoice): RefusalBody | undefined;
     /** What the page asks of an AI app: its sign-in started or cancelled, its installation, a look again at each one's account; why not, as a refusal. */
     hostWish(wish: HostWish): RefusalBody | undefined;
+    /** Sees what another window of the engine does to the AI apps, as an update started or ended, and tells the page: each second while one is open. */
+    followWork(): void;
     /** Another model, and effort where given, for the open chat between two turns; why not, as a refusal. */
     changeModel(model: string, effort?: string): RefusalBody | undefined;
     /** A new chat in the same host and model, after the master's last turn writes into the campaign what is open; why not, as a refusal. */

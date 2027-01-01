@@ -4,7 +4,7 @@ A character with a will of their own (a companion; one the party argues, bargain
 
 - the player asks them to choose, to judge, or to keep a secret;
 - someone tries to persuade, deceive, threaten or question them;
-- they must choose between what they want and what the party wants: betray, confess, flee, accept;
+- what is asked of them crosses what they want, fear or have promised: to obey in silence is their choice too;
 - the story reaches one of their secrets or red lines.
 
 Once per moment; again only when something new is put to them: a proof, an offer, a threat. Greetings, directions and small talk you voice yourself.

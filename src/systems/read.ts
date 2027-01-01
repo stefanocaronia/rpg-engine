@@ -244,6 +244,13 @@ function turnUseOf(use: string, rule: NonNullable<SystemData["turn-uses"]>[strin
     };
 }
 
+/** The value of a setting that holds until another is chosen (DAT-19). */
+function standingOf(values: NonNullable<SystemData["settings"]>[string]): { standing?: string; }
+{
+    const found = Object.entries(values).find(([, meaning]) => typeof meaning === "object" && meaning.default === true);
+    return found === undefined ? {} : { standing: found[0] };
+}
+
 /** The settings the setup asks, each with what its values mean. */
 function settingsOf(data: SystemData): GameSystem["settings"]
 {
@@ -252,8 +259,10 @@ function settingsOf(data: SystemData): GameSystem["settings"]
     return [...versions, ...Object.entries(data.settings ?? {})].map(([setting, values]) => ({
         name: setting,
         ...(typeof values.about === "string" ? { about: values.about } : {}),
+        ...(typeof values.text === "number" ? { text: values.text } : {}),
+        ...standingOf(values),
         values: Object.entries(values).flatMap(([value, meaning]) =>
-            typeof meaning === "string" ? [] : [{
+            typeof meaning !== "object" ? [] : [{
                 value,
                 means: meaning.means,
                 ...(meaning.player === undefined ? {} : { player: meaning.player }),

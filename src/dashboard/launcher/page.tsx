@@ -6,7 +6,7 @@ import type { RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { HostWish } from "../api.ts";
 import { HostRows, Independent } from "../chat/apps.tsx";
-import { anyHostReady } from "../chat/choice.ts";
+import { anyHostUsable } from "../chat/choice.ts";
 import { useLookAgain } from "../chat/start.tsx";
 import { Confirm } from "../parts/confirm.tsx";
 import { LogFile } from "../parts/log-file.tsx";
@@ -63,8 +63,8 @@ export function Launcher({ asked, held = false }: { asked?: string | undefined; 
 
     const hosts = launcher?.hosts ?? [];
     useLookAgain((asked) => void work.wish(asked));
-    // Until an app is ready the master cannot play: the apps come first, in the gold of what the player does next.
-    const appsFirst = launcher !== undefined && hosts.length > 0 && !anyHostReady(hosts);
+    // Until an app is there the master cannot play: the apps come first, in the gold of what the player does next.
+    const appsFirst = launcher !== undefined && hosts.length > 0 && !anyHostUsable(hosts);
     const campaigns = launcher?.campaigns ?? [];
     const { games, adventures } = campaignGroups(campaigns);
     const listed = (root: string | undefined): boolean => root !== undefined && campaigns.some((campaign) => campaign.root === root);

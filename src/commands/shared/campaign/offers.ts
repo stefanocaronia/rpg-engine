@@ -3,6 +3,7 @@ import { customLevel, customLevels, customSettings, readOneSetting, readSettings
 import type { Context } from "../../../core/context.ts";
 import { sameWord } from "../../../core/text.ts";
 import { engineOfferings, engineSettingValue, heldSettings, offeredEngineValues, playedValueOf, readableSystems, type SystemSetting } from "../../../systems/index.ts";
+import { campaignExtensions } from "../packages/extensions.ts";
 import { partText } from "./parts.ts";
 import { campaignSystem, playedSettingValue, valuesText } from "./world.ts";
 
@@ -11,6 +12,12 @@ export function heldSystemSettings(root: string, context: Context): SystemSettin
 {
     const system = campaignSystem(root, context);
     return system === undefined ? [] : heldSettings(system, played(root, context));
+}
+
+/** The extension of the campaign that adds a setting (DAT-19), by its name; undefined for the system's own. */
+export function settingOwner(root: string, context: Context, setting: string): string | undefined
+{
+    return campaignExtensions(root, context).extensions.find((extension) => Object.keys(extension.adds.settings ?? {}).some((name) => sameWord(name, setting)))?.name;
 }
 
 /** The values the game offers of an engine's setting (DAT-16): those the system and the values it plays share; undefined when none of them narrows it. */
@@ -50,7 +57,7 @@ export function missingWithSystems(root: string, missing: string[], context: Con
     const unoffered = (name: string): boolean => written[name] !== undefined && written[name] !== null && playedEngineSetting(root, context, name) === undefined;
     const engine = settingNames.filter((name) => (missing.includes(name) || unoffered(name)) && !isFixedSetting(root, context, name));
     // What the system adds to the setup, with its values: config says what each means (DAT-10); first those the others depend on (DAT-16, DAT-17).
-    const added = heldSystemSettings(root, context).filter((setting) => playedSettingValue(root, context, setting) === undefined);
+    const added = heldSystemSettings(root, context).filter((setting) => setting.text === undefined && playedSettingValue(root, context, setting) === undefined);
     const named = (settings: SystemSetting[]): string[] => settings.map((setting) => `${setting.name} (${valuesText(setting)})`);
     const first = named(added.filter(isLeading));
     // The system first (D-167): the other settings may depend on the game.

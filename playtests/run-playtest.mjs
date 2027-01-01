@@ -831,7 +831,7 @@ function readOptions()
             throw new Error("--master-host codex needs --master-model, one of the models Codex lists on the page, such as gpt-6.2-astra, or --master-oss for a local model.");
         }
 
-        values["master-model"] ??= "claude-opus-5-5";
+        values["master-model"] ??= "claude-opus-5-6";
 
         if (values["master-oss"] !== undefined && values["master-host"] !== "codex") {
             throw new Error("--master-oss names a local model for Codex: add --master-host codex.");

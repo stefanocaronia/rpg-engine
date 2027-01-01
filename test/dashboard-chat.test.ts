@@ -27,7 +27,7 @@ import {
     worded,
 } from "../src/dashboard/chat/chat.ts";
 import {
-    anyHostReady,
+    anyHostUsable,
     chatBefore,
     choiceOf,
     effortsOf,
@@ -591,12 +591,16 @@ describe("the first access to an app, and the model for who does not know them (
         expect(hostState(later)).toBe("later");
         expect(hostState({ ...later, found: false })).toBe("later");
         expect([hostStateWords("ready"), hostStateWords("signIn"), hostStateWords("install")]).toEqual([undefined, "to set up", "to install"]);
-        expect([anyHostReady([signedOut, toInstall, later]), anyHostReady([signedOut, claude])]).toEqual([false, true]);
+        expect([anyHostUsable([signedOut, toInstall, later]), anyHostUsable([signedOut, claude])]).toEqual([false, true]);
     });
 
     it("starts from the last app if ready, else the first ready, else the first to set up; none while every app is to install", () => {
         const last = { host: "codex", model: "gpt", resumable: true };
         expect(firstChoice({ hosts: [claude, codex], last })).toEqual({ host: "codex", model: "gpt", effort: "low" });
+        // Being updated as the page opens, even with its program away for a moment, the last app keeps its place, and the launcher asks for no other (T-685).
+        const updating = { ...codex, found: false, updating: true as const };
+        expect(firstChoice({ hosts: [claude, updating], last })).toMatchObject({ host: "codex", model: "gpt" });
+        expect(anyHostUsable([updating])).toBe(true);
         expect(firstChoice({ hosts: [claude, signedOut], last })).toEqual({ host: "claudeCode", model: "sonnet", effort: "medium" });
         expect(firstChoice({ hosts: [toInstall, signedOut, later] })).toEqual({ host: "codex", model: "gpt", effort: "low" });
         expect(firstChoice({ hosts: [{ ...signedOut, signingIn: true }] })).toEqual({ host: "codex", model: "gpt", effort: "low" });

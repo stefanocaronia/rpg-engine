@@ -355,6 +355,10 @@ export interface Helpers
     updateApp?(host: HostId, program: AppProgram): Promise<HelperFailure | undefined>;
     /** Whether this window of the engine, or another, is updating a host's program: it is not started meanwhile. */
     updatingApp?(host: HostId): boolean;
+    /** Whether any app is being installed or updated on this computer, in this window of the engine or another: one at a time. */
+    workingOnApps?(): boolean;
+    /** Why the last update of a host's program failed, whichever window of the engine ran it, once it ended: undefined where it was done. */
+    updateFailed?(host: HostId): HelperFailure | undefined;
 }
 
 /** What writes text from a brief outside the chat (D-406): whether it can now, and its answer, none when it gave none. */

@@ -64,6 +64,11 @@
         outline-offset: -2px !important;
     }
 
+    /* So the model under the chat's words, whose line cuts what stands out of it. */
+    .model-switch:focus-visible {
+        outline-offset: -2px !important;
+    }
+
     .quest-cover-top :focus-visible {
         outline-color: #f3f4fa !important;
     }

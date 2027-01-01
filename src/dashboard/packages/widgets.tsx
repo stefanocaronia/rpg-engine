@@ -7,6 +7,7 @@ import type { PackageCode, ShownModule, ShownWidget, WidgetPage, WidgetPart, Wid
 import { CardHead, useMedia } from "../parts/card.tsx";
 import { iconPath } from "../parts/icons.tsx";
 import { fewMarks, mostMarks } from "../parts/layout.ts";
+import { OutLink } from "../parts/out-link.tsx";
 import { PhoneSheet } from "../parts/phone-sheet.tsx";
 import { sideOf, Token } from "../sheet/party.tsx";
 import { isolated, numberText, pageDirection, pageLocale, t } from "../text.ts";
@@ -448,6 +449,16 @@ export function Part({ part }: { part: WidgetPart; })
         return (
             <p class="widget-text" dir="auto">
                 <Text text={part.text} />
+            </p>
+        );
+    }
+
+    if ("credit" in part) {
+        return (
+            <p class="widget-credit">
+                <OutLink href={part.href}>
+                    <Text text={part.credit} />
+                </OutLink>
             </p>
         );
     }

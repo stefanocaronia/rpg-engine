@@ -14,6 +14,7 @@ import { playedOnly } from "../../campaign/play-only.ts";
 import { behindTheScreen, sealHiddenRoll } from "../../scene/master-rolls.ts";
 import { newDatedLogEntry } from "../../time/time.ts";
 import { addEffect, endEffect, setPackageFields } from "./changes.ts";
+import { createPackagePage } from "./create.ts";
 import { statePath } from "./state.ts";
 import { packageText, toldOf } from "./texts.ts";
 import { gameViewOf } from "./view.ts";
@@ -47,6 +48,10 @@ export function gameOf(root: string, context: Context, code: CodePackage, option
         set: (page, values, why) => {
             live();
             setPackageFields(root, context, code, page, values, why);
+        },
+        create: (page, why) => {
+            live();
+            return createPackagePage(root, context, page, why);
         },
         addEffect: (page, effect, why) => {
             live();
