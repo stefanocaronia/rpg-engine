@@ -76,23 +76,6 @@ const leastSide = 48;
 // How far the edges of a pile show, whatever it holds.
 const pileEdge = 8;
 
-// How much of a card must show beside the next for a finger to be sure of it.
-const sureTouch = 36;
-
-/** Whether the cards the player chooses from, seeing what they are, lie so close on a phone that a finger may take the next one: a long hand. */
-export function isTight(lying: Lying[], spots: Spot[], room: Room): boolean
-{
-    return room.phone && lying.some((card, at) => {
-        const next = lying[at + 1];
-        return isChosen(card) && next !== undefined && isChosen(next) && next.zone === card.zone && next.group === card.group && Math.abs(spots[at + 1].x - spots[at].x) < sureTouch;
-    });
-}
-
-function isChosen({ touch, card }: Lying): boolean
-{
-    return touch !== undefined && card.title !== undefined;
-}
-
 /** Lays the cards, in their order. */
 export function layCards(lying: Lying[], { pile, empty }: Around, room: Room): Layout
 {

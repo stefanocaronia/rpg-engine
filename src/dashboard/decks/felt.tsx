@@ -7,7 +7,7 @@ import type { CardsAsked, SeenCard, ShownDeck, ShownHand } from "../data.ts";
 import { strangerLabel } from "../parts/labels.ts";
 import { capitalized, t } from "../text.ts";
 import { CardBack, CardFace, cardLabel, LargeCard } from "./card.tsx";
-import { isNamedSlot, isTight, type Label, layCards, type Room, type Spot } from "./laying.ts";
+import { isNamedSlot, type Label, layCards, type Room, type Spot } from "./laying.ts";
 import { deckAsked, lookedGroup, type Lying, lyingCards } from "./lying.ts";
 import { matched, type Sprite } from "./sprites.ts";
 
@@ -26,10 +26,7 @@ export interface Touch
 {
     asked: CardsAsked | undefined;
     picked: number[];
-    /** The card raised by a first touch, that waits for the second. */
-    raised: number | undefined;
-    /** A touch on a card asked; unsure, when a finger may have taken the one beside. */
-    onPick(place: number, isUnsure: boolean): void;
+    onPick(place: number): void;
     /** A touch on the deck: a card drawn for fun, or one more of those the master asks from it. */
     onDraw?: (() => void) | undefined;
 }
@@ -40,27 +37,17 @@ export function Felt({ deck, phone, touch, shuffles, controls }: { deck: ShownDe
     const felt = useRef<HTMLDivElement>(null);
     const room = useRoom(felt, phone);
     const [large, setLarge] = useState<{ card: SeenCard; where: string | undefined; }>();
-    const [reached, setReached] = useState<number>();
-    const { asked, picked, raised } = touch;
+    const [reached, setReached] = useState(0);
+    const { asked, picked } = touch;
     const lying = lyingCards(deck, asked, phone ? fanBacks.phone : fanBacks.wide);
     const { sprites, gone, isFirst } = useSprites(lying, picked);
     const how = deckAsked(deck, asked);
     const hasPile = how !== "fan" && (deck.count > deck.across.length || how === "pile");
     const layout = room === undefined ? undefined : layCards(sprites.map((sprite) => sprite.lying), { pile: hasPile, empty: how === "fan" && asked?.toTable === true ? Math.min(asked.most, 5) : 0 }, room);
     const home = layout?.pile ?? { x: (room?.width ?? 0) / 2, y: room?.height ?? 0, width: 80, turn: 0 };
-    const tight = layout !== undefined && room !== undefined && isTight(sprites.map((sprite) => sprite.lying), layout.cards, room);
-    // The one stop of Tab: the card last reached, else the first the master asks for, else the first that is a button.
-    const firstAsked = sprites.findIndex((sprite) => sprite.lying.touch !== undefined);
-    const stop = reached !== undefined && sprites[reached] !== undefined && isTouchable(sprites[reached].lying)
-        ? reached
-        : firstAsked !== -1
-        ? firstAsked
-        : sprites.findIndex((sprite) => isTouchable(sprite.lying));
+    // The one stop of Tab: the card last reached, else the first that is a button.
+    const stop = sprites[reached] !== undefined && isTouchable(sprites[reached].lying) ? reached : sprites.findIndex((sprite) => isTouchable(sprite.lying));
     const came = sprites.filter(({ nth, lying: { open, zone } }) => nth > 0 && open && (zone === "table" || zone === "across")).map(({ lying: { card } }) => cardLabel(card));
-
-    // A new question starts from its own cards, wherever the last one left the player.
-    const question = JSON.stringify(asked);
-    useEffect(() => setReached(undefined), [question]);
 
     // One stop of Tab for all the cards; the arrows go from one to the next, as they lie.
     const move = (event: KeyboardEvent): void => {
@@ -104,10 +91,9 @@ export function Felt({ deck, phone, touch, shuffles, controls }: { deck: ShownDe
                             nthThere={sprites.slice(0, at + 1).filter(({ lying: other }) => isTogether(other, sprite.lying)).length}
                             count={sprites.filter(({ lying: other }) => isTogether(other, sprite.lying)).length}
                             isPicked={sprite.lying.touch !== undefined && picked.includes(sprite.lying.touch)}
-                            isRaised={sprite.lying.touch !== undefined && sprite.lying.touch === raised}
                             isStop={at === stop}
                             onFocus={() => setReached(at)}
-                            onPick={(place, isByHand) => touch.onPick(place, tight && isByHand)}
+                            onPick={touch.onPick}
                             onLook={(card) => setLarge({ card, where: whereOf(sprite.lying, deck) })}
                         />
                     ))}
@@ -133,7 +119,7 @@ function isTouchable({ touch, card, zone }: Lying): boolean
  * A card on the table: a button that can be pressed where it is asked for or looked at closer, else one that only says how it lies; the same element wherever it
  * goes, so that it flies from where it was.
  */
-function TableCard({ sprite, at, spot, home, back, where, nthThere, count, isPicked, isRaised, isStop, onFocus, onPick, onLook }: {
+function TableCard({ sprite, at, spot, home, back, where, nthThere, count, isPicked, isStop, onFocus, onPick, onLook }: {
     sprite: Sprite;
     at: number;
     spot: Spot;
@@ -143,10 +129,9 @@ function TableCard({ sprite, at, spot, home, back, where, nthThere, count, isPic
     nthThere: number;
     count: number;
     isPicked: boolean;
-    isRaised: boolean;
     isStop: boolean;
     onFocus(): void;
-    onPick(place: number, isByHand: boolean): void;
+    onPick(place: number): void;
     onLook(card: SeenCard): void;
 })
 {
@@ -160,7 +145,6 @@ function TableCard({ sprite, at, spot, home, back, where, nthThere, count, isPic
         card.reversed === true && "reversed",
         touch !== undefined && "asked-card",
         isPicked && "picked",
-        isRaised && "raised",
         !open && card.title !== undefined && !isPile && "known",
         nth === 1 && "came",
         spot.covered === true && "covered",
@@ -184,8 +168,7 @@ function TableCard({ sprite, at, spot, home, back, where, nthThere, count, isPic
             aria-pressed={touch === undefined ? undefined : isPicked}
             tabIndex={isStop ? 0 : -1}
             onFocus={onFocus}
-            // A press of the keyboard, which has no detail, is on the card that has the focus: always sure.
-            onClick={({ detail }) => (touch === undefined ? onLook(card) : onPick(touch, detail > 0))}
+            onClick={() => (touch === undefined ? onLook(card) : onPick(touch))}
         >
             <Turning card={card} back={back} />
         </button>

@@ -2,7 +2,7 @@
 // out of play the player has fun with the deck, on the page alone, and has its back drawn again, which is the picture of its page.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { readDecks } from "../api.ts";
-import type { Asked, CardsAsked, ShownDeck } from "../data.ts";
+import type { Asked, ShownDeck } from "../data.ts";
 import { Icon } from "../parts/icons.tsx";
 import { PictureButton } from "../parts/picture.tsx";
 import { type Answering, useAnswering } from "../play/answers.tsx";
@@ -67,7 +67,6 @@ function DeckTable({ deck, asked, phone, who, ownWords, onAnswered }: { deck: Sh
 {
     const answering = useAnswering(asked ?? notAsked, false, onAnswered);
     const [picked, setPicked] = useState<number[]>([]);
-    const [raised, setRaised] = useState<number>();
     const [fun, setFun] = useState<Fun>();
     const [shuffles, setShuffles] = useState(0);
     const pick = asked?.pick;
@@ -75,10 +74,7 @@ function DeckTable({ deck, asked, phone, who, ownWords, onAnswered }: { deck: Sh
     const playing = isFree ? fun : undefined;
     const shown = useMemo(() => (playing === undefined ? deck : withFun(deck, playing)), [deck, playing]);
 
-    useEffect(() => {
-        setPicked([]);
-        setRaised(undefined);
-    }, [asked?.id]);
+    useEffect(() => setPicked([]), [asked?.id]);
 
     // The game takes the deck up again: the cards drawn for fun are over.
     useEffect(() => {
@@ -93,8 +89,8 @@ function DeckTable({ deck, asked, phone, who, ownWords, onAnswered }: { deck: Sh
         }
     };
 
-    // The cards asked go as the last is touched, or touched again where a finger may have taken the one beside; only when the player says how many, by Done.
-    const onPick = (place: number, isUnsure: boolean): void => {
+    // The cards asked go as the last is touched; only when the player says how many, by Done.
+    const onPick = (place: number): void => {
         if (pick === undefined || answering.gone) {
             return;
         }
@@ -102,36 +98,28 @@ function DeckTable({ deck, asked, phone, who, ownWords, onAnswered }: { deck: Sh
         const { least, most } = pick;
         const isAgain = picked.includes(place) && !(least === 1 && most === 1);
         const next = isAgain ? picked.filter((one) => one !== place) : most === 1 ? [place] : picked.length < most ? [...picked, place] : picked;
-        const isLast = least === most && next.length === most;
-
-        if (isLast && isUnsure && raised !== place) {
-            setRaised(place);
-            return;
-        }
-
-        setRaised(undefined);
         setPicked(next);
 
-        if (isLast) {
+        if (least === most && next.length === most) {
             send(next);
         }
     };
 
     const start = (): Fun => shuffled(deck, Math.random);
     const onDraw = pick !== undefined && deckAsked(deck, pick) === "pile"
-        ? () => onPick(picked.length, false)
+        ? () => onPick(picked.length)
         : isFree && (playing === undefined || playing.left.length > 0)
         ? () => setFun(drawn(playing ?? start()))
         : undefined;
     const focus = useKeptFocus();
     return (
         <div class="deck-table" {...focus}>
-            {asked !== undefined && pick !== undefined && <AskedCards asked={asked} answering={answering} picked={picked} isRaised={raised !== undefined} isPile={deckAsked(deck, pick) === "pile"} who={who} ownWords={ownWords} onDone={() => send(picked)} />}
+            {asked !== undefined && pick !== undefined && <AskedCards asked={asked} answering={answering} picked={picked} who={who} ownWords={ownWords} onDone={() => send(picked)} />}
             <Felt
                 shuffles={shuffles}
                 deck={shown}
                 phone={phone}
-                touch={{ asked: pick, picked, raised, onPick, onDraw: answering.gone ? undefined : onDraw }}
+                touch={{ asked: pick, picked, onPick, onDraw: answering.gone ? undefined : onDraw }}
                 controls={isFree && (playing?.drawn.length ?? 0) === 0 && deck.page !== undefined && <PictureButton page={deck.page} has={deck.back !== undefined} icon />}
             />
             {isFree && (
@@ -172,17 +160,8 @@ function FunButtons({ onDraw, onShuffle, onGather }: { onDraw: (() => void) | un
     );
 }
 
-/** What the master asks of the deck, over its table: the question, what to touch or how many cards are picked, and the change of mind. */
-function AskedCards({ asked, answering, picked, isRaised, isPile, who, ownWords, onDone }: {
-    asked: Asked;
-    answering: Answering;
-    picked: number[];
-    isRaised: boolean;
-    isPile: boolean;
-    who: string | undefined;
-    ownWords: boolean;
-    onDone(): void;
-})
+/** What the master asks of the deck, over its table: the question, how many cards are picked, and the change of mind. */
+function AskedCards({ asked, answering, picked, who, ownWords, onDone }: { asked: Asked; answering: Answering; picked: number[]; who: string | undefined; ownWords: boolean; onDone(): void; })
 {
     const pick = asked.pick;
 
@@ -198,7 +177,7 @@ function AskedCards({ asked, answering, picked, isRaised, isPile, who, ownWords,
                 {who !== undefined && <p class="eyebrow asked-turn">{t("For {name}", { name: who })}</p>}
                 <p id={`asked-${asked.id}`} class="asked-question" dir="auto" role="alert">{asked.question}</p>
                 <div class="asked-cards-line">
-                    <span class="asked-cards-count" role="status">{isRaised ? t("Touch it again to choose it") : picked.length === 0 ? whatToTouch(pick, isPile) : countOf(pick, picked.length)}</span>
+                    <span class="asked-cards-count" role="status">{least === most ? t("{count} of {most}", { count: picked.length, most }) : t("{count} of up to {most}", { count: picked.length, most })}</span>
                     {least !== most && (
                         <button type="button" class="button gold" disabled={answering.gone || picked.length < least} onClick={onDone}>
                             <Icon name="check" />
@@ -217,21 +196,6 @@ function AskedCards({ asked, answering, picked, isRaised, isPile, who, ownWords,
             </div>
         </section>
     );
-}
-
-/** Where the player puts their finger, before any card is picked. */
-function whatToTouch({ least, most }: CardsAsked, isPile: boolean): string
-{
-    if (isPile) {
-        return t("Touch the deck");
-    }
-
-    return most === 1 ? t("Touch a card") : least === most ? t("Touch {count} cards", { count: most }) : t("Touch up to {count} cards", { count: most });
-}
-
-function countOf({ least, most }: CardsAsked, count: number): string
-{
-    return least === most ? t("{count} of {most}", { count, most }) : t("{count} of up to {most}", { count, most });
 }
 
 /**
