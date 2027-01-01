@@ -86,6 +86,7 @@ export function hostFacts(id: string): HostFacts | undefined
             maker: "Google",
             needs: t("With a Google account; free use has weekly limits."),
             plans: "https://antigravity.google/docs/plans.md",
+            terms: "https://antigravity.google/terms",
             trial: t("On trial: it can step out of the game and ask questions its own way. To play, Claude Code, Codex or OpenCode are better."),
         }),
         openCode: () => ({

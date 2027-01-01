@@ -322,6 +322,7 @@ export function settingLabel(name: string): string
         name: t("Name"),
         premise: t("Premise"),
         system: t("Game system"),
+        "calendar-start": t("Start date"),
     };
     return labels[name] ?? phraseLabel(systemWord("words", name) ?? fieldLabel(name));
 }

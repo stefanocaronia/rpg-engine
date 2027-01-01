@@ -1,6 +1,7 @@
 // The importer's folder (D-489): the player's document in pieces, how far the import is, and the adventure the helper writes. Depends on nothing else in
 // rpg-engine.
 export {
+    askRunToStop,
     beginOpening,
     claimImport,
     clearOpening,
@@ -22,6 +23,7 @@ export {
     type ImportState,
     importStyle,
     isOwnOpening,
+    isRunToStop,
     markOpening,
     openImport,
     type OpeningImport,
@@ -32,6 +34,7 @@ export {
     readImportState,
     releaseImport,
     runElsewhere,
+    writeAdventurePages,
     writeImportState,
     writtenMark,
 } from "./work.ts";

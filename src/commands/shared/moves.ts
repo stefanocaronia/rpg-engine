@@ -5,6 +5,7 @@ import { applyMove, concernsPlayer, isInParty, locate, type MovePlan, type Page,
 import { campaignSystem } from "./campaign/world.ts";
 import { withSquares } from "./places/index.ts";
 import { notEquippedNotes, stackArrivals } from "./sheet/equipped.ts";
+import { settleMaxima } from "./sheet/maxima.ts";
 import { type StackStep, unequippedNotes } from "./sheet/stacks.ts";
 import { fireEvents, heldNote, linkedStoryNotes, nowDueNote } from "./time/events.ts";
 import { newDatedLogEntry, readPresent } from "./time/time.ts";
@@ -48,8 +49,10 @@ export function pagesPlan(world: World, pages: Page[], destination: Page | undef
  * What follows moves of pages once written, each part with its destination: their lines in the log (CON-9), the events judged once on the world before and after them all, and
  * what links to the pages that moved (CON-5).
  */
-export function afterMoves(root: string, context: Context, world: World, after: World, parts: { plan: MovePlan; destination: Page | undefined; }[], steps: StackStep[] = []): MoveDone
+export function afterMoves(root: string, context: Context, world: World, written: World, parts: { plan: MovePlan; destination: Page | undefined; }[], steps: StackStep[] = []): MoveDone
 {
+    const { world: after, notes: maxima } = settleMaxima(root, context, world, written);
+
     for (const { plan, destination } of parts) {
         logMoves(root, context, world, after, plan.moving, destination);
     }
@@ -65,7 +68,7 @@ export function afterMoves(root: string, context: Context, world: World, after: 
         moved: moving.map(now),
         world: fired.world,
         due: fired.due.map((event) => event.name),
-        notes: [...equipment, ...notEquippedNotes(fired.world, campaignSystem(root, context), [...came, ...stackArrivals(steps)]), nowDueNote(fired.due), heldNote(fired.held), ...linked].filter((note) => note !== ""),
+        notes: [...equipment, ...maxima, ...notEquippedNotes(fired.world, campaignSystem(root, context), [...came, ...stackArrivals(steps)]), nowDueNote(fired.due), heldNote(fired.held), ...linked].filter((note) => note !== ""),
     };
 }
 

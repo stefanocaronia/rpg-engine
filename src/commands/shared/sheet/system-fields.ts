@@ -2,11 +2,18 @@
 import { rememberedByObject } from "../../../core/memo.ts";
 import { comparableText, sameName, standsFor, valueNamed } from "../../../core/text.ts";
 import { declaredKind, inheritedFields, isEmptyField, type Page, type World } from "../../../pages/index.ts";
+import type { GameSystem } from "../../../systems/index.ts";
 
 /** The name under which the fields hold a field, in any case. */
 export function keyOf(fields: Record<string, unknown>, field: string): string | undefined
 {
     return sameName(Object.keys(fields), field);
+}
+
+/** The fields the system's sheet asks of every character, its optional ones left out, as names are compared. */
+export function askedFields(system: GameSystem | undefined): Set<string>
+{
+    return new Set((system?.sheet ?? []).flatMap((group) => group.entries.filter((entry) => !entry.optional).map((entry) => comparableText(entry.field))));
 }
 
 /** Whether the system gives the limits of a counter by this name (FOR-1). */

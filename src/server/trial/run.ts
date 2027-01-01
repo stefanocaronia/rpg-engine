@@ -6,11 +6,13 @@ import { copyLog } from "../../commands/trial/copy.ts";
 import { languageName, partyLine, tableLine } from "../../commands/trial/party.ts";
 import { type Context, defaultContext, userDataFolder } from "../../core/context.ts";
 import { type HostId, hostName } from "../../core/hosts.ts";
+import { dropProof, proveAlive } from "../../core/process-mark.ts";
+import { type RefusalBody, refusalBody, refusalWords } from "../../core/refusal.ts";
 import { FileStore, withFiles } from "../../core/store.ts";
 import { getVersion } from "../../core/version.ts";
 import { playerWriter } from "../../helpers/index.ts";
 import { loadSystemCode } from "../../systems/index.ts";
-import { keepTrialLog, playTrial, readTrial, stopAsked, type TrialPlayer, type TrialSide, type TrialState, writeTrial } from "../../trial/index.ts";
+import { keepTrialLog, playTrial, readTrial, stateFile, stopAsked, type TrialPlayer, type TrialSide, type TrialState, whyFailed, writeTrial } from "../../trial/index.ts";
 import { openTable, tableLog, type TableOptions } from "../table/index.ts";
 import { trialTable } from "./table.ts";
 
@@ -43,13 +45,24 @@ export async function runTrial(folder: string, options: TrialRunOptions = {}): P
         return given;
     }
 
-    const now = options.now ?? (() => new Date());
     // This process plays it now: its life is the trial's, for the next one to wait.
+    proveAlive(stateFile(folder));
+
+    try {
+        return await playHere(folder, given, options);
+    } finally {
+        dropProof(stateFile(folder));
+    }
+}
+
+async function playHere(folder: string, given: TrialState, options: TrialRunOptions): Promise<TrialState>
+{
+    const now = options.now ?? (() => new Date());
     let state: TrialState = { ...given, phase: "play", pid: process.pid };
     writeTrial(folder, state);
 
-    const ended = (end: "failed" | "stopped", why?: string): TrialState => {
-        state = { ...state, phase: "done", end, ended: now().toISOString(), ...(why === undefined ? {} : { why }) };
+    const ended = (end: "failed" | "stopped", why?: RefusalBody): TrialState => {
+        state = { ...state, phase: "done", end, ended: now().toISOString(), ...(why === undefined ? {} : whyFailed(why)) };
         writeTrial(folder, state);
         return state;
     };
@@ -63,11 +76,12 @@ export async function runTrial(folder: string, options: TrialRunOptions = {}): P
     try {
         player = (options.player ?? playerOf)(state.player);
     } catch (error) {
-        return ended("failed", error instanceof Error ? error.message : String(error));
+        return ended("failed", refusalBody(error));
     }
 
     if (player === undefined) {
-        return ended("failed", `${hostName(state.player.host)} cannot play the party on this computer: it is not here, or not signed in`);
+        const host = hostName(state.player.host);
+        return ended("failed", refusalWords(`${host} cannot play the party on this computer: it is not here, or not signed in`, "trial-player-missing", { host }));
     }
 
     const home = options.home ?? userDataFolder();
@@ -75,7 +89,8 @@ export async function runTrial(folder: string, options: TrialRunOptions = {}): P
     const opened = await openTable({ folder: state.copy, home, platform: process.platform, version: getVersion(), log: (line) => log(line), master: {}, ...options.table });
 
     if (!("place" in opened)) {
-        return ended("failed", "running" in opened ? `a table of its copy already runs, at ${opened.running}` : opened.refused);
+        const { refused, code, values } = "running" in opened ? { refused: `a table of its copy already runs, at ${opened.running}`, code: "trial-table-runs", values: { url: opened.running } } : opened;
+        return ended("failed", { error: refused, ...(code === undefined ? {} : { code }), ...(values === undefined ? {} : { values }) });
     }
 
     const context = options.context ?? await copyContext(state.copy);
@@ -92,14 +107,14 @@ export async function runTrial(folder: string, options: TrialRunOptions = {}): P
         const refused = await table.open();
 
         if (refused !== undefined) {
-            return ended("failed", `the master's chat did not open: ${refused}`);
+            return ended("failed", { ...refused, error: `the master's chat did not open: ${refused.error}` });
         }
 
         const language = languageName(withFiles(new FileStore(), () => readSettings(root).language));
         state = await playTrial({ folder, state, table, player, language, tableLine: withFiles(new FileStore(), () => tableLine(root)), now });
         return state;
     } catch (error) {
-        return ended("failed", error instanceof Error ? error.message : String(error));
+        return ended("failed", refusalBody(error));
     } finally {
         await table.close();
         await opened.end("its trial ended");

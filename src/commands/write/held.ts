@@ -42,15 +42,9 @@ export function holderOf(world: World, given: string, target: { name: string; ty
     return holder;
 }
 
-/** Puts a page just written into its holder (CON-13), as move does, with its line in the log and what it sets off; a holder that cannot be written says how to finish. */
+/** Puts a page just written into its holder (CON-13), as move does, with its line in the log and what it sets off. */
 export function placeIn(root: string, context: Context, world: World, page: Page, holder: Page): { world: World; notes: string[]; }
 {
-    try {
-        const moved = movePages(root, context, world, [page], pagesWithName(world, holder.name)[0] ?? holder);
-        return { world: moved.world, notes: [`${page.name} is in ${holder.name}.`, ...moved.notes] };
-    } catch (error) {
-        // The page is there: writing it again with in would be refused, and move finishes the work.
-        const why = (error as Error).message.split(": fix it")[0].replace(/\.$/, "");
-        throw new Error(`${page.name} is written, but not put in ${holder.name}: ${why}. Fix it, then move, page "${page.name}", to ${holder.name}.`);
-    }
+    const moved = movePages(root, context, world, [page], pagesWithName(world, holder.name)[0] ?? holder);
+    return { world: moved.world, notes: [`${page.name} is in ${holder.name}.`, ...moved.notes] };
 }

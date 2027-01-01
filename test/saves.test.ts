@@ -337,7 +337,9 @@ describe("the saves, after a review", () => {
         expect((await rpg("save", "load", "2")).output).toBe("002 - mondo.zip holds no campaign.yaml: it is not a whole save made by rpg. Nothing changed; load another save.");
         expect((await rpg("save", "load", "3")).output).toMatch(/^003 - rotto\.zip cannot be read as a save \(.+\): it is broken, or was not made by rpg\. Nothing changed; load another save\.$/);
         writeFileSync(join(folder, ".saves", "001 - Uno - Copia.zip"), readFileSync(join(folder, ".saves", "001 - Uno.zip")));
-        expect((await rpg("save", "load", "1")).output).toBe("Two saves have the number 1: 001 - Uno - Copia.zip and 001 - Uno.zip. Rename or remove the one that is a copy, in .saves. Nothing changed.");
+        expect((await rpg("save", "load", "1")).output).toBe(
+            "Two saves have the number 1: 001 - Uno - Copia.zip and 001 - Uno.zip, a copy or one made on another computer. In .saves, remove the copy or give one the next free number, 004. Nothing changed.",
+        );
         expect(gameFiles(folder)).toEqual(before);
     });
 

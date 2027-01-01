@@ -51,10 +51,12 @@ export function stackArrivals(steps: StackStep[]): Arrival[]
     return steps.filter((step) => step.before === 0 && step.after > 0).map((step) => ({ page: step.kind, holder: step.container, count: step.after }));
 }
 
-/** What a write put in a character's inventory, but what it bound too, whose own note says when its bonuses count (BND-4). */
+/**
+ * What a write put in a character's inventory, all it carries when the write begins its sheet, as a character of the master's who joins the party (T-621); but what it bound too, whose own note says when its bonuses count (BND-4).
+ */
 export function writtenArrivals(before: World, now: World, system: GameSystem | undefined, existing: Page | undefined, page: Page): Arrival[]
 {
-    const had = existing === undefined ? [] : carried(before, existing).map((item) => item.path);
+    const had = existing === undefined || !hasSheet(before, existing) ? [] : carried(before, existing).map((item) => item.path);
     const bound = Object.entries(system?.bonds ?? {}).filter(([, bond]) => bond.while !== undefined && comparableText(bond.while) === "equipped")
         .flatMap(([field]) => newlyBound(now, field, existing, page)).flatMap((name) => entryPage(now, name)?.path ?? []);
     return carried(now, page).filter((item) => ![...had, ...bound].includes(item.path)).map((item) => ({ page: item, holder: page, count: ownStack(now, page, item)?.count }));

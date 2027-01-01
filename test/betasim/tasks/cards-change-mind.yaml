@@ -1,0 +1,5 @@
+goal: "The master asks for a card, but you would rather do something else: say so."
+flow: cards-change-mind
+audience: [newcomer, veteran-5e, screen-reader, keyboard]
+frequency: 1
+expected_seconds: 40

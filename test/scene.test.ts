@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
@@ -223,11 +223,15 @@ describe("rpg scene", () => {
         expect(await table("scene", "order", "--order", "")).not.toContain(mark);
     });
 
-    it("SCN-12: at the table passes a turn only told, the player's character's too, and hands told to the page before the turn passes", async () => {
-        const handed: [string, string][] = [];
+    it("SCN-12: at the table passes a turn only told, the player's character's too, and hands told to the page before the turn passes, shown once it has: never for a pass that cannot be written, told once by the next (T-658)", async () => {
+        const handed: [string, string, string][] = [];
+        const turn = (): string => /^ {2}turn: (.*)$/m.exec(stateFile())?.[1] ?? "";
         const page = {
             choose: async () => undefined,
-            turnTold: (told: string) => handed.push([told, /^ {2}turn: (.*)$/m.exec(stateFile())?.[1] ?? ""]),
+            turnTold: (told: string) => {
+                const before = turn();
+                return () => void handed.push([told, before, turn()]);
+            },
         };
         const atTable = { ...context, chat: { calls: 0, atTable: true }, page };
         const next = async (...told: string[]): Promise<string> => (await runCommandLine(["scene", "next", ...told], atTable)).output;
@@ -240,11 +244,15 @@ describe("rpg scene", () => {
         );
         expect(await next("--told", "[turns] It falls.")).toContain("Not passed");
         expect(stateFile()).toMatch(/^ {2}turn: Ennio$/m);
+        chmodSync(join(folder, "log.jsonl"), 0o444);
+        expect(await next("--told", "Ennio's spear finds the drowned man's throat, and black water pours from the wound.")).toMatch(/Nothing changed\.$/);
+        chmodSync(join(folder, "log.jsonl"), 0o644);
+        expect(handed).toEqual([]);
         expect(await next("--told", "Ennio's spear finds the drowned man's throat, and black water pours from the wound.")).toContain("now Annegato 1");
         expect(await next()).toBe(
             `Not passed: scene next takes told, the turn that ends told to the player: Annegato 1's turn, what they do and how it ends, as Ennio sees and hears it, whole, as a great game master tells it. ${ask}`,
         );
-        expect(handed).toEqual([["Ennio's spear finds the drowned man's throat, and black water pours from the wound.", "Ennio"]]);
+        expect(handed).toEqual([["Ennio's spear finds the drowned man's throat, and black water pours from the wound.", "Ennio", "Annegato 1"]]);
     });
 
     it("SCN-12: at the table shows a turn told after the turns ended, as when the last foe fled, and passes none", async () => {
@@ -270,6 +278,24 @@ describe("rpg scene", () => {
             `Round 1 · now Annegato 1 (then Lena).\n${toldTurn("Annegato 1", "Ennio")}`,
         );
         expect(await ok("scene", "next")).toMatch(/^Round 2 · now Lena \(then Annegato 1\)\./);
+    });
+
+    it("tells the master who enters as someone for the player, met before only by sight, until words or a name are given (T-623)", async () => {
+        await ok("write", "Ennio", "--type", "character", "--set", "role=pc");
+        await ok("scene", "open", "--title", "Al guado", "--type", "social", "--with", "Ennio", "--with", "Varro", "--seen", "Varro=un uomo col cappuccio");
+        await ok("scene", "close", "--summary", "Passa oltre.");
+        const note = 'The player reads "someone" for Varro, never named to their character: scene add, seen Varro=<what the character sees>, or reveal Varro once they know who it is.';
+        expect(await ok("scene", "open", "--title", "Alla locanda", "--type", "social", "--with", "Ennio", "--with", "Varro")).toContain(note);
+        const people = async (): Promise<string[]> => (JSON.parse(await ok("view", "--json")) as { openScene: { who: { name: string; }[]; }; }).openScene.who.map((one) => one.name);
+        expect(await people()).toContain("someone");
+        expect(await ok("scene", "add", "--seen", "Varro=l'uomo del guado")).not.toContain("someone");
+        expect(await people()).toContain("l'uomo del guado");
+        await ok("scene", "close", "--summary", "Se ne va.");
+        await ok("scene", "open", "--title", "Per strada", "--type", "social", "--with", "Ennio");
+        expect(await ok("scene", "add", "--with", "Varro")).toContain(note);
+        await ok("scene", "close", "--summary", "Si salutano.");
+        await ok("reveal", "Varro");
+        expect(await ok("scene", "open", "--title", "Al mulino", "--type", "social", "--with", "Ennio", "--with", "Varro")).not.toContain("someone");
     });
 
     it("plays a scene without turns, as in a game without initiative, and status remembers the last scenes", async () => {
@@ -383,7 +409,10 @@ describe("rpg scene", () => {
             [["scene", "open", "--title", "X", "--type", "combat", "--creatures", "Annegato=0"], "Give how many Annegato enter as a whole number from 1 to 50, such as Annegato=2."],
             [["scene", "open", "--title", "X", "--type", "combat", "--creatures", "Annegato=due"], "Give how many Annegato enter"],
             [["scene", "open", "--title", "X", "--type", "combat", "--creatures", "Annegato=30", "--creatures", "Annegato=30"], "A scene takes at most 50 copies of Annegato; it has 0."],
-            [["scene", "open", "--title", "X", "--type", "combat", "--with", "Livia"], "Livia is dead (status dead): set their status first, if they rise."],
+            [
+                ["scene", "open", "--title", "X", "--type", "combat", "--with", "Livia"],
+                "Livia is dead (status dead): leave them out and tell the body as part of the place, then reveal Livia, status, once the character knows who it was. If they rise, set their status first.",
+            ],
             [["scene", "open", "--title", "X", "--type", "combat", "--with", "Annegato"], "Annegato is a creature, not a character: creatures enter as copies, with creatures, such as Annegato=1."],
             [["scene", "open", "--title", "X", "--type", "combat", "--with", "Nessuno"], "There is no page named Nessuno."],
             [["scene", "open", "--title", "X", "--type", "combat", "--place", "Ennio"], "Ennio is a character, not a place."],

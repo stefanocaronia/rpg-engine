@@ -66,6 +66,7 @@ export const reveal = defineCommand({
         + "Example: page [Coppa#Veleno, Varro], to [Ettore, Bruna].",
     group: "game",
     playOnly: true,
+    allOrNothing: true,
     positionals: ["page"],
     input: z.object({
         page: textList.describe("what they learn: Page#Secret, or a whole Page; one or a list"),
@@ -116,18 +117,7 @@ export const reveal = defineCommand({
                 continue;
             }
 
-            let written: ReturnType<typeof writePage>;
-
-            try {
-                written = writePage(world, learner.name, undefined, { add: { knows: learned.map((item) => item.link) } });
-            } catch (error) {
-                // Those already written have their lines, so that the diary knows who learned it.
-                logLearned(root, context, world, lines);
-                const before = result.learned.map((one) => one.who);
-                const done = before.length === 0 ? "" : ` ${before.join(", ")} learned it, and the log says so.`;
-                throw new Error(`${learner.name}'s page could not be written: ${error instanceof Error ? error.message : String(error)}.${done} Fix the file, then reveal it again for ${learner.name}.`);
-            }
-
+            const written = writePage(world, learner.name, undefined, { add: { knows: learned.map((item) => item.link) } });
             world = withPage(world, learner, written.page);
             lines.push({ learner, links: learned.map((item) => item.link), status: news });
             result.learned.push({ who: learner.name, what: [...learned.map((item) => (item.asked === undefined ? item.shown : `${item.shown} (as ${item.asked} shows it)`)), ...news.map(statusText)] });

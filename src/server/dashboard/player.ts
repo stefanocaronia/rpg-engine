@@ -182,7 +182,7 @@ export function pagePlayer(served: Served): Player
         unseen: () => served.master?.unseen?.() === true,
         storyTold: (told) => served.master?.storyTold?.(told) ?? true,
         owed: (id) => served.master?.owed?.(id),
-        turnTold: (told) => served.master?.turnTold?.(told),
+        turnTold: (told) => served.master?.turnTold?.(told) ?? (() => undefined),
         askTold: (told) => served.master?.askTold?.(told),
         wentBack: (save) => served.master?.wentBack?.(save) === true,
         goesOnSince: () => served.master?.goesOnSince?.(),

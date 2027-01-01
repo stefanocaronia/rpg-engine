@@ -18,7 +18,6 @@ import {
     kindNamed,
     locate,
     type MovePlan,
-    MoveStopped,
     ownField,
     type Page,
     pageNamed,
@@ -34,6 +33,8 @@ import { textList, textsOf } from "./shared/inputs.ts";
 import { afterMoves, pagesPlan } from "./shared/moves.ts";
 import { skippedPagesNote } from "./shared/notes.ts";
 import { copyName, readOpenScene } from "./shared/scene/scene.ts";
+import { checkEditsRoom } from "./shared/sheet/capacity.ts";
+import { settleMaxima } from "./shared/sheet/maxima.ts";
 import { heldStack, logStackSteps, stackEdits, type StackMove, stackMoveSteps, type StackStep, stackStepText, unequipKinds } from "./shared/sheet/stacks.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 
@@ -64,6 +65,7 @@ export const trade = defineCommand({
         + 'If one side lacks what it gives, nothing changes. Example: page Ettore, with Bottega di Ugo, gives "2 {{coin}}", gets ["Torch 5", "Hempen Rope"].',
     group: "game",
     playOnly: true,
+    allOrNothing: true,
     positionals: ["page"],
     input: z.object({
         page: z.string().describe("who trades, usually the player character"),
@@ -103,11 +105,13 @@ export const trade = defineCommand({
         const parts = [{ plan: pagesPlan(world, gives.pages, seller), destination: seller }, { plan: pagesPlan(world, gets.pages, buyer), destination: buyer }];
         const steps = stackMoveSteps(world, [...gives.stacks, ...gets.stacks]).filter((step) => step.before !== step.after);
         const purses = payment.map((step) => ({ holder: step.side, field: step.field, remove: [], add: [], set: { [ownField(step.side, step.field) ?? step.field]: formatAmount(step.after, coins ?? []) } }));
-        const plan: MovePlan = { edits: [...parts.flatMap((part) => part.plan.edits), ...stackEdits(steps), ...purses], moving: parts.flatMap((part) => part.plan.moving), once: true };
+        const plan: MovePlan = { edits: [...parts.flatMap((part) => part.plan.edits), ...stackEdits(steps), ...purses], moving: parts.flatMap((part) => part.plan.moving) };
+        checkEditsRoom(world, plan.edits);
         const written = applyTrade(root, context, world, plan, { steps, payment, coins, why });
         const done = afterMoves(root, context, world, written, parts.filter((part) => part.plan.edits.length > 0), steps);
         const gone = steps.filter((step) => step.after === 0).map((step) => step.kind);
-        const unequipped = gone.length === 0 ? [] : unequipKinds(done.world, gone).notes;
+        const unequipped = gone.length === 0 ? { world: done.world, notes: [] } : unequipKinds(done.world, gone);
+        const settled = settleMaxima(root, context, done.world, unequipped.world);
         return {
             page: buyer.name,
             with: seller.name,
@@ -115,7 +119,7 @@ export const trade = defineCommand({
             got: entriesOf(gets, coins),
             stacks: steps.length === 0 ? [] : [`${steps.map(stackStepText).join("; ")}.`],
             purses: payment.map((step) => purseText(step, coins)),
-            moved: [...done.notes, ...unequipped],
+            moved: [...done.notes, ...unequipped.notes, ...settled.notes],
             problems: world.problems,
         };
     },
@@ -329,41 +333,27 @@ function purseOf(world: World, coins: Coin[], side: Page): { field: string; purs
     return named ?? purses[0];
 }
 
-/**
- * Writes a trade's plan (STK-9), then the lines in the log of its stacks and purses (STK-12, MON-4), public when they concern the player. Stopped halfway, the lines of what was
- * written are still logged, then the stop, with the calls that finish it, is said.
- */
+/** Writes a trade's plan, then the lines in the log of its stacks and purses (STK-12, MON-4), public when they concern the player. */
 function applyTrade(root: string, context: Context, world: World, plan: MovePlan, done: { steps: StackStep[]; payment: PurseStep[]; coins: Coin[] | undefined; why: string | undefined; }): World
 {
-    const log = (written: (page: Page) => boolean): void => {
-        logStackSteps(root, context, world, done.steps.filter((step) => written(step.container)), done.why);
+    const after = applyMove(world, plan);
+    logStackSteps(root, context, world, done.steps, done.why);
 
-        for (const step of done.payment.filter((candidate) => written(candidate.side))) {
-            const list = done.coins ?? [];
-            const data = {
-                page: step.side.name,
-                field: step.field,
-                before: step.before === undefined ? "0" : formatAmount(step.before, list),
-                after: formatAmount(step.after, list),
-                given: amountText(step.given, done.coins),
-                back: amountText(step.back, done.coins),
-                why: done.why,
-            };
-            appendLogEntry(root, newDatedLogEntry(root, context, "counter-changed", concernsPlayer(world, step.side) ? "public" : "hidden", data));
-        }
-    };
-
-    try {
-        const after = applyMove(world, plan);
-        log(() => true);
-        return after;
-    } catch (error) {
-        if (error instanceof MoveStopped) {
-            log((page) => error.written.includes(page.path));
-        }
-
-        throw error;
+    for (const step of done.payment) {
+        const list = done.coins ?? [];
+        const data = {
+            page: step.side.name,
+            field: step.field,
+            before: step.before === undefined ? "0" : formatAmount(step.before, list),
+            after: formatAmount(step.after, list),
+            given: amountText(step.given, done.coins),
+            back: amountText(step.back, done.coins),
+            why: done.why,
+        };
+        appendLogEntry(root, newDatedLogEntry(root, context, "counter-changed", concernsPlayer(world, step.side) ? "public" : "hidden", data));
     }
+
+    return after;
 }
 
 /** "Ettore: money 2 gp → 1 gp 5 sp (1 gp given, 5 sp back)": a purse that changed. */

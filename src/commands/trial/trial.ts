@@ -88,7 +88,7 @@ export const trial = defineCommand({
         if (input.action === "status") {
             const running = runningTrial(trials.folder);
             const elsewhere = running === undefined || running.folder === last?.folder ? undefined : { title: titleOf(running.folder), state: running.state };
-            return { kind: "status", ...(last === undefined ? {} : { trial: last }), alive: last !== undefined && trialAlive(last.state), ...(elsewhere === undefined ? {} : { elsewhere }) };
+            return { kind: "status", ...(last === undefined ? {} : { trial: last }), alive: last !== undefined && trialAlive(last), ...(elsewhere === undefined ? {} : { elsewhere }) };
         }
 
         if (last === undefined) {
@@ -218,7 +218,7 @@ function stopped(last: Trial, context: Context): TrialResult
         throw new Refusal(`Trial ${last.state.number} already ended: ${endText(last.state)} Nothing to stop.`, "trial-ended");
     }
 
-    if (!trialAlive(last.state)) {
+    if (!trialAlive(last)) {
         const state: TrialState = { ...last.state, phase: "done", end: "stopped", ended: context.now().toISOString(), why: "its process was gone, as after a restart" };
         writeTrial(last.folder, state);
         return { kind: "stopping", state };
@@ -231,7 +231,7 @@ function stopped(last: Trial, context: Context): TrialResult
 /** What a trial that ended played: how it ended, how to report it, what the engine did and the dialogue; from `turn` on, the dialogue alone. */
 function reported(last: Trial, turn: number | undefined): TrialResult
 {
-    if (last.state.phase !== "done" && trialAlive(last.state)) {
+    if (last.state.phase !== "done" && trialAlive(last)) {
         throw new Refusal(`Trial ${last.state.number} is still played, at turn ${last.state.turn} of ${mostTurns}: report it once it ended, as trial status says.`, "trial-running");
     }
 

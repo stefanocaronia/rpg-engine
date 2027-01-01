@@ -49,7 +49,7 @@ export function turnSight(root: string, context: Context): TurnSight | undefined
     return {
         ...rest,
         ...(place === undefined ? {} : {
-            place: { name: place.name, here: place.here, ...(map === undefined ? {} : { at: map.at, ...(map.reach === undefined ? {} : { reach: map.reach }) }) },
+            place: { name: place.name, here: place.here, ...(place.levels === undefined ? {} : { levels: place.levels }), ...(map === undefined ? {} : { at: map.at, ...(map.reach === undefined ? {} : { reach: map.reach }) }) },
         }),
     };
 }

@@ -1,31 +1,31 @@
 // The campaign kept in git (D-576): the engine's block of the .gitignore, then commits and pushes with the git of this computer, on a repository of its own.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { gitQuestions, setupQuestions, shownPlayerSettings } from "../src/commands/config/dashboard.ts";
 import { commitCampaign, gitProblem, gitUnderWay, pullCampaign } from "../src/commands/shared/campaign/git.ts";
 import type { Context } from "../src/core/context.ts";
-import { isRepository, withIgnoreBlock } from "../src/git/index.ts";
-import { makeTempFolder, removeMadeFolders, testContext } from "./support.ts";
+import { isRepository, withEngineBlock } from "../src/git/index.ts";
+import { makeTempFolder, readLogFile, removeMadeFolders, testContext } from "./support.ts";
 
 afterEach(removeMadeFolders);
 
 describe("the engine's block of a .gitignore", () => {
     it("is the whole file where there was none", () => {
-        expect(withIgnoreBlock(undefined, ["/.saves/"])).toBe("# rpg-engine: begin (written by rpg-engine; your own lines go outside this block)\n/.saves/\n# rpg-engine: end\n");
+        expect(withEngineBlock(undefined, ["/.saves/"])).toBe("# rpg-engine: begin (written by rpg-engine; your own lines go outside this block)\n/.saves/\n# rpg-engine: end\n");
     });
 
     it("goes after the player's own lines, which stay", () => {
-        expect(withIgnoreBlock("notes.txt\n", ["/.saves/"]).split("\n").slice(0, 3)).toEqual(["notes.txt", "", "# rpg-engine: begin (written by rpg-engine; your own lines go outside this block)"]);
+        expect(withEngineBlock("notes.txt\n", ["/.saves/"]).split("\n").slice(0, 3)).toEqual(["notes.txt", "", "# rpg-engine: begin (written by rpg-engine; your own lines go outside this block)"]);
     });
 
     it("is written again in its place, the lines around it kept, with the file's own line ends", () => {
-        const first = withIgnoreBlock("a\r\nb\r\n", ["/.saves/", "/sessions/"]).concat("c\r\n");
-        const again = withIgnoreBlock(first, ["/.saves/"]);
+        const first = withEngineBlock("a\r\nb\r\n", ["/.saves/", "/sessions/"]).concat("c\r\n");
+        const again = withEngineBlock(first, ["/.saves/"]);
         expect(again).toBe("a\r\nb\r\n\r\n# rpg-engine: begin (written by rpg-engine; your own lines go outside this block)\r\n/.saves/\r\n# rpg-engine: end\r\nc\r\n");
-        expect(withIgnoreBlock(again, ["/.saves/"])).toBe(again);
+        expect(withEngineBlock(again, ["/.saves/"])).toBe(again);
     });
 });
 
@@ -228,6 +228,97 @@ describe.runIf(hasGit)("the campaign's commits and pushes", () => {
         expect(git(root, "status", "--porcelain", "--untracked-files=no").trim()).toBe("");
         expect(git(root, "rev-parse", "--abbrev-ref", "HEAD").trim()).not.toBe("HEAD");
         expect(git(remote, "rev-parse", "HEAD")).toBe(online);
+    });
+
+    it("keeps the log's lines of two computers that each played on without the other's changes, and gives back the campaign where a page clashes (T-646)", async () => {
+        const { root, remote, other, context } = await twoComputers();
+        const there = { ...testContext(other), folder: other };
+        // The player's own attributes stay; the ids of the two computers differ, as real ones do.
+        mkdirSync(join(root, ".git", "info"), { recursive: true });
+        writeFileSync(join(root, ".git", "info", "attributes"), "*.zip binary\n");
+        await runCommandLine(["write", "Molo", "--type", "place"], { ...there, newId: () => "there" });
+        git(other, "add", "--all");
+        git(other, "commit", "--quiet", "--message", "other: Molo");
+        git(other, "push", "--quiet");
+        await runCommandLine(["write", "Osteria", "--type", "place"], { ...context, newId: () => "here" });
+        await commitCampaign(root, "rpg: both");
+        expect(gitProblem(root)).toBeUndefined();
+        expect(readLogFile(root).map((entry) => entry.id).slice(-2)).toEqual(["there", "here"]);
+        expect((await runCommandLine(["validate"], context)).output).toBe("No problems.");
+        expect(existsSync(join(root, "world", "places", "Molo.md"))).toBe(true);
+        expect(git(root, "status", "--porcelain").trim()).toBe("");
+        expect(git(remote, "log", "--format=%s").split("\n").slice(0, 2)).toEqual(["rpg: both", "other: Molo"]);
+        expect(readFileSync(join(root, ".git", "info", "attributes"), "utf8")).toMatch(/^\*\.zip binary\n\n# rpg-engine: begin .*\n"\/log\.jsonl" merge=union\n# rpg-engine: end\n$/);
+        // The same page on both: a clash still, the log here as it was.
+        git(other, "pull", "--quiet");
+        await runCommandLine(["write", "Molo", "--text", "Di pietra."], there);
+        sendFromOther(other, "notes.md", "the other's line\n");
+        await runCommandLine(["write", "Molo", "--text", "Di legno."], context);
+        const log = readFileSync(join(root, "log.jsonl"), "utf8");
+        await commitCampaign(root, "rpg: clash");
+        expect(gitProblem(root)).toMatchObject({ act: "pull", kind: "conflict" });
+        expect(lines(join(root, "log.jsonl"))).toBe(log.replaceAll("\r\n", "\n"));
+        expect(readFileSync(join(root, "world", "places", "Molo.md"), "utf8")).toContain("Di legno.");
+    });
+
+    it("never mixes a game that went back to a save with what the other computer played on (T-646)", async () => {
+        const { root, remote, other, context } = await twoComputers();
+        const there = { ...testContext(other), folder: other };
+        await runCommandLine(["config", "saves", "free"], context);
+        await runCommandLine(["save", "make"], context);
+        await runCommandLine(["write", "Osteria", "--type", "place"], { ...context, newId: () => "after-the-save" });
+        await commitCampaign(root, "rpg: played on");
+        git(other, "pull", "--quiet");
+        await runCommandLine(["write", "Molo", "--type", "place"], { ...there, newId: () => "there" });
+        sendFromOther(other, "elsewhere.md", "the other's\n");
+        const online = git(remote, "rev-parse", "HEAD");
+        await runCommandLine(["save", "load", "1"], context);
+        await commitCampaign(root, "rpg: back");
+        expect(gitProblem(root)).toMatchObject({ act: "pull", kind: "conflict" });
+        expect(readLogFile(root).map((entry) => entry.type).slice(-2)).toEqual(["saved", "save-loaded"]);
+        expect(existsSync(join(root, "world", "places", "Molo.md"))).toBe(false);
+        expect(git(remote, "rev-parse", "HEAD")).toBe(online);
+    });
+
+    it("keeps both computers' lines of the log of a campaign in a larger repository, whatever its folder's name, and of no other log there (T-646)", async () => {
+        const folder = makeTempFolder();
+        const top = join(folder, "games");
+        const root = join(top, "La città [prima] di Lena");
+        const remote = join(folder, "remote.git");
+        mkdirSync(root, { recursive: true });
+        git(folder, "init", "--quiet", "--bare", remote);
+        git(top, "init", "--quiet");
+        git(top, "config", "user.name", "Test");
+        git(top, "config", "user.email", "test@example.com");
+        git(top, "config", "commit.gpgsign", "false");
+        git(top, "remote", "add", "origin", remote);
+        writeFileSync(join(top, "log.jsonl"), "first\n");
+        const context = { ...testContext(root), folder: root };
+        await runCommandLine(["init", "--language", "it"], context);
+        await runCommandLine(["config", "git", "push"], context);
+        git(top, "add", "log.jsonl");
+        git(top, "commit", "--quiet", "--message", "the player's");
+        await commitCampaign(root, "rpg: first");
+        const other = join(folder, "other");
+        git(folder, "clone", "--quiet", remote, other);
+        git(other, "config", "user.name", "Other");
+        git(other, "config", "user.email", "other@example.com");
+        const log = (at: string): string => join(at, "La città [prima] di Lena", "log.jsonl");
+        const played = (id: string): string => `${JSON.stringify({ id, at: "2026-10-02T10:00:00Z", type: "note", by: "master", visibility: "public", data: {} })}\n`;
+        appendFileSync(log(other), played("there"));
+        sendFromOther(other, "elsewhere.md", "the other's\n");
+        appendFileSync(log(top), played("here"));
+        await commitCampaign(root, "rpg: both");
+        expect(gitProblem(root)).toBeUndefined();
+        expect(readLogFile(root).map((entry) => entry.id).slice(-2)).toEqual(["there", "here"]);
+        // The player's own log beside the campaign is theirs to settle.
+        appendFileSync(join(other, "log.jsonl"), "theirs\n");
+        git(other, "pull", "--quiet", "--rebase", "--autostash");
+        sendFromOther(other, "elsewhere.md", "the other's again\n");
+        appendFileSync(join(top, "log.jsonl"), "mine\n");
+        git(top, "commit", "--quiet", "--all", "--message", "mine");
+        await commitCampaign(root, "rpg: nothing new");
+        expect(gitProblem(root)).toMatchObject({ kind: "conflict" });
     });
 
     it("gives back as it was a change not committed elsewhere in a larger repository that clashes with what came, staged or not (T-355)", async () => {

@@ -113,6 +113,7 @@ describe("the uses of a turn", () => {
         await turnAgain();
         await use("Ettore", "invocation");
         await use("Ettore", "deed", "Second Deed");
+        await ok("roll", "2d6", "--who", "Ettore", "--check", "la porta");
         expect(await invocation()).toEqual({ use: "invocation", used: true, within: "deed", left: 0, most: 2 });
         expect(await refused("Ettore", "invocation")).toContain("Ettore has used its deed until its next turn, with 1 invocation of 2");
     });
@@ -149,7 +150,44 @@ describe("what the turn's reminder names (playtests 05 and 05b)", () => {
         expect(await ok("scene", "next")).not.toContain("Mark with scene use what Vespa");
         await ok("scene", "next");
         expect(await ok("scene", "next")).toContain("Mark with scene use what Ettore uses of the turn, as it happens: move, deed, parry.");
-        expect(await use("Ettore", "deed")).toBe("Ettore: deed used. If it is to attack, mark each strike instead, 2 for Ettore, which takes the deed. A great axe strikes once in the deed.");
+        expect(await use("Ettore", "deed")).toBe("Ettore: deed used. If it is to attack, mark each strike too, 2 for Ettore, the first by deed, within this one; else it has none. A great axe strikes once in the deed.");
+    });
+
+    it("counts the first strike marked right after the deed within it, one more deed's too, and the marks show it so (TRN-3, T-625)", async () => {
+        await use("Ettore", "deed");
+        expect(await use("Ettore", "strike")).toBe("Ettore: strike 1 of 2, within the deed already used.");
+        expect(await use("Ettore", "strike")).toBe("Ettore: strike 2 of 2.");
+        expect(await refused("Ettore", "strike")).toContain("Ettore has used its deed until its next turn, with 2 strike of 2: ");
+        // Its own name gives no other deed.
+        expect((await runCommandLine(["scene", "use", "--who", "Ettore", "--uses", "strike", "--by", "deed"], context)).output).toContain("with 2 strike of 2: ");
+        // The second deed, spent once with its mark, then its first strike, whether or not it says again what gave it.
+        expect(await use("Ettore", "deed", "Second Deed")).toContain("deed used, by Second Deed; second-deed 1 → 0.");
+        expect(await use("Ettore", "strike", "Second Deed")).toBe("Ettore: strike 1 of 2, within the deed already used.");
+        expect(await use("Ettore", "strike")).toBe("Ettore: strike 2 of 2.");
+        expect(await ok("show", "Ettore")).toContain("second-deed 0/1");
+        await turnAgain();
+        await ok("write", "Ettore", "--add", "rites=Mist Call", "--add", "rites=Ash Ward");
+        await use("Ettore", "deed");
+        await use("Ettore", "invocation");
+        expect(await marks()).toContainEqual({ use: "invocation", used: false, within: "deed", left: 1, most: 2 });
+    });
+
+    it("gives no strike to a deed that may have gone for something else, unless the master says by deed that it did not (TRN-3, T-625)", async () => {
+        await use("Ettore", "deed");
+        await ok("roll", "2d6", "--who", "Ettore", "--check", "un rito");
+        const said = await refused("Ettore", "strike");
+        expect(said).toContain("Ettore has used its deed until its next turn; if that deed was this strike, mark it by deed: what another use makes");
+        expect(await use("Ettore", "strike", "deed")).toBe("Ettore: strike 1 of 2, within the deed already used.");
+        expect(await use("Ettore", "strike")).toBe("Ettore: strike 2 of 2.");
+        // Another use between, or another's: the deed is over. One who strikes once was never asked to mark it.
+        await turnAgain();
+        await use("Ettore", "deed");
+        await use("Ettore", "move");
+        expect(await refused("Ettore", "strike")).toContain("mark it by deed");
+        await ok("scene", "next");
+        await use("Vespa", "deed");
+        expect(await refused("Vespa", "strike")).toContain("mark it by deed");
+        expect(await use("Vespa", "strike", "deed")).toBe("Vespa: strike 1 of 1, within the deed already used.");
     });
 });
 

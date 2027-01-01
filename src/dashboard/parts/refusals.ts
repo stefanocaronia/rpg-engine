@@ -1,6 +1,7 @@
 // What the engine says by a code, in the page's language (T-162, T-267): the server gives a code and its values beside the engine's own words, which the
 // master and the logs read; the page says each code it knows in its words, written for who plays, and the engine's for one it does not know. What is not the
 // engine's own, as an app's or npm's words, stays as it came. The words are in refusals/, a file for each part of the game they belong to.
+import { asPlayed } from "../kind.ts";
 import { appRefusals, installReasons, signInReasons, updateReasons } from "./refusals/apps.ts";
 import { chatRefusals, tableLines } from "./refusals/chat.ts";
 import { gameRefusals } from "./refusals/game.ts";
@@ -9,6 +10,7 @@ import { campaignReasons, launcherRefusals } from "./refusals/launcher.ts";
 import { failures } from "./refusals/master.ts";
 import { packageRefusals } from "./refusals/packages.ts";
 import type { Phrases, Values } from "./refusals/phrases.ts";
+import { trialReasons } from "./refusals/trial.ts";
 
 /** What the server answered of a refusal: the engine's words, and a code with its values when it has one. */
 export interface Refused
@@ -44,6 +46,15 @@ export function failureText(code: string | undefined, values: Values | undefined
 export function tableLineText(code: string | undefined, values: Values | undefined, host: string | undefined): string | undefined
 {
     return phraseOf(tableLines, code, values) ?? failureText(code, values, host) ?? phraseOf(refusals, code, values);
+}
+
+/**
+ * Why an adventure's trial broke off, in the page's words by its code: the trial's own reasons, why its master's chat failed or did not open, said of a game
+ * as in any campaign; the engine's words for a code the page does not know.
+ */
+export function trialWhy({ why, code, values }: { why?: string; code?: string; values?: Values; }): string | undefined
+{
+    return asPlayed(() => phraseOf(trialReasons, code, values) ?? failureText(code, values, undefined) ?? phraseOf(refusals, code, values)) ?? why;
 }
 
 /** Why an app's last sign-in did not finish, to say after that it did not; none for a code the page does not know. `host`, the app's name. */

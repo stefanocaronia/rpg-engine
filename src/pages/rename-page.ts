@@ -90,8 +90,8 @@ export function planRename(world: World, page: Page, to: string): RenamePlan
 }
 
 /**
- * Writes a planned rename: the page's new file first, then the links, and the old file goes last, so that a rename stopped half way leaves the page whole
- * and is finished by planning it again. A change of case alone is the same file on Windows and macOS: the links first, then the file anew.
+ * Writes a planned rename, all or nothing by its command: the page's new file first, then the links, and the old file goes last, so that one the computer
+ * itself stops half way leaves the page whole and is finished by planning it again. A change of case alone is the same file on Windows and macOS: the links first, then the file anew.
  */
 export function applyRename(plan: RenamePlan): void
 {
@@ -104,13 +104,7 @@ export function applyRename(plan: RenamePlan): void
 
     plan.others.forEach((other) => files().write(other.path, other.text));
     files().remove(plan.old.path);
-
-    try {
-        files().write(plan.own.path, plan.own.text);
-    } catch (error) {
-        files().write(plan.old.path, plan.old.text);
-        throw error;
-    }
+    files().write(plan.own.path, plan.own.text);
 }
 
 /**

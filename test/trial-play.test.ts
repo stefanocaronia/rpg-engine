@@ -106,12 +106,18 @@ describe("a trial's turns", () => {
     });
 
     it("end failed where the master's turn failed, with the words of what failed, or the player said nothing", async () => {
-        const failing = table(() => Promise.resolve({ failed: "Codex said: quota reached" }));
-        expect(await play(failing)).toMatchObject({ end: "failed", why: "Codex said: quota reached", turn: 0 });
+        const failing = table(() => Promise.resolve({ failed: { error: "Codex said: quota reached", code: "host-said", values: { host: "Codex", why: "quota reached" } } }));
+        expect(await play(failing)).toMatchObject({ end: "failed", why: "Codex said: quota reached", code: "host-said", values: { host: "Codex", why: "quota reached" }, turn: 0 });
 
         trial = newTrial(root, { ...trial.state, phase: "copy", turn: 0 });
         sent = [];
-        expect(await play(table(), player(() => "  "))).toMatchObject({ end: "failed", why: "the player's app, Claude Code with haiku, gave no answer", turn: 0 });
+        expect(await play(table(), player(() => "  "))).toMatchObject({
+            end: "failed",
+            why: "the player's app, Claude Code with haiku, gave no answer",
+            code: "trial-player-silent",
+            values: { host: "Claude Code", model: "haiku" },
+            turn: 0,
+        });
         expect(trial.folder.endsWith("2")).toBe(true);
     });
 

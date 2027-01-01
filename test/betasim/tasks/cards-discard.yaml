@@ -1,0 +1,6 @@
+goal: "Throw away two cards of your hand."
+flow: cards-discard
+audience: [newcomer, veteran-5e, screen-reader, keyboard]
+frequency: 2
+critical: true
+expected_seconds: 55

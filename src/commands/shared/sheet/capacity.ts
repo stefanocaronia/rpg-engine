@@ -10,6 +10,7 @@ import {
     type FieldChange,
     holdsWeightless,
     inheritedFields,
+    type MovePlan,
     type Page,
     pagesWithName,
     type PageType,
@@ -57,6 +58,26 @@ export function checkMoveRoom(world: World, destination: Page, pages: Page[], pi
     const listed = (page: Page): boolean => before.some((entry) => comparableText(readEntryPage(entry) ?? "") === comparableText(page.name));
     const coming = [...pages.filter((page) => !listed(page)).map((page) => `[[${page.name}]]`), ...pieces.map((piece) => `[[${piece.kind.name}]] ${piece.count}`)];
     checkRoom(world, { name: destination.name, type: destination.type, fields: effectiveFields(world, destination) }, field, before, [...before, ...coming], ending);
+}
+
+/** Refuses edits of containers, as a trade's or a stack's change, that would bring one past what it holds (LIM-3): what goes out in the same edits makes room. */
+export function checkEditsRoom(world: World, edits: MovePlan["edits"]): void
+{
+    for (const holder of new Set(edits.map((edit) => edit.holder))) {
+        const field = containerFieldOf(holder.type);
+
+        if (field === undefined) {
+            continue;
+        }
+
+        const before = textsIn(valueNamed(holder.fields, field));
+        const after = edits.filter((edit) => edit.holder === holder && comparableText(edit.field) === field).reduce((entries, { remove, add, stacks }) => {
+            const set = (stacks ?? []).filter((stack) => stack.count > 0).map((stack) => `[[${stack.kind}]] ${stack.count}`);
+            const counted = (entry: string): boolean => (stacks ?? []).some((stack) => comparableText(stack.kind) === comparableText(readEntryPage(entry) ?? ""));
+            return [...entries.filter((entry) => !remove.includes(entry) && !counted(entry)), ...add, ...set];
+        }, before);
+        checkRoom(world, { name: holder.name, type: holder.type, fields: effectiveFields(world, holder) }, field, before, after, "Nothing changed.");
+    }
 }
 
 /** Whether the system makes an item to hold others: it gives it room for them, or says that what it holds weighs nothing. */

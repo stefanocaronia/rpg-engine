@@ -1,0 +1,6 @@
+goal: "The fortune teller asks for three cards: take three from her fan."
+flow: cards-reading
+audience: [newcomer, veteran-5e, screen-reader, keyboard]
+frequency: 3
+critical: true
+expected_seconds: 65

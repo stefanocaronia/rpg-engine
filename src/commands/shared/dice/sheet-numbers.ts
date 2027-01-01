@@ -55,18 +55,19 @@ export function namesAsZero(notation: string): string
 }
 
 /** The notation with each name of a field replaced by its value on the sheet of who rolls, effects and formulas included, and the values taken (DAT-8). */
-export function withSheetValues(notation: string, roller: { world: World; page: Page; } | undefined, who: string | undefined, system: GameSystem | undefined): { notation: string; taken: Record<string, number>; }
+export function withSheetValues(given: string, roller: { world: World; page: Page; } | undefined, who: string | undefined, system: GameSystem | undefined): { notation: string; taken: Record<string, number>; }
 {
     const taken: Record<string, number> = {};
     const fields = roller === undefined ? undefined : effectiveFields(roller.world, roller.page);
-    const replaced = notation.replace(namePattern, (whole: string, sign: string, space: string, name: string, offset: number) => {
+    const notation = fields === undefined ? given : withNumbersApart(given, fields);
+    const replaced = notation.replace(namePattern, (whole: string, sign: string, space: string, written: string, offset: number) => {
         if (diePattern.test(notation.slice(offset + sign.length + space.length))) {
             return whole;
         }
 
         // "sleight of hand": a name of several words, which a notation cannot hold.
         const words = /^\s+[A-Za-z]/.test(notation.slice(offset + whole.length));
-        checkNotScore(roller, system, fields, name);
+        const name = modifierBeside(roller, system, fields, written) ?? written;
         checkSheetDice(roller, system, notation, name);
         const value = sheetValue(roller, fields, name, who, words, system);
         taken[name] = value;
@@ -74,6 +75,15 @@ export function withSheetValues(notation: string, roller: { world: World; page: 
         return `${negative ? "-" : sign === "" ? "" : "+"}${Math.abs(value)}`;
     });
     return { notation: replaced, taken };
+}
+
+/** The notation with a number glued to a name taken as what it subtracts, notice-1 as notice - 1, where the sheet has a notice and no notice-1 (T-624). */
+function withNumbersApart(notation: string, fields: Record<string, unknown>): string
+{
+    return notation.replace(namePattern, (whole: string, sign: string, space: string, name: string) => {
+        const [, field, number] = /^(.+?)-(\d+)$/.exec(name) ?? [];
+        return field === undefined || valueNamed(fields, name) !== undefined || valueNamed(fields, field) === undefined ? whole : `${sign}${space}${field} - ${number}`;
+    });
 }
 
 /** The whole number a field holds on the sheet of who rolls; refused, with the numbers it has, when there is no sheet or it holds none. */
@@ -124,20 +134,15 @@ export function diceKey(notation: string): string
     return JSON.stringify(parseNotation(notation).filter((term) => term.kind === "dice"));
 }
 
-/** Refuses a score the system shows with a modifier beside it, such as str with str-mod (DAT-2): a roll adds the modifier, and 1d20+str would add the score. */
-function checkNotScore(roller: { world: World; page: Page; } | undefined, system: GameSystem | undefined, fields: Record<string, unknown> | undefined, name: string): void
+/**
+ * The modifier a roll adds where it names the score the sheet shows it beside, as str-mod for str (DAT-2, DAT-8): the sheet reads "str 14 (+2)", and a master
+ * writes the name it reads. Undefined for any other name, and where who rolls has no such number.
+ */
+function modifierBeside(roller: { world: World; page: Page; } | undefined, system: GameSystem | undefined, fields: Record<string, unknown> | undefined, name: string): string | undefined
 {
-    // Only a score with its modifier beside it, as str with str-mod; not a speed with the one written beside it (SPD-1).
-    const entry = system?.sheet.flatMap((group) => group.entries).find((candidate) =>
-        candidate.beside !== undefined && comparableText(candidate.field) === comparableText(name) && roller !== undefined && declaredKind(roller.world, candidate.beside) === "modifier"
-    );
-    const read = (field: string): unknown => valueNamed(fields ?? {}, field);
-    const modifier = entry?.beside === undefined ? undefined : numberOf(read(entry.beside));
-
-    if (roller !== undefined && entry?.beside !== undefined && modifier !== undefined) {
-        const worked = `${entry.beside} ${signedText(roller.world, entry.beside, modifier)}`;
-        throw new Error(`${name} ${String(read(name))} is a score: the system ${system?.name ?? ""} works out ${worked} from it, which is what a roll adds, such as ${sheetDiceOf(system, entry.beside)}+${entry.beside}. Nothing rolled.`);
-    }
+    // Only a modifier, as str-mod; not a speed with the one written beside it (SPD-1).
+    const beside = system?.sheet.flatMap((group) => group.entries).find((entry) => entry.beside !== undefined && comparableText(entry.field) === comparableText(name))?.beside;
+    return beside !== undefined && roller !== undefined && declaredKind(roller.world, beside) === "modifier" && numberOf(valueNamed(fields ?? {}, beside)) !== undefined ? beside : undefined;
 }
 
 /**

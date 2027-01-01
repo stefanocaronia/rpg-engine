@@ -126,7 +126,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 Rules for a package's page code, unchecked:
 
 1. Colours, corners and motion as in section 1, only from the tokens; no font of its own.
-2. No words inside a figure, which is `aria-hidden`: words and numbers are the kit's parts (`Text`, `Value`).
+2. A figure is `aria-hidden`: whatever words it draws, its `says` or its label tells them too.
 3. It draws only inside its place: no `document`, no globals, no `style=""` or `<style>`, pictures from its own folder.
 4. Its buttons are the kit's, reachable by keyboard and named.
 5. Seen in both themes, right to left, with reduced motion, at 360 and 1280 px.

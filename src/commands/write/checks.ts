@@ -40,7 +40,7 @@ import { checkCapacity } from "../shared/sheet/capacity.ts";
 import { effectiveFields, effectsField } from "../shared/sheet/effect-layer.ts";
 import { checkLimits } from "../shared/sheet/limits.ts";
 import { checkListValues } from "../shared/sheet/list-values.ts";
-import { hasSheet, isUse, startingAtZero } from "../shared/sheet/system-fields.ts";
+import { askedFields, hasSheet, isUse, startingAtZero } from "../shared/sheet/system-fields.ts";
 import { counterLimits, maximumHint, maximumSources } from "../shared/sheet/worked-out.ts";
 import { eventFieldsProblem, plannedEventDateProblem } from "../shared/time/events.ts";
 
@@ -429,10 +429,4 @@ function passesOn(field: string): boolean
 export function changedFieldNames(change: FieldChange): string[]
 {
     return [...Object.keys(change.set ?? {}), ...(change.unset ?? []), ...Object.keys(change.add ?? {}), ...Object.keys(change.remove ?? {})];
-}
-
-/** The fields the system's sheet asks of every character, its optional ones left out, as names are compared. */
-export function askedFields(system: GameSystem | undefined): Set<string>
-{
-    return new Set((system?.sheet ?? []).flatMap((group) => group.entries.filter((entry) => !entry.optional).map((entry) => comparableText(entry.field))));
 }

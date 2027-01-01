@@ -1,0 +1,13 @@
+name: The master asks for three cards of a reading, and the player touches them in the fan
+covers: [cards-asked, cards-way]
+setup:
+  cards: true
+  ask: {question: "Scegli tre carte dal ventaglio di Oda", pick: {deck: "Arcani di Oda", to: table, up: true, count: 3}}
+steps:
+  - tapOn: Go to the cards
+  - tapOn: {css: ".deck-card.asked-card", index: 2}
+    concept: {name: any card of the fan will do, difficulty: 1}
+  - tapOn: {css: ".deck-card.asked-card", index: 6}
+  - tapOn: {css: ".deck-card.asked-card", index: 10}
+  - assertState: {query: answer, contains: The player made their choice}
+  - screenshot: reading

@@ -149,6 +149,14 @@ describe("the rest of the page while the chat holds turns of a fight (T-406, T-4
         expect(worldInSight(read, { ...sight, place: { ...sight.place!, reach: ["b1"] } }).place?.map?.reach).toEqual(["b1"]);
     });
 
+    it("shows who was on each level as the turn in sight passed, beside the map the page looks at", () => {
+        const levels = (party: string[]): NonNullable<ShownPlace["levels"]> => ({ structure: "Palace", levels: [{ name: "Upper floor", number: 1, here: true, party }, { name: "Ground floor", number: 0 }], passages: [] });
+        const there = { ...read, place: { ...read.place, levels: levels(["Ettore", "Lupa"]) } };
+        expect(worldInSight(there, { ...sight, place: { ...sight.place!, levels: levels(["Ettore"]) } }).place?.levels).toEqual(levels(["Ettore"]));
+        // A table older than the page keeps none.
+        expect(worldInSight(there, sight).place?.levels).toEqual(levels(["Ettore", "Lupa"]));
+    });
+
     it("keeps the place as read where the party is no longer at the one kept, and the page as read with no view kept", () => {
         expect(worldInSight(read, { ...sight, place: { name: "Hill", here: [] } }).place).toBe(read.place);
         const bare = worldInSight(read, { party: [ettore(9)] });

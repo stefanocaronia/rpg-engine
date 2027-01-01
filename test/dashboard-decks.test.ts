@@ -4,7 +4,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { CardsAsked, ShownDeck } from "../src/dashboard/data.ts";
 import { canPlayAlone, drawn, shuffled, withFun } from "../src/dashboard/decks/fun.ts";
-import { cardRatio, layCards, type Spot } from "../src/dashboard/decks/laying.ts";
+import { cardRatio, isTight, layCards, type Spot } from "../src/dashboard/decks/laying.ts";
 import { deckAsked, deckOfQuestion, type Lying, lyingCards, placesPicked } from "../src/dashboard/decks/lying.ts";
 import { matched, type Sprite } from "../src/dashboard/decks/sprites.ts";
 

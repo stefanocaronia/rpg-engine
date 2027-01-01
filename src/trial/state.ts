@@ -4,8 +4,7 @@
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import { parse, stringify } from "yaml";
-import { claimMark, releaseMark } from "../core/process-mark.ts";
-import { isRunning } from "../core/process.ts";
+import { claimMark, isWriterAlive, releaseMark } from "../core/process-mark.ts";
 
 /** The folder of an adventure where its trials are kept, apart from its world: never exported, never in its repository. */
 export const trialsFolderName = ".trials";
@@ -45,8 +44,10 @@ export interface TrialState
     pid?: number;
     ended?: string;
     end?: TrialEnd;
-    /** Why it failed or stopped, in the words of what failed. */
+    /** Why it failed or stopped, in the words of what failed; with a code and its values where the page may say it in its language. */
     why?: string;
+    code?: string;
+    values?: Record<string, string>;
 }
 
 /** A trial's folder and how it stands. */
@@ -84,7 +85,7 @@ export function lastTrial(root: string): Trial | undefined
 export function readTrial(folder: string): TrialState | undefined
 {
     try {
-        const state = parse(readFileSync(join(folder, "state.yaml"), "utf8")) as TrialState | null;
+        const state = parse(readFileSync(stateFile(folder), "utf8")) as TrialState | null;
         return typeof state?.number === "number" && typeof state.phase === "string" && typeof state.turn === "number" ? state : undefined;
     } catch {
         return undefined;
@@ -95,14 +96,20 @@ export function readTrial(folder: string): TrialState | undefined
 export function writeTrial(folder: string, state: TrialState): void
 {
     if (existsSync(folder)) {
-        writeFileSync(join(folder, "state.yaml"), stringify(state));
+        writeFileSync(stateFile(folder), stringify(state));
     }
 }
 
 /** Whether a trial is still made or played: not done, and its process alive. */
-export function trialAlive(state: TrialState): boolean
+export function trialAlive({ folder, state }: Trial): boolean
 {
-    return state.phase !== "done" && state.pid !== undefined && isRunning(state.pid);
+    return state.phase !== "done" && state.pid !== undefined && isWriterAlive(stateFile(folder), state.pid);
+}
+
+/** The file that says how a trial stands, which names the process that plays it. */
+export function stateFile(folder: string): string
+{
+    return join(folder, "state.yaml");
 }
 
 /** The file of a trial's dialogue, master and player by turn. */
@@ -175,7 +182,7 @@ export function runningTrial(trials: string): Trial | undefined
     try {
         const { folder } = parse(readFileSync(join(trials, "running.yaml"), "utf8")) as { folder?: unknown; };
         const state = typeof folder === "string" ? readTrial(folder) : undefined;
-        return typeof folder === "string" && state !== undefined && trialAlive(state) ? { folder, state } : undefined;
+        return typeof folder === "string" && state !== undefined && trialAlive({ folder, state }) ? { folder, state } : undefined;
     } catch {
         return undefined;
     }

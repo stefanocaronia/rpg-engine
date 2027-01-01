@@ -536,6 +536,23 @@ describe("what is paid again and again (UPK-4)", () => {
         expect(await ok("advance", "--by", "30d")).toContain("Ettore has no housing: nothing paid for the month; set housing to one of Container, Loft when it has one. Read Housing.");
     });
 
+    it("pays the month of a companion who spends that midnight away from who plays, never of one who left or died (T-613)", async () => {
+        await ok("write", "Ettore", "--set", "money=250 ed", "--set", "housing=Container");
+
+        for (const [name, role] of [["Lena", "role=companion"], ["Bruno", "role=npc"], ["Ada", "role=companion"]]) {
+            await ok("write", name, "--type", "character", "--set", role, "--set", "money=250 ed", "--set", "housing=Container");
+        }
+
+        await ok("write", "Ada", "--set", "status=dead");
+        await ok("write", "Locanda", "--add", "contains=[[Lena]]");
+        const first = await ok("advance", "--by", "2d");
+        expect(first).toContain("Ettore pays the month of housing Container: money 250 ed → 150 ed.");
+        expect(first).toContain("Lena pays the month of housing Container: money 250 ed → 150 ed.");
+        expect(first).not.toContain("Bruno");
+        expect(first).not.toContain("Ada");
+        expect(page("characters/Lena.md")).toContain("money: 150 ed");
+    });
+
     it("pays nothing under the rigor «smooth», nor later what passed under it; under a custom one, by the food's level, as the lodging", async () => {
         await ok("write", "Ettore", "--set", "money=250 ed", "--set", "housing=Container", "--set", "lifestyle=Kibble");
         await ok("move", "Ettore", "--to", "Locanda");

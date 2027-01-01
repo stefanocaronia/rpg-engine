@@ -17,9 +17,9 @@
     }
 
     /* In the setup the page's notices, as an import under way, stand in the column of its card, under the corner that keeps the top. */
-    .setup-corner ~ .notices {
+    .setup-corner ~ .main-pane > .notices {
         max-width: 640px;
-        margin: 72px auto var(--gap);
+        margin: 48px auto var(--gap);
     }
 
     .setup-corner .icon-button {

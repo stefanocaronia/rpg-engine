@@ -84,6 +84,7 @@ export function recipeChoices(world: World, recipe: Recipe, page: Page, regained
 /**
  * The page's other counters away from their usual value, which the recipe leaves to the master: their maximum, or zero for those the status line shows only
  * when they are not, such as exhaustion; each with the rule of a threshold it is at, or of one without a value, as in "exhaustion 1/6 (rules "Exhaustion")".
+ * Not one the system works out, as the armor's from the items worn, which hold their own, nor a full one with no rule to read (T-615).
  */
 export function notBroughtBack(world: World, system: GameSystem, recipe: Recipe, page: Page): string[]
 {
@@ -94,7 +95,8 @@ export function notBroughtBack(world: World, system: GameSystem, recipe: Recipe,
     return Object.entries(fields).flatMap(([field, value]) => {
         // What the recipe sets or lowers, or leaves to the player among what it regains, is not left to the master.
         const handled = targetOf(recipe, field) !== undefined || nameOf(recipe.regain, field) !== undefined || Object.keys(recipe.lower).some((name) => standsFor(name, field));
-        const counter = isDeclaredUncounted(world, field) || handled ? undefined : readCounter(value);
+        const workedOut = world.system?.formulas?.computed.some(([name]) => comparableText(name) === comparableText(field)) === true;
+        const counter = isDeclaredUncounted(world, field) || handled || workedOut ? undefined : readCounter(value);
 
         if (counter?.max === undefined || counter.value === (atZero(field) ? 0 : counter.max)) {
             return [];
@@ -102,7 +104,7 @@ export function notBroughtBack(world: World, system: GameSystem, recipe: Recipe,
 
         // The rule of a threshold that holds at every value, or at this one.
         const rule = system.thresholds.find((threshold) => comparableText(threshold.field) === comparableText(field) && (valueless(threshold) || thresholdValue(threshold, { world, fields }) === counter.value))?.rule;
-        return [`${field} ${String(value).trim()}${rule === undefined ? "" : ` (rules "${rule}")`}`];
+        return rule === undefined && counter.value === counter.max ? [] : [`${field} ${String(value).trim()}${rule === undefined ? "" : ` (rules "${rule}")`}`];
     });
 }
 

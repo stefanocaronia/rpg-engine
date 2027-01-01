@@ -1,7 +1,7 @@
 // The files as a command sees them (D-137, D-194): each read at most once in a call, kept as its text and as what it reads as, frozen; what the command writes
 // updates what is kept. A command runs inside its store, and the modules reach it with files(): the MCP server will keep one for a whole session.
 import { AsyncLocalStorage } from "node:async_hooks";
-import { appendFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileOrder, filesIn } from "./files.ts";
 import { frozen } from "./frozen.ts";
@@ -14,11 +14,11 @@ interface Kept
     readings: Map<string, { value: unknown; } | { error: unknown; }>;
 }
 
-/** A file written inside allOrNothing and not on the disk yet: its text before, undefined for a new file, its text now, and whether text was only added to it. */
+/** A file changed inside allOrNothing and not on the disk yet: its text before, undefined for a new file, its text now, undefined once removed, and whether text was only added to it. */
 interface Held
 {
     before: string | undefined;
-    text: string;
+    text: string | undefined;
     added: boolean;
 }
 
@@ -41,6 +41,10 @@ const refusedWrites: Record<string, string> = {
     ENOSPC: "does not fit, as the disk is full: free some space, then try again",
     EISDIR: "is a folder where the engine writes a file: move the folder away, then try again",
 };
+
+/** What allOrNothing says when a file stopped it and another could not be put back: the one case in which something changed. */
+class HalfWritten extends Error
+{}
 
 /** The files of a call, read once and kept: a module asks for them through files(). */
 export class FileStore
@@ -194,7 +198,7 @@ export class FileStore
 
     /**
      * Runs `work`, which reads what it writes, and puts on the disk what it wrote and appended only once it is done: when it throws, or a file cannot be
-     * written, every file is as it was, and the error of one that had begun to write says so. Only text is held: `work` must not remove or move files, nor write bytes, nor wait.
+     * written, every file is as it was, and the error of one that had begun to write says so. Only text is held, written, removed or moved: `work` must not write bytes nor touch folders, nor wait.
      */
     allOrNothing<T>(work: () => T): T
     {
@@ -285,6 +289,11 @@ export class FileStore
     /** Removes a file. */
     remove(path: string): void
     {
+        if (this.held !== undefined && this.exists(path)) {
+            this.hold(this.held, path, undefined, false);
+            return;
+        }
+
         onDisk(path, () => rmSync(path));
         this.changed(path, { text: undefined }, false);
         markWritten();
@@ -298,22 +307,32 @@ export class FileStore
         markWritten();
     }
 
-    /** Moves a file or a folder to a path of the same disk where nothing is, in one step: no one reads it half there. */
+    /** Moves a file or a folder to a path of the same disk where nothing is, in one step: no one reads it half there. Inside allOrNothing, a file of text alone. */
     move(from: string, to: string): void
     {
+        const text = this.held === undefined ? undefined : this.text(from);
+
+        if (text !== undefined) {
+            this.write(to, text);
+            this.remove(from);
+            return;
+        }
+
         renameSync(from, to);
         this.refresh(from);
         this.refresh(to);
         markWritten();
     }
 
-    /** Keeps a file's new text for the reads that follow, and off the disk. */
-    private hold(held: Map<string, Held>, path: string, text: string, added: boolean): void
+    /** Keeps a file's new text, or that it is gone, for the reads that follow, and off the disk. */
+    private hold(held: Map<string, Held>, path: string, text: string | undefined, added: boolean): void
     {
         const key = resolve(path);
         const earlier = held.get(key);
-        held.set(key, { before: earlier === undefined ? this.text(key) : earlier.before, text, added: added && earlier?.added !== false });
-        this.changed(key, { text }, true);
+        // A name that changes only its case is, on Windows and macOS, the file just removed: none by the new name was there.
+        const renamed = [...held.values()].some((other) => other.text === undefined) && existsSync(key) && basename(realpathSync.native(key)) !== basename(key);
+        held.set(key, { before: earlier !== undefined ? earlier.before : renamed ? undefined : this.text(key), text, added: added && earlier?.added !== false });
+        this.changed(key, { text }, text !== undefined);
     }
 
     /** Stops holding: the store reads again the files as they are on the disk. */
@@ -325,31 +344,47 @@ export class FileStore
         }
     }
 
-    /** Writes the files held, the log and any other only added to last, since what is added is not taken back; one that fails puts back those written before it. */
+    /**
+     * Puts the files held on the disk in the order the command changed them, the log and any other only added to last, since what is added is not taken back;
+     * one that fails puts back those before it, the last first: where a name changes only its case, the old file and the new one are the same.
+     */
     private writeAll(held: Map<string, Held>): void
     {
         const written: [string, Held][] = [];
 
+        const settle = (path: string, text: string | undefined): void => {
+            if (text !== undefined) {
+                this.write(path, text);
+            } else if (existsSync(path)) {
+                this.remove(path);
+            }
+        };
+
         try {
             for (const [path, file] of [...held].sort(([, first], [, second]) => Number(first.added) - Number(second.added))) {
                 if (file.added) {
-                    this.append(path, file.text.slice(file.before?.length ?? 0));
+                    this.append(path, (file.text ?? "").slice(file.before?.length ?? 0));
                 } else {
-                    this.write(path, file.text);
+                    settle(path, file.text);
                 }
 
                 written.push([path, file]);
             }
         } catch (error) {
-            for (const [path, { before }] of written) {
-                if (before === undefined) {
-                    this.remove(path);
-                } else {
-                    this.write(path, before);
+            const left = written.reverse().flatMap(([path, { before }]) => {
+                try {
+                    settle(path, before);
+                    return [];
+                } catch {
+                    return [path];
                 }
-            }
-
-            throw error;
+            });
+            throw left.length === 0
+                ? error
+                : new HalfWritten(
+                    `${error instanceof Error ? error.message : String(error)}. These could not be put back as they were, and hold what the command wrote: ${left.join(", ")}. Look at them with show and validate, and mend them by hand.`,
+                    { cause: error },
+                );
         }
     }
 
@@ -379,7 +414,7 @@ export class FileStore
 
         const known = packageFiles.get(path);
 
-        if (known !== undefined && !changedSince(path, known.readAt - racyMilliseconds)) {
+        if (known !== undefined && !changedSince(path, known.readAt)) {
             return known.entry;
         }
 
@@ -425,6 +460,7 @@ export class FileStore
         const root = resolve(folder);
         const within = (path: string): boolean => path === root || isInside(root, path);
         [...this.kept.keys()].filter(within).forEach((path) => this.kept.delete(path));
+        [...packageFiles.keys()].filter(within).forEach((path) => packageFiles.delete(path));
         [...this.listings.keys()].filter((path) => within(path) || isInside(path, root)).forEach((path) => this.listings.delete(path));
         this.forgetBuiltFrom(root);
     }
@@ -498,11 +534,14 @@ export function readText(path: string): string | undefined
     }
 }
 
-/** Whether a file changed after a time, or is gone. */
-function changedSince(path: string, time: number): boolean
+/**
+ * Whether a file changed after it was read, or in the two seconds before, or is gone; or was put there after, as a copy, which on Windows keeps the date its
+ * source was written (T-683).
+ */
+function changedSince(path: string, readAt: number): boolean
 {
     const stats = statSync(path, { throwIfNoEntry: false });
-    return stats === undefined || stats.mtimeMs >= time;
+    return stats === undefined || stats.mtimeMs >= readAt - racyMilliseconds || Math.floor(stats.ctimeMs) > readAt;
 }
 
 /** The first `length` bytes of a file, or all of a shorter one, read without the rest. */
@@ -545,7 +584,7 @@ function withNothingChanged(error: unknown): unknown
 {
     const why = error instanceof Error ? error.message : String(error);
 
-    if (/Nothing (changed|moved)\.$/.test(why)) {
+    if (error instanceof HalfWritten || /Nothing (changed|moved|written)\.$/.test(why)) {
         return error;
     }
 

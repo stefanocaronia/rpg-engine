@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { speaker } from "../chat/chat.ts";
 import { Confirm } from "../parts/confirm.tsx";
 import { Icon, type IconName } from "../parts/icons.tsx";
+import { trialWhy } from "../parts/refusals.ts";
 import { readKept, useKeptText } from "../shell/prefs.ts";
 import { t } from "../text.ts";
 import type { AskCoauthor } from "./gaps.ts";
@@ -157,7 +158,7 @@ export function TrialLine({ trial, ask }: { trial: TrialView; ask?: AskCoauthor 
                         <span class="visually-hidden" role="status">{over ? trialLine(own, shown.most) : ""}</span>
                         <span aria-hidden={over ? "true" : undefined}>{trialLine(own, shown.most)}</span>
                         {!over && <bdi class="adventure-trial-master" dir="ltr">{masterLine(own)}</bdi>}
-                        {over && own.why !== undefined && (own.end === "failed" || own.end === "stopped") && <span class="adventure-trial-why" dir="auto">{own.why}</span>}
+                        {over && own.why !== undefined && (own.end === "failed" || own.end === "stopped") && <span class="adventure-trial-why" dir="auto">{trialWhy(own)}</span>}
                     </p>
                     {!over && own.stopping !== true && (
                         <button type="button" class="icon-button trial-stop tip-left" aria-label={t("Stop the trial")} data-tip={t("Stop the trial")} onClick={() => setAsking(true)}>

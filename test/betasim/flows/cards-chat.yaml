@@ -1,0 +1,11 @@
+name: With the chat beside the page, the master asks for a card, and the player goes to it and plays it
+covers: [cards-asked, cards-way]
+setup:
+  cards: true
+  chat: taken-up
+  ask: {question: "Bertoldo aspetta: che carta giochi?", pick: {deck: "Carte dell'oste", from: Ettore, to: table, slot: Ettore, up: true}}
+steps:
+  - screenshot: asked-in-chat
+  - tapOn: Go to the cards
+  - tapOn: {css: ".deck-card.asked-card", index: 1}
+  - assertState: {query: answer, contains: The player made their choice}

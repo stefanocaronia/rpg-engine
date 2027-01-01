@@ -384,6 +384,20 @@ describe("SYS-11: a layer over a translated page never gives a text to another s
         expect(layerText(file)).toBe("## Knife\n\nTre dadi.\n\nBrucia.\n\n## Coltello\n\nQuattro dadi.\n\nPunge.\n");
     });
 
+    it("validate names a section a layer writes by both its titles, with the way to leave one, and no secret called as one (T-660)", async () => {
+        handWrite(file, "## Knife\n\nTre dadi.\n\n## Coltello\n\nQuattro dadi.\n\n## Traits\n\n### Pack\n\nIn due.\n");
+        expect(await ok("show", "Reed Stalker")).toContain("### Coltello\n\nQuattro dadi.");
+        const problem = 'The layer over Reed Stalker writes one section twice, by its two titles, "Knife" and "Coltello": the player reads only the text under "Coltello".';
+        const said = await runCommandLine(["validate"], context);
+        expect(said.output).toContain(`${file}: ${problem}`);
+        expect(said.output).toContain('write "Reed Stalker#Knife", layer, with an empty text');
+        await ok("write", "Reed Stalker#Knife", "--layer", "--text", "");
+        expect(layerText(file)).toBe("## Coltello\n\nQuattro dadi.\n\n## Traits\n\n### Pack\n\nIn due.\n");
+        expect((await runCommandLine(["validate"], context)).output).toBe("No problems.");
+        handWrite(file, "## Knife\n\nTre dadi.\n\n> [!secret] Coltello\n> Teme il sale.\n");
+        expect((await runCommandLine(["validate"], context)).output).toBe("No problems.");
+    });
+
     it("a text that goes on from the translation's is kept from the system's own, so that it holds in any language", async () => {
         await ok("write", "Reed Stalker#Fuga agile", "--layer", "--text", "Sguscia via.\n\nSempre.");
         expect(layerText(file)).toBe("## Nimble Escape\n\nIt slips away.\n\nSempre.\n");

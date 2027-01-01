@@ -1,0 +1,13 @@
+name: Out of play, draw a card for fun from another deck, shuffle, draw again and gather up
+covers: [cards-fun, cards-table]
+setup: {cards: true}
+steps:
+  - tapOn: Decks
+  - tapOn: Arcani di Oda
+  - tapOn: {text: Draw, within: "For fun"}
+  - assertVisible: {css: ".deck-card.open"}
+  - screenshot: fun
+  - tapOn: Shuffle
+  - tapOn: {css: ".deck-fun .button.gold"}
+  - tapOn: Gather up
+  - assertNotVisible: Gather up

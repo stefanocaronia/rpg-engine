@@ -271,7 +271,7 @@ function freeOfNobody(roll: ShownRoll, of: Whose): boolean
 }
 
 /**
- * The token of whom a roll is for (D-286): the player's character for the player's own; a member of the party; anyone else with their picture, or a question mark
+ * The token of whom a roll is for (D-286): the player's character for the player's own that names no one; a member of the party; anyone else with their picture, or a question mark
  * for someone the character does not know; none, so the robot, for a roll the master makes for no one; a die for free dice of no one's.
  */
 function tokenOf(roll: ShownRoll, party: Member[], of: Whose): Tokened | "die" | undefined
@@ -282,8 +282,8 @@ function tokenOf(roll: ShownRoll, party: Member[], of: Whose): Tokened | "die" |
         return "die";
     }
 
-    if (roll.by === "player") {
-        return member ?? of.lead ?? { name: "?", role: "pc" };
+    if (roll.by === "player" && roll.who === undefined) {
+        return of.lead ?? { name: "?", role: "pc" };
     }
 
     if (member !== undefined || roll.who === undefined) {

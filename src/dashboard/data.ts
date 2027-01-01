@@ -297,8 +297,8 @@ export interface ChatRoll
 }
 
 /**
- * The player's view as a turn of a fight passed (T-408): the party, the open scene, the master's face, and of the place who is there and where they stand on
- * its map; the player character in the foreground, with more. `turn`, by which the sheet and the packages' widgets are read as that turn left them (T-644).
+ * The player's view as a turn of a fight passed (T-408): the party, the open scene, the master's face, and of the place who is there, where they stand on
+ * its map and who is on each of its levels; the player character in the foreground, with more. `turn`, by which the sheet and the packages' widgets are read as that turn left them (T-644).
  */
 export interface TurnSight
 {
@@ -306,7 +306,7 @@ export interface TurnSight
     master?: { mood: Mood; moment?: Moment; };
     party: Member[];
     foreground?: string;
-    place?: Pick<ShownPlace, "name" | "here"> & { at?: ShownGrid["at"]; reach?: string[]; };
+    place?: Pick<ShownPlace, "name" | "here" | "levels"> & { at?: ShownGrid["at"]; reach?: string[]; };
     openScene?: ShownScene;
 }
 

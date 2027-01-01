@@ -33,7 +33,7 @@ export interface Command<Schema extends z.ZodObject = z.ZodObject, Result = unkn
     writingDescription?: string;
     /** The command may take minutes, as an installation: the MCP server reports its progress meanwhile, so that a host does not give up on it. */
     slow?: boolean;
-    /** All it writes goes to the disk together at its end, or nothing does when anything stops it: for a command that only writes text, and never waits. */
+    /** All it writes goes to the disk together at its end, or nothing does when anything stops it: for a command that only writes and removes files of text, and never waits. */
     allOrNothing?: true;
     run(input: z.infer<Schema>, context: Context): Result | Promise<Result>;
     /** Plain-text rendering of the result. */

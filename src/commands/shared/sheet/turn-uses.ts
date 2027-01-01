@@ -20,7 +20,8 @@ export interface UsedInTurn
 /**
  * One use of a turn (TRN-1, TRN-2): refused past its most, or in another's turn when it goes only in one's own, unless the master names what gives one more
  * (`by`, as Action Surge); a use within another, as an attack within the action, takes that one first, and counts within it (TRN-3). `paid` says whether the
- * counter `by` names was already spent for it in this turn, with change: then the use is marked and nothing spent again (T-565).
+ * counter `by` names was already spent for it in this turn, with change: then the use is marked and nothing spent again (T-565). An action marked by itself is
+ * the attack's when `by` names it, or `justMarked`, nothing done since its line asked to mark each attack; later it may have gone for something else (T-625).
  */
 export function useInTurn(
     world: World,
@@ -30,6 +31,7 @@ export function useInTurn(
     asked: string,
     by?: string,
     paid: (field: string) => boolean = () => false,
+    justMarked = false,
 ): UsedInTurn
 {
     const uses = system?.turnUses ?? {};
@@ -63,6 +65,19 @@ export function useInTurn(
         throw new Error(`It is ${whose}, not ${name}'s: ${use} goes in its own turn${instead}. Nothing changed.`);
     }
 
+    const byHolder = rule.within !== undefined && by !== undefined && sameWord(by, rule.within);
+
+    if (rule.within !== undefined && (byHolder || (justMarked && (mostOf(world, fields, rule) ?? 0) > 1))) {
+        const used = takenFor(scene.used?.[name] ?? [], use, rule.within, byHolder);
+
+        if (used !== undefined) {
+            const most = mostOf(world, fields, rule);
+            return { used, line: `${name}: ${use} 1${most === undefined ? "" : ` of ${most}`}, within the ${rule.within} already used.` };
+        }
+    }
+
+    // The action by its own name gives no other one.
+    by = byHolder ? undefined : by;
     // What gives one more, when the sheet counts it, as action-surge for Action Surge, is spent with it (TRN-5), once.
     const counter = counterOfBy(system, by);
     const already = counter !== undefined && paid(counter);
@@ -83,7 +98,7 @@ export function useInTurn(
         const note = noteOf(rule);
         // An action that holds more than one attack is marked by its attacks, each in turn (TRN-3); their note, as a weapon's rate of fire, goes with them.
         const inner = Object.entries(uses).find(([, other]) => other.within !== undefined && sameWord(other.within, use) && (mostOf(world, fields, other) ?? 0) > 1);
-        const attacks = inner === undefined ? "" : ` If it is to attack, mark each ${inner[0]} instead, ${mostOf(world, fields, inner[1])} for ${name}, which takes the ${use}.${noteOf(inner[1])}`;
+        const attacks = inner === undefined ? "" : ` If it is to attack, mark each ${inner[0]} too, ${mostOf(world, fields, inner[1])} for ${name}, the first by ${use}, within this one; else it has none.${noteOf(inner[1])}`;
         return { used: [...list, tagged(use, by)], line: `${name}: ${use} used${by === undefined ? "" : `, by ${by}`}${spent}.${note}${attacks}`, ...(spends === undefined ? {} : { spends }) };
     }
 
@@ -98,7 +113,8 @@ export function useInTurn(
 
     if (next.goes === "none" && by === undefined) {
         const done = next.taken ? `, with ${next.counted} ${use}${of}` : "";
-        throw new Error(`${name} has used its ${within} until its next turn${done}${giveMore(uses, within)}. Nothing changed.`);
+        const same = takenFor(list, use, within, true) === undefined ? "" : `; if that ${within} was this ${use}, mark it by ${within}`;
+        throw new Error(`${name} has used its ${within} until its next turn${done}${same}${giveMore(uses, within)}. Nothing changed.`);
     }
 
     return { used: [...list, tagged(`${within} for ${use}`, by), use], line: `${name}: ${use} 1${of}, its ${within} used${by === undefined ? "" : `, by ${by}`}${spent}.${noteOf(rule)}`, ...(spends === undefined ? {} : { spends }) };
@@ -199,6 +215,14 @@ interface NextWithin
     taken: boolean;
     counted: number;
     limit?: number;
+}
+
+/** The uses with the last `within`, marked by itself, taken for the first `use`: undefined where it is taken already, or, unless `earlier`, not the last mark. */
+function takenFor(list: string[], use: string, within: string, earlier: boolean): string[] | undefined
+{
+    const last = list.findLastIndex((entry) => sameWord(baseOf(entry), within));
+    const alone = last >= 0 && sameWord(withoutBy(list[last]), within) && (earlier || last === list.length - 1);
+    return alone ? [...list.with(last, `${within} for ${use}${list[last].slice(withoutBy(list[last]).length)}`), use] : undefined;
 }
 
 /** Where the next of a use within another goes, as one used them (TRN-3). */

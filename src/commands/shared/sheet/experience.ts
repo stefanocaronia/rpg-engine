@@ -1,6 +1,6 @@
 // The experience points of a character (D-205, D-233, PRO-6): how many it lacks for the next level, the least its level needs, and the level they reach that its
 // classes have not.
-import { readChoices, writeChoices } from "../../../campaign/index.ts";
+import { heardKey, readChoices, writeChoices } from "../../../campaign/index.ts";
 import type { Context } from "../../../core/context.ts";
 import { listItems, numberOf } from "../../../core/formula/index.ts";
 import type { Problem } from "../../../core/problem.ts";
@@ -117,10 +117,13 @@ export function levelDueNote(name: string, experience: Experience | undefined, c
 /** How a player character levels up now (D-556): with choices on the dashboard, waiting for a set of choices already prepared, or in the chat (undefined). */
 export type LevelWay = "choices" | "waiting" | undefined;
 
-/** How `name` levels up now: waiting while a set of choices of theirs waits on the dashboard, with choices where the player has one, else in the chat. */
+/**
+ * How `name` levels up now: waiting while a set of choices of theirs waits on the dashboard, or for the master to write it with the level it is for; with
+ * choices where the player has a dashboard, else in the chat.
+ */
 export function levelWay(root: string, context: Context, name: string): LevelWay
 {
-    if (readChoices(root).some((set) => comparableText(set.who) === comparableText(name))) {
+    if (readChoices(root).some((set) => comparableText(set.who) === comparableText(name) && (set.confirmed === undefined || set.risen !== true))) {
         return "waiting";
     }
 
@@ -152,17 +155,29 @@ ${note}`
     ];
 }
 
-/** Once a character's level rises, the master wrote it: its choices on the dashboard, confirmed or left, leave state.yaml (D-556). */
-export function settleChoices(root: string, name: string, before: Experience | undefined, after: Experience | undefined): void
+/**
+ * Once a character's level rises, the choices the player confirmed and the master heard are written with it, and leave state.yaml (D-556); those still to
+ * make, or not heard yet, stay, marked as of a level on the sheet already (T-673). So is one confirmed before the points reached a new level (T-674).
+ */
+export function settleChoices(root: string, context: Context, name: string, before: Experience | undefined, after: Experience | undefined): void
 {
-    if (before === undefined || after === undefined || after.level <= before.level) {
+    const rises = before !== undefined && after !== undefined && after.level > before.level;
+    const reached = before !== undefined && before.due === undefined && after?.due !== undefined;
+
+    if (!rises && !reached) {
         return;
     }
 
     const sets = readChoices(root);
-    const kept = sets.filter((set) => comparableText(set.who) !== comparableText(name));
+    const kept = sets.flatMap((set) => {
+        if (comparableText(set.who) !== comparableText(name) || (!rises && set.confirmed === undefined)) {
+            return [set];
+        }
 
-    if (kept.length < sets.length) {
+        return rises && set.confirmed !== undefined && context.told?.has(heardKey(set)) !== false ? [] : [{ ...set, risen: true }];
+    });
+
+    if (kept.length < sets.length || kept.some((set, index) => set.risen !== sets[index].risen)) {
         writeChoices(root, kept);
     }
 }

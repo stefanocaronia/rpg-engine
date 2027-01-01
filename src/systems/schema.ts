@@ -352,9 +352,13 @@ export const systemSchema = z.object({
             + 'keep from acting, such as {track: hp, in-words: [unhurt, hurt, badly hurt, down], in-words-for: [{when: "has(tags, Construct)", in-words: [intact, dented, '
             + "cracked, broken]}], inactive: [Stunned]}; in-words-below: true where a word starts only below its share, as less than half in place of half or less",
     }).strict().optional(),
-    down: z.object({ at: z.string().regex(/^[^\s]+ -?\d+$/, 'write it as "hp 0"'), forms: z.literal("carry").optional() }, {
+    down: z.object({
+        at: z.string().regex(/^[^\s]+ -?\d+$/, 'write it as "hp 0"'),
+        forms: z.union([z.literal("carry"), z.object({ takes: z.array(z.string().min(1)).min(1), best: z.array(z.string().min(1)).optional() }).strict()]).optional(),
+    }, {
         error: "write it as when one of the party is down, such as {at: hp 0}, with forms: carry where an effect that gives that counter with its maximum is a form, ended at 0 with "
-            + "what goes past taken from the page's own; what being down does, and how the dashboard draws it, is the system's code (D-448, D-516)",
+            + "what goes past taken from the page's own, or forms: {takes: [hp, ac], best: [skills]} where it is taken from a creature's page too, those fields and, of those lists, what is "
+            + "better than one's own; what being down does, and how the dashboard draws it, is the system's code (D-448, D-516)",
     }).strict().optional(),
     checks: z.array(
         z.object({ when: checkAtomSchema, needs: checkAtomSchema, say: z.string().min(1) }, {

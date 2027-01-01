@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: 전체 가이드
 
 **RPG Engine**으로 **AI를 GM**으로 두고 테이블탑 롤플레잉 게임을 즐길 수 있어요. 플레이는 **대시보드**에서 해요. 컴퓨터의 창 하나에 캐릭터 시트, 주사위, 지도, 일지, 그리고 GM과 나누는 **채팅**이 모여 있어요.
@@ -79,6 +79,8 @@ GM은 내 컴퓨터의 **AI 앱** 안에서 움직이고, 내 계정을 써요. 
 하룻밤의 플레이는 긴 채팅이에요. 가장 작은 요금제에서는 저녁이 끝나기 전에 한도에 닿을 수도 있어요. 가진 모델 중 가장 큰 모델로 플레이하세요. 작은 모델은 설득에 넘어가 비밀을 알려 주기 쉬워요.
 
 저희는 **Claude Code**로 RPG Engine을 가장 많이 플레이하고 테스트해요. Antigravity는 **시험 중**이에요. 게임 밖으로 나올 수 있고, 지난 채팅을 끌 수 없는 메모리에 보관해요. 그곳에 쓴 내용은 Google로 전송되고, Google에서 사람이 읽을 수도 있어요. RPG Engine은 Google 제품이 아니에요.
+
+OpenCode의 무료 모델 중 몇몇은 내가 쓴 내용을 자체 개선에 사용할 수 있고, 일부는 그 내용을 보관해요. 그곳에는 개인적인 내용을 쓰지 마세요. 어떤 모델이 그런지는 [OpenCode 페이지](https://opencode.ai/docs/zen/)에서 알려 줘요.
 
 ### 2.5 첫 채팅
 

@@ -152,6 +152,15 @@ function* counterProblems(data: SystemData, kindOf: KindOf): Generator<string>
 
     yield* undeclared("grid", [data.grid?.speed, data.grid?.size], kindOf);
 
+    // A form takes its own counter first, without which it is none (DIE-9).
+    const forms = data.down?.forms === "carry" ? undefined : data.down?.forms;
+    yield* undeclared("down.forms", [...(forms?.takes ?? []), ...(forms?.best ?? [])], kindOf);
+    const counter = data.down?.at.split(" ")[0] ?? "";
+
+    if (forms !== undefined && !named(forms.takes, counter)) {
+        yield `down.forms.takes: add ${counter}, the counter a form holds in place of one's own.`;
+    }
+
     // What breaks what someone keeps, and what a counter shields, read counters (EFF-14, DAT-14).
     const uncounted = [
         ...(data.keeping === undefined ? [] : [{ where: "keeping.counter", field: data.keeping.counter }]),

@@ -79,6 +79,8 @@ An evening of play is a long chat: on the smallest plans you can reach the limit
 
 We play and test RPG Engine most with **Claude Code**. Antigravity is **on trial**: it can step out of the game, and it keeps your chats in a memory you cannot turn off. What you write there goes to Google, which may have people read it. RPG Engine is not a Google product.
 
+Several of OpenCode's free models may use what you write to improve themselves, and some keep it: write nothing personal there. [OpenCode's page](https://opencode.ai/docs/zen/) says which.
+
 ### 2.5 The first chat
 
 Press **Open the chat**, then **Begin**. The first answer can take a couple of minutes. Then a new campaign goes through three steps:

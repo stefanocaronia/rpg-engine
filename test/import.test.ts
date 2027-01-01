@@ -1,16 +1,22 @@
 // The importer (D-483 (10), D-484, D-489): the player's document read by a helper outside the chat piece after piece, the starts proposed, the world set at the
 // one chosen, the pictures its pages show and the license the document gives kept, and an adventure that package install takes.
 import { zipSync } from "fflate";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { uptime } from "node:os";
+import { basename, delimiter, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 import { runCommandLine } from "../src/cli/command-line.ts";
+import { pageProblemsOf } from "../src/commands/shared/books/adventures.ts";
+import { campaignWorld } from "../src/commands/shared/campaign/world.ts";
 import { importShown } from "../src/commands/shared/imports/progress.ts";
 import type { Context, DocumentReader } from "../src/core/context.ts";
+import { isRunning } from "../src/core/process.ts";
 import { FileStore } from "../src/core/store.ts";
 import { type ExtensionWords, wordIn } from "../src/extensions/index.ts";
-import { finishAdventure, importStarts, openLicense } from "../src/importer/index.ts";
+import { beginOpening, clearOpening, finishAdventure, importStarts, openLicense } from "../src/importer/index.ts";
 import { tinyPdf } from "./pdf-fixture.ts";
 import { makeTempFolder, readLogFile, testContext } from "./support.ts";
 
@@ -26,7 +32,7 @@ const masterContext = (at: string): Context => ({ ...testContext(at), confirm: {
  * character a thing that names no page (once or always), or waits until it is stopped, when told to.
  */
 function fakeReader(
-    options: { starts?: number; license?: string; failOnce?: boolean; badManifest?: "once" | "always"; strays?: "once" | "always"; waits?: boolean; } = {},
+    options: { starts?: number; license?: string; failOnce?: boolean; badManifest?: "once" | "always"; strays?: "once" | "always"; mapped?: "once" | "always"; places?: Record<string, string>; waits?: boolean; } = {},
 ): DocumentReader & { briefs: string[]; }
 {
     const briefs: string[] = [];
@@ -78,6 +84,15 @@ function fakeReader(
                     const stray = options.strays === "always" || !brief.includes("failed the engine's check");
                     const inventory = stray ? "inventory: [una pietra lucente]\n" : "";
                     put(root, "adventure/world/characters/Dravot.md", `---\nrole: npc\n${inventory}---\n\nA loafer.\n`);
+                }
+
+                for (const [name, fields] of Object.entries(options.places ?? {})) {
+                    put(root, `adventure/world/places/${name}.md`, `---\n${fields}\n---\n\nA place.\n`);
+                }
+
+                if (options.mapped !== undefined) {
+                    const mapped = options.mapped === "always" || !brief.includes("failed the engine's check");
+                    put(root, "adventure/world/places/Kafiristan.md", `---\nenvironment:${mapped ? "\n  luce: fioca\n  biome: hills" : " ['luce: fioca', 'biome: hills']"}\n---\n\nA country beyond the passes.\n`);
                 }
             }
 
@@ -305,6 +320,71 @@ describe("an import that goes wrong (D-489, Matteo's review of 20 October)", () 
         expect(stopped.output).toContain('stopped: the adventure is not right: what a character carries, or a place or an item holds, names no page: Dravot, inventory: "una pietra lucente"');
     });
 
+    it("has the helper mend once the pages validate would find wrong, and leaves the rest to the master: they stop nothing (T-633)", async () => {
+        const reader = fakeReader({ starts: 1, mapped: "once" });
+        context.reader = reader;
+        expect((await rpg("import", book(), "--title", "The King")).output).toContain("The King is ready");
+        expect(reader.briefs.at(-1)).toContain('failed the engine\'s check: these pages have problems: world/places/Kafiristan.md: "environment" must be a list of lines');
+        expect(reader.briefs[0]).toContain("There `biome` is one of forest, swamp, moor, hills, mountains, plains, desert, snow, water, and `fabric` one of dense");
+
+        const stubborn = join(makeTempFolder(), "c");
+        context = masterContext(stubborn);
+        await rpg("init", stubborn, "--name", "Prova", "--language", "it", "--system", "fake");
+        context = masterContext(stubborn);
+        const other = fakeReader({ starts: 1, mapped: "always" });
+        context.reader = other;
+        expect((await rpg("import", book(), "--title", "The King")).output).toContain("The King is ready");
+        expect(other.briefs.filter((brief) => brief.includes("Last, write the adventure's opening"))).toHaveLength(2);
+    });
+
+    it("names as problems, as validate does, a link to no page in a campaign to play, and none in one being written, where it is a page still to write (AUT-7)", async () => {
+        const page = { "world/topics/Kafiristan.md": new TextEncoder().encode("Beyond the passes, where [[Nobody yet]] waits.\n") };
+        expect(pageProblemsOf(campaignWorld(folder, context), page)).toEqual([expect.stringContaining("world/topics/Kafiristan.md: ")]);
+        const written = join(makeTempFolder(), "w");
+        context = masterContext(written);
+        await rpg("init", written, "--name", "Prova", "--language", "it", "--system", "fake", "--kind", "writing");
+        context = masterContext(written);
+        expect(pageProblemsOf(campaignWorld(written, context), page)).toEqual([]);
+    });
+
+    it("puts on the map the places the helper gave a distance and a direction, whatever their order, on a map of the adventure's own (T-679)", async () => {
+        const places = {
+            Kafiristan: 'map: own\ncontains: ["[[Bashkai]]", "[[Arrock]]", "[[Er-Heb]]"]',
+            Arrock: 'position: "3 km E of [[Bashkai]]"',
+            Bashkai: 'position: "4 km N of [[Er-Heb]]"',
+            "Er-Heb": "kind: village",
+        };
+        const position = (name: string): unknown => parse(readFileSync(join(work(), "adventure", "world", "places", `${name}.md`), "utf8").split("---")[1]).position;
+        const reader = fakeReader({ starts: 1, places });
+        context.reader = reader;
+        expect((await rpg("import", book(), "--title", "The King")).output).toContain("The King is ready");
+        expect([position("Er-Heb"), position("Bashkai"), position("Arrock"), position("Kafiristan")]).toEqual(["0 km E, 0 km N", "0 km E, 4 km N", "3 km E, 4 km N", undefined]);
+        expect(reader.briefs.filter((brief) => brief.includes("failed the engine's check"))).toEqual([]);
+    });
+
+    it("tells the helper once of a position it cannot work out, or on no map of the adventure's, and leaves it written for the master (T-679)", async () => {
+        const reader = fakeReader({ starts: 1, places: { Kafiristan: 'map: own\ncontains: ["[[Bashkai]]"]', Bashkai: 'position: "4 km up of [[Kafiristan]]"', Arrock: 'position: "4 km N of [[Bashkai]]"' } });
+        context.reader = reader;
+        expect((await rpg("import", book(), "--title", "The King")).output).toContain("The King is ready");
+        expect(reader.briefs.at(-1)).toContain("world/places/Arrock.md: its position is on no map of the adventure: write map: own on the place that holds all those with a position, and put it in");
+        expect(reader.briefs.at(-1)).toContain('world/places/Bashkai.md: "4 km up of [[Kafiristan]]" is not a position: the direction must be');
+        expect(reader.briefs.filter((brief) => brief.includes("failed the engine's check"))).toHaveLength(1);
+        expect(readFileSync(join(work(), "adventure", "world", "places", "Arrock.md"), "utf8")).toContain("4 km N of [[Bashkai]]");
+    });
+
+    it("takes a document being opened as left behind once its process is gone, whoever has its number since the computer started again (T-686)", () => {
+        expect(beginOpening(folder, "The King")).toBe(true);
+        const file = join(folder, ".imports", "opening.yaml");
+        clearOpening(folder);
+        expect(readdirSync(dirname(file))).toEqual([]);
+        writeFileSync(file, `title: The King\npid: ${process.ppid}\n`);
+        expect(beginOpening(folder, "Another")).toBe(false);
+        const before = new Date(Date.now() - uptime() * 1000 - 5 * 60_000);
+        utimesSync(file, before, before);
+        expect(beginOpening(folder, "Another")).toBe(true);
+        clearOpening(folder);
+    });
+
     it("reads the last piece again when the reading gave no starting point", async () => {
         context.reader = fakeReader({ starts: 0 });
         expect((await rpg("import", book(), "--title", "The King")).output).toContain(
@@ -355,6 +435,35 @@ describe("an import that goes wrong (D-489, Matteo's review of 20 October)", () 
         await new Promise((done) => setTimeout(done, 50));
         expect(existsSync(work())).toBe(false);
     });
+
+    it("lets a helper read by a process of its own end by itself when it is dropped, as one renewing the player's sign-in (T-648)", async () => {
+        const bin = makeTempFolder();
+        // The engine alone in the runner: the tests' game system is not installed there.
+        await rpg("config", "system", "free");
+        const [began, saved] = [join(bin, "began"), join(bin, "saved")];
+        // Claude Code as the engine calls it: signed in, and at its work it takes a second to save the sign-in it renews, then goes on.
+        const program = `const { writeFileSync } = require("node:fs");
+            if (process.argv[2] === "auth") { console.log('{"loggedIn":true,"authMethod":"claude.ai"}'); process.exit(0); }
+            writeFileSync(${JSON.stringify(began)}, String(process.pid));
+            setTimeout(() => writeFileSync(${JSON.stringify(saved)}, ""), 1000);
+            setTimeout(() => undefined, 60000);`;
+        writeFileSync(join(bin, "claude.js"), program);
+        writeFileSync(join(bin, "claude.cmd"), `@"${process.execPath}" "${join(bin, "claude.js")}" %*\r\n`);
+        writeFileSync(join(bin, "claude"), `#!/bin/sh\nexec "${process.execPath}" "${join(bin, "claude.js")}" "$@"\n`, { mode: 0o755 });
+        const kept = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== "PATH"));
+        const environment = { ...kept, APPDATA: bin, XDG_DATA_HOME: bin, HOME: bin, PATH: [bin, process.env.PATH].join(delimiter), RPG_HOST: "claudeCode" };
+        const cli = fileURLToPath(new URL("../src/cli/cli.ts", import.meta.url));
+        const runner = spawn(process.execPath, ["--no-warnings", cli, "import", book(), "--title", "The King"], { cwd: folder, env: environment, stdio: "ignore" });
+        const ended = new Promise((done) => runner.on("exit", done));
+        await vi.waitUntil(() => existsSync(began), { timeout: 30_000, interval: 50 });
+        const helper = Number(readFileSync(began, "utf8"));
+
+        expect((await rpg("import", "--cancel")).output).toBe("The import of The King is dropped, with what it wrote.");
+        expect(existsSync(saved)).toBe(true);
+        expect(isRunning(helper)).toBe(false);
+        expect(existsSync(work())).toBe(false);
+        await ended;
+    }, 60_000);
 
     it("names OpenCode's model to the player, as it may be paid by the call (D-579 (2))", async () => {
         context.files = new FileStore();

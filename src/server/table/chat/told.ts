@@ -12,16 +12,24 @@ import type { Words } from "./types.ts";
 /**
  * The turn that ends, `told`, as the master's words of it: the message the master writes in it closes first, without what told already holds; the turn's
  * line above it, as the campaign stands before the pass; the player's view now kept for the message of the next turn. Nothing without a turn of the
- * master's running, or in one the player never sees.
+ * master's running, or in one the player never sees. What the campaign says is read at the call; the words show when what it returns is called, once the
+ * turn has passed: a pass that could not be written shows nothing, and the next one tells it once (T-658).
  */
-export function turnTold(state: ChatState, told: string): void
+export function turnTold(state: ChatState, told: string): () => void
 {
-    const from = Math.max(state.fightTurn.from ?? 0, state.turnFrom ?? 0);
-
-    if (shownTold(state, told, from)) {
-        Object.assign(state.fightTurn, { from: state.lastId, next: true, sight: sightNow(state), lined: undefined });
-        state.options.changed();
+    if (!mayShow(state, told)) {
+        return () => undefined;
     }
+
+    const marks = marksOf(state, told);
+    const sight = sightNow(state);
+
+    return () => {
+        if (shownTold(state, told, Math.max(state.fightTurn.from ?? 0, state.turnFrom ?? 0), marks)) {
+            Object.assign(state.fightTurn, { from: state.lastId, next: true, sight, lined: undefined });
+            state.options.changed();
+        }
+    };
 }
 
 /**
@@ -30,30 +38,43 @@ export function turnTold(state: ChatState, told: string): void
  */
 export function askTold(state: ChatState, told: string): void
 {
-    if (shownTold(state, told, Math.max(state.fightTurn.from ?? 0, state.turnFrom ?? 0))) {
+    if (shownTold(state, told, Math.max(state.fightTurn.from ?? 0, state.turnFrom ?? 0), marksOf(state, told))) {
         state.options.changed();
     }
 }
 
 // The words told as a message of the master's after the one in course, which closes first without them; in a fight, above the first words of each turn,
 // the line of whose turn it was: a turn told, or a question's told before it, as a foe's attack the player dodges before the turn ends (T-499).
-function shownTold(state: ChatState, told: string, from: number): boolean
+function shownTold(state: ChatState, told: string, from: number, marks: Words["marks"]): boolean
 {
-    const opened = state.chat;
-    const words = withoutTurnsMarks(told);
-
-    if (opened === undefined || opened.state !== "turn" || opened.renewing === true || words === "") {
+    if (!mayShow(state, told)) {
         return false;
     }
 
+    const words = withoutTurnsMarks(told);
     unsaid(state, from, words);
     between(state);
-    // Each opens with the line of the turn (SCN-12), which lineOnce takes off where no turns run or a message of that turn already had it.
-    const message = add(state, "master", `${turnsMark}\n\n${words}`, false);
-    resolveMarks(state, message);
+    const message = add(state, "master", lined(words), false);
+
+    if (marks !== undefined && Object.keys(marks).length > 0) {
+        message.marks = { ...message.marks, ...marks };
+    }
+
     lineOnce(state, message, words);
     save(state, message);
     return true;
+}
+
+/** Whether words told show: some there are, in a turn of the master's that the player sees. */
+function mayShow(state: ChatState, told: string): boolean
+{
+    return state.chat?.state === "turn" && state.chat.renewing !== true && withoutTurnsMarks(told) !== "";
+}
+
+/** Each opens with the line of the turn (SCN-12), which lineOnce takes off where no turns run or a message of that turn already had it. */
+function lined(words: string): string
+{
+    return `${turnsMark}\n\n${words}`;
 }
 
 /**
@@ -118,16 +139,13 @@ function drop(state: ChatState, message: Words, inCourse: boolean): void
 }
 
 // The marks of the words told, as the page draws them: a turn's line, whose turn it was from the campaign before the pass; the clocks as they stand.
-function resolveMarks(state: ChatState, message: Words): void
+function marksOf(state: ChatState, told: string): Words["marks"]
 {
     try {
-        const marks = state.options.marks?.(message.text)?.marks;
-
-        if (marks !== undefined && Object.keys(marks).length > 0) {
-            message.marks = { ...message.marks, ...marks };
-        }
+        return state.options.marks?.(lined(withoutTurnsMarks(told)))?.marks;
     } catch (error) {
         state.options.log?.(`The table could not read the marks of a message told: ${error instanceof Error ? error.message : String(error)}`);
+        return undefined;
     }
 }
 

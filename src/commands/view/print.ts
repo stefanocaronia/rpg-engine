@@ -25,7 +25,7 @@ import {
     withoutSecretBlocks,
     type World,
 } from "../../pages/index.ts";
-import { broughtCredits, changesMade, creditsOnce, holdsSystemNumbers, isSourced } from "../shared/books/adventure-credits.ts";
+import { broughtCredits, broughtThere, changesMade, creditsOnce, holdsSystemNumbers, isSourced } from "../shared/books/adventure-credits.ts";
 import { installedAdventures } from "../shared/books/adventures.ts";
 import { translatingTexts, wantTexts } from "../shared/books/system-texts.ts";
 import { fights } from "../shared/campaign/gaps.ts";
@@ -335,7 +335,7 @@ function printCredits(sight: PlaceSight, used: Page[]): PrintCredits
     const paths = new Set([...own.map((page) => page.path), ...used.flatMap((page) => (page.layer === undefined ? [] : [page.layer.path]))]);
     return {
         ...(ofSystem === undefined ? {} : { system: ofSystem }),
-        brought: creditsOnce(broughtCredits(installedAdventures(root), paths, new Set(drawnKinds(own).keys()))).filter((credit) => !said.has(credit.replace(changesMade, "").trim())),
+        brought: creditsOnce(broughtCredits(broughtThere(installedAdventures(root), paths, new Set(drawnKinds(own).keys())))).filter((credit) => !said.has(credit.replace(changesMade, "").trim())),
         sourced: own.some((page) => isSourced(page.fields)) || used.some((page) => isSourced(page.fields, page)),
     };
 }

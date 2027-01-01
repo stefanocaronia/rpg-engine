@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { anchorOf, markdownBlocks, plainText, previewOf } from "../src/dashboard/help/blocks.ts";
 import { shippedLanguages } from "../src/dashboard/text.ts";
 import { englishGuide, guideIn, guideMarks, guideParts, guidePlan, guideShape, isUpToDate, markOf, marksOf, paragraphsOf, planNamesAgain, settingNames, translationHead, unlikeSettingNames } from "./i18n/guide.ts";
+import { typesetMarkdown } from "./i18n/typography.ts";
 
 describe("the guide's markdown (D-413)", () => {
     it("reads headings with their icon, paragraphs, lists, tables, quotes and code, and leaves comments out", () => {
@@ -69,6 +70,18 @@ describe("the guide in every language (D-413)", () => {
         expect(parts.filter((part) => part.icon === undefined || !icons.includes(`\n    ${part.icon}: `)).map((part) => part.text)).toEqual([]);
         const anchors = new Set(headings.map((heading) => anchorOf(heading.text)));
         expect([...english.matchAll(/\]\(#([^)\s]+)\)/g)].map((match) => match[1]).filter((anchor) => !anchors.has(anchor))).toEqual([]);
+    });
+
+    it.each(shippedLanguages)("spaces the %s guide as the language's typography wants", (language) => {
+        const lines = (guideIn(language) ?? "").split("\n");
+        const wanted = typesetMarkdown(language, lines.join("\n")).split("\n");
+        expect(lines.filter((line, index) => line !== wanted[index])).toEqual([]);
+    });
+
+    it("sets the French spaces of a guide's prose alone: its code, links' targets, addresses and comments stay as they are", () => {
+        const kept = ["`a : b`", "](a ? b)", "<!-- icon : lock -->", "https://a.b/c?d=e", "```text\nrpg init : « x »\n```"];
+        expect(typesetMarkdown("fr", kept.join("\n"))).toBe(kept.join("\n"));
+        expect(typesetMarkdown("fr", "**Nom** : « `a : b` » et `c` ?")).toBe("**Nom**\u00a0: «\u00a0`a : b`\u00a0» et `c`\u00a0?");
     });
 
     it("has every shipped language translated from the English as it is now, with its headings, links and code: npm run translate makes it", () => {

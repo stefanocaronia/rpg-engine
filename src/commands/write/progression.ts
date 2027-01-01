@@ -1,18 +1,15 @@
-// What the classes give after a write: features, values, items given or read first, and the counters' maxima worked out again
+// What the classes give after a write: features, values, items given or read first
 import type { Context } from "../../core/context.ts";
 import { fieldsRead, listItemNames } from "../../core/formula/index.ts";
 import { comparableText, sameName, valueNamed } from "../../core/text.ts";
-import { formatCounter, readCounter } from "../../counters/index.ts";
-import { declaredKind, inheritedFields, type Page, type World } from "../../pages/index.ts";
+import type { Page, World } from "../../pages/index.ts";
 import { featureParts, mergedFeatures } from "../../progression/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { partText, situationPart } from "../shared/campaign/parts.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
 import { givenItems, progressionOf } from "../shared/sheet/progression.ts";
-import { hasSheet, isUse } from "../shared/sheet/system-fields.ts";
-import { counterLimits, itemLines, maximumSources, missingUses, workedMaximum } from "../shared/sheet/worked-out.ts";
-import { signedText, workedParts } from "../shared/sheet/worked-text.ts";
-import { askedFields } from "./checks.ts";
+import { itemLines } from "../shared/sheet/worked-out.ts";
+import { signedText } from "../shared/sheet/worked-text.ts";
 
 /**
  * What a change of classes gives or takes (PRO-4): the features of the rows it reaches, new, gained again or with a new value, those no longer had, the values of
@@ -144,62 +141,4 @@ export function firstItemNotes(before: World, after: World, existing: Page | und
             return [`${readers.join(", ")} ${readers.length === 1 ? "reads" : "read"} ${field} from ${is[0]}, the first in ${page.name}'s ${list} that gives it, not from ${is.slice(1).join(", ")}.`];
         })
     );
-}
-
-/**
- * The counters of a page whose written maximum is not what the game system works out from the page without its effects, set to it, and a note (FOR-6). A use
- * that only the lists give and that the page no longer has, with a maximum of 0 or none where it had one, is taken off (DAT-9).
- */
-export function workedLimitsChange(system: GameSystem | undefined, before: World, existing: Page | undefined, world: World, page: Page): { set: Record<string, unknown>; unset: string[]; notes: string[]; }
-{
-    const fields = inheritedFields(world, page);
-    const old = existing === undefined ? undefined : inheritedFields(before, existing);
-    const changes = Object.keys(world.system?.formulas?.counters ?? {}).flatMap((field) => {
-        const key = sameName(Object.keys(page.fields), field);
-        const counter = key === undefined ? undefined : readCounter(page.fields[key]);
-        const { max } = counterLimits(world, fields, field);
-        const had = old === undefined || max !== undefined ? undefined : counterLimits(before, old, field).max;
-        const limit = max ?? (had === undefined ? undefined : 0);
-
-        if (key === undefined || counter === undefined || limit === undefined || counter.max === limit) {
-            return [];
-        }
-
-        // Of a use, what was spent stays spent, as a table counts it: a maximum that grows by 3 gives 3 more; one that falls only caps the current, as the SRD does,
-        // but for what an effect allows above the written maximum (FOR-6, D-228). Any other counter keeps its current, which reads no higher than the maximum.
-        const grows = counter.max !== undefined && limit > counter.max;
-        const capped = counter.max !== undefined && counter.value <= counter.max ? Math.max(0, Math.min(counter.value, limit)) : counter.value;
-        const value = !isUse(world, key) || counter.max === undefined ? counter.value : grows ? counter.value + limit - counter.max : capped;
-        return [{ key, before: counter.max, value: formatCounter({ value, max: limit }), reads: formatCounter({ value: Math.min(value, limit), max: limit }), max: limit, lost: max === undefined }];
-    });
-    // Only a use that the lists give, such as rages from the classes, never one the sheet asks to write, as hp: it stays at any maximum.
-    const asked = askedFields(system);
-
-    // A maximum from a class's row, with no formula, has no sources: the lists give it.
-    const givenByLists = (field: string): boolean => {
-        const sources = maximumSources(world, field, fields);
-        return !asked.has(comparableText(field)) && (sources.length === 0 || sources.some((name) => declaredKind(world, name) === "list"));
-    };
-
-    // A use whose maximum has no value now, where it had one, as the slots of a caster who is one no more, is no longer the character's either.
-    const gone = changes.filter((change) => change.max <= 0 && isUse(world, change.key) && !asked.has(comparableText(change.key)) && (change.lost || givenByLists(change.key)));
-    const kept = changes.filter((change) => !gone.includes(change));
-    // "hp 10/17 (max 10 → 17: hp-base 10, level 2, con-mod +2)": what the maximum comes from, so that a written maximum is not taken for the dice.
-    const said = kept.map((change) => {
-        const parts = workedParts(world, workedMaximum(world, fields, change.key)?.reads ?? []);
-        return `${change.key} ${change.reads} (max ${change.before ?? "none"} → ${change.max}${parts === "" ? "" : `: ${parts}`})`;
-    });
-    // A use the page gets, such as a new level's channel-divinity, is written full on who keeps the sheet (DAT-9, D-225).
-    const added = hasSheet(world, page) ? missingUses(world, fields).map((use) => ({ key: use.field, value: formatCounter({ value: use.max, max: use.max }) })) : [];
-    const name = world.system?.name ?? "";
-    const notes = [
-        said.length === 0 ? "" : `${said.join(", ")}: worked out by the system ${name}.`,
-        added.length === 0 ? "" : `${page.name} has ${added.map((use) => `${use.key} ${use.value}`).join(", ")}, full: uses of the system ${name} that come back with a rest.`,
-        gone.length === 0 ? "" : `${page.name} no longer has ${gone.map((change) => change.key).join(", ")}: the system ${name} gives no uses of ${gone.length === 1 ? "it" : "them"} now.`,
-    ];
-    return {
-        set: Object.fromEntries([...kept, ...added].map((change) => [change.key, change.value])),
-        unset: gone.map((change) => change.key),
-        notes: notes.filter((note) => note !== ""),
-    };
 }

@@ -19,8 +19,8 @@ import { type DemoMaster, demoMaster } from "../demo/master.ts";
 const port = 5791;
 const folders = join(import.meta.dirname, "..", "..", "tmp", "betasim");
 // Each demo as it was the first time betasim ran, kept so that one run compares with the next; to take a newer demo, delete tmp/betasim/base and
-// tmp/dashboard-demo, or tmp/betasim/base-5e and tmp/dashboard-demo-5e.
-const bases: Record<DemoSystem, string> = { free: join(folders, "base"), "5e": join(folders, "base-5e") };
+// tmp/dashboard-demo, or tmp/betasim/base-5e and tmp/dashboard-demo-5e, or tmp/betasim/base-cards and tmp/dashboard-demo-cards.
+const bases: Record<DemoSystem | "cards", string> = { free: join(folders, "base"), "5e": join(folders, "base-5e"), cards: join(folders, "base-cards") };
 // Where the 5e's demo links its repository, as the player's own.
 const fifthEditionLink = `${demoFolderOf("5e")}-systems`;
 const work = join(folders, "campaign");
@@ -47,13 +47,15 @@ interface Setup
     note?: { title: string; text: string; };
     /** The demo the flow plays: free's unless it needs the 5e's cards, as the hit dice of a rest, or its sheet, as its skills and attacks. */
     system?: DemoSystem;
+    /** Free's demo with two decks of cards and no fight (D-670): Oda's tarots out of play, and a hand under way with the innkeeper's cards. */
+    cards?: boolean;
     /**
      * The chat with the demo's master in the page (test/demo/master.ts), as a campaign's table keeps it: no program started, nothing spent. True, closed
      * until the player opens it; "taken-up", open on a story already told.
      */
     chat?: boolean | "taken-up";
-    /** The master asks the page, as ask does: a check (an option with its notation), a choice, or the dice of a rest's recipe (ASK-14). */
-    ask?: { question: string; options?: string[]; recipe?: string; };
+    /** The master asks the page, as ask does: a check (an option with its notation), a choice, the dice of a rest's recipe (ASK-14), or cards to pick (ASK-19). */
+    ask?: { question: string; options?: string[]; recipe?: string; pick?: Record<string, unknown>; };
 }
 
 let dashboard: Dashboard | undefined;
@@ -112,7 +114,8 @@ export default {
             const live = session as SessionStore;
             const served = dashboard as Dashboard;
             asked = withFiles(live, async () => ask.format(await ask.run(ask.input.parse(setup.ask), { ...context, files: live, page: served.player })));
-            await shown(page, ".asked");
+            // Cards are touched on their deck's page: the other pages lead there with a notice.
+            await shown(page, ".asked, .asked-notice");
         }
     },
 
@@ -299,7 +302,7 @@ async function reply(page: Page): Promise<string>
 }
 
 /** The demo's copy back as it was, the commands run on it and the files written, and the dashboard on its port, even when a command failed. */
-async function reset({ rpg = [], files = {}, busy = false, system = "free", chat = false }: Setup = {}): Promise<void>
+async function reset({ rpg = [], files = {}, busy = false, system = "free", cards = false, chat = false }: Setup = {}): Promise<void>
 {
     // The chat closes while its dashboard still listens, so that no answer of the flow before goes on coming in pieces.
     master?.close();
@@ -307,14 +310,16 @@ async function reset({ rpg = [], files = {}, busy = false, system = "free", chat
     session?.close();
     asked = undefined;
 
-    if (!existsSync(bases[system]) || (system === "5e" && !existsSync(join(fifthEditionLink, "@rpgengine", "system-5e", "system.yaml")))) {
+    const base = bases[cards ? "cards" : system];
+
+    if (!existsSync(base) || (system === "5e" && !existsSync(join(fifthEditionLink, "@rpgengine", "system-5e", "system.yaml")))) {
         // serveDemo makes the demo the first time, and links the 5e's repository; its own dashboard is not needed.
-        await (await serveDemo([0], system)).close();
-        cpSync(demoFolderOf(system), bases[system], { recursive: true });
+        await (await serveDemo([0], system, { cards })).close();
+        cpSync(demoFolderOf(system, false, false, false, false, undefined, cards), base, { recursive: true });
     }
 
     rmSync(work, { recursive: true, force: true });
-    cpSync(bases[system], work, { recursive: true });
+    cpSync(base, work, { recursive: true });
     rmSync(home, { recursive: true, force: true });
     mkdirSync(books, { recursive: true });
     writeFileSync(join(books, "Manuale del Guado.md"), "# Manuale del Guado\n\nLe regole della casa per il guado: chi scivola nella corrente fa un tiro salvezza di Forza.\n");

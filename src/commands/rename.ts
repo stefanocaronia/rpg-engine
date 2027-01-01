@@ -32,6 +32,7 @@ export const rename = defineCommand({
         + "Of two pages with the same name, give the one to rename by its path, as validate shows it: the links to that name stay with the other. "
         + "Example: page Lupa, to Neve.",
     group: "game",
+    allOrNothing: true,
     positionals: ["page", "to"],
     input: z.object({
         page: z.string().describe("the page to rename: its name, or its path, as world/characters/Varro.md"),
@@ -69,13 +70,7 @@ export const rename = defineCommand({
             renameInState(root, from, to);
         }
 
-        try {
-            applyRename(plan);
-        } catch (error) {
-            const reason = error instanceof Error ? error.message : String(error);
-            throw new Error(`${from} was renamed only in part (${reason}). Fix what stopped it, such as a file read-only or open in another program, then call rename ${from} ${to} again to finish.`);
-        }
-
+        applyRename(plan);
         moveRegionFile(root, page.path, plan.path);
         appendLogEntry(root, newDatedLogEntry(root, context, "page-renamed", "public", { from, to, path: plan.path }));
         return { from, to, path: plan.path, links: plan.links, pages: plan.pages, ...(plan.kept === undefined ? {} : { kept: plan.kept }) };

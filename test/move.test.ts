@@ -1,5 +1,5 @@
 // Moving pages (MECCANICHE, CON-1–CON-10): the cases of the table, through the commands.
-import { chmodSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
@@ -381,13 +381,12 @@ describe("rpg move (CON-4)", () => {
         expect(readLogFile(folder)).toHaveLength(lines);
     });
 
-    it("CON-4: a file that cannot be written halfway says what was written, and the same move again finishes it", async () => {
+    it("CON-4: a move the computer itself stopped halfway, out of where they were and nowhere yet, is finished by the same move", async () => {
         await ok("write", "I dormienti", "--type", "event", "--set", "when=party in [[Laboratorio]]");
-        const laboratory = join(folder, "world", "places", "Laboratorio.md");
-        chmodSync(laboratory, 0o444);
-        const halfway = await refused("move", "Ennio", "Lena", "--to", "Laboratorio");
-        chmodSync(laboratory, 0o644);
-        expect(halfway).toMatch(/^world\/places\/Laboratorio\.md could not be written \(.+\)\. Written already: Ossario: fix it, then run the same move again, which finishes it\.$/);
+        const laboratory = page("places/Laboratorio.md");
+        await ok("move", "Ennio", "Lena", "--to", "Laboratorio");
+        writeByHand("places/Laboratorio.md", laboratory);
+        await ok("write", "I dormienti", "--set", "status=planned");
         expect(await ok("move", "Ennio", "Lena", "--to", "Laboratorio")).toContain("Moved Ennio, Lena: now in Laboratorio › Cripta › Mulino › Palude. There: Varro.\nNow due: I dormienti");
     });
 });

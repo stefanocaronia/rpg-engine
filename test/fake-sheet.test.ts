@@ -178,6 +178,22 @@ describe("rolls from the sheet (DAT-8)", () => {
         expect(await ok("roll", "2d6+guard", "--who", "Fen Witch 1")).toContain("only for the master: 2d6+guard = 15 [4, 4] + 7 (guard 7)");
     });
 
+    it("takes a number glued to a field's name as what it subtracts, where the sheet has the field and none of the whole name (T-624)", async () => {
+        expect(await ok("roll", "2d6+notice-1", "--who", "Ettore")).toContain("2d6+notice-1 = 12 [4, 4] + 5 - 1 (notice 5)");
+        expect(await ok("roll", "2d6-notice-1", "--who", "Ettore")).toContain("= 2 [4, 4] - 5 - 1 (notice 5)");
+        expect(await ok("roll", "2d6+might-bonus-7+guard", "--who", "Ettore")).toMatch(/= 10 \[4, 4\] \+ 1 - 7 \+ 8 \(might-bonus \+?1, guard 8\)/);
+        // A field whose own name ends with a number stays itself.
+        await ok("write", "Ettore", "--set", "notice-1=9");
+        expect(await ok("roll", "2d6+notice-1", "--who", "Ettore")).toContain("= 17 [4, 4] + 9 (notice-1 9)");
+    });
+
+    it("rolls the modifier where the score the sheet shows it beside is named, as might 5 (+1), and says which it took (T-604)", async () => {
+        expect(await ok("roll", "2d6+might", "--who", "Ettore")).toContain("= 9 [4, 4] + 1 (might-bonus +1)");
+        expect(await ok("roll", "2d6+might-2", "--who", "Ettore")).toContain("= 7 [4, 4] + 1 - 2 (might-bonus +1)");
+        // A target still reads the score itself, as a roll under it (ASK-16).
+        expect(await ok("roll", "2d6", "--who", "Ettore", "--check", "Forza", "--target", "<= might")).toContain("target <= might (5)");
+    });
+
     it("refuses a name without who, with who that is no character, or a field the sheet does not hold as a whole number, logging nothing", async () => {
         const logged = readLogFile(folder).length;
         // The examples with the system's own dice and the master's own field, never a d20 (D-514).
@@ -185,10 +201,9 @@ describe("rolls from the sheet (DAT-8)", () => {
         expect(await refused("roll", "2d6+notice", "--who", "Bruno")).toBe(
             "There is no page named Bruno, nor a copy of that name in the open scene, to take notice from: give who as the name of a character, or the number in the notation.",
         );
-        const subtraction = await refused("roll", "2d6+notice-1", "--who", "Ettore");
-        expect(subtraction).toMatch(/^Ettore has no notice-1\. Its numbers: might-bonus \+1, grace-bonus \+0, wit-bonus \+0, level 3, guard 8, notice 5/);
-        expect(subtraction).toContain("Give one of them, or the number, such as 2d6+2. To subtract, put spaces around the minus, such as 2d6+notice - 1.");
-        expect(await refused("roll", "2d6+might", "--who", "Ettore")).toBe("might 5 is a score: the system fake works out might-bonus +1 from it, which is what a roll adds, such as 2d6+might-bonus. Nothing rolled.");
+        const subtraction = await refused("roll", "2d6+notices-1", "--who", "Ettore");
+        expect(subtraction).toMatch(/^Ettore has no notices-1\. Its numbers: might-bonus \+1, grace-bonus \+0, wit-bonus \+0, level 3, guard 8, notice 5/);
+        expect(subtraction).toContain("Give one of them, or the number, such as 2d6+2. To subtract, put spaces around the minus, such as 2d6+notices - 1.");
         expect(await refused("roll")).toContain("Give the dice to roll, for example 2d6+2;");
         expect(await refused("roll", "2d6+umore", "--who", "Ettore")).toBe('umore on Ettore is "sereno", not a whole number: give the number in the notation.');
         expect(readLogFile(folder)).toHaveLength(logged);

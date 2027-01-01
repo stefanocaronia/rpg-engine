@@ -160,7 +160,7 @@ status-line: [level, hp, temp-hp?]
 | `conditions`, `condition-icons` | effects that show their rule; SVG icons for effects |
 | `keeping` | `{counter, conditions, rules}`: what breaks what someone keeps alive, as concentration |
 | `combat` | `{track, in-words, in-words-for, in-words-below, inactive}`: the counter Combat follows and how it is said |
-| `down` | `{at: hp 0}`: when one of the party is down; `forms: carry`: an effect giving it a maximum is a form, ended at 0, the rest off the page |
+| `down` | `{at: hp 0}`: when one is down; `forms: carry`: an effect giving its maximum is a form, ended at 0; `forms: {takes, best}`: a creature's fields |
 | `immune` | the list whose conditions `effect add` refuses |
 | `checks` | `[{when, needs, say}]`: what cannot be true together, reported, never changed |
 
@@ -178,7 +178,7 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 |---|---|
 | `tables` | a number key reads the highest row not above it; a name key reads its row |
 | `computed` | a formula, or a list whose first with a value wins, or `{needs: body, formula}`; never written by hand |
-| `counters` | `{min, max, refill, shields, look, figure, boosts}`; `refill`: occasions recipes `end`; `look`: `marks`, `bar` |
+| `counters` | `{min, max, refill, shields, look, figure, boosts}`; `refill`: occasions recipes `end`, or `{occasion: formula}`; `look`: `marks`, `bar` |
 | | `figure`: one of its `figures`, in its `item-columns` cell (`CounterFigureData`, place `sheet`) |
 | | `boosts`: dice, as `1d20`, whose rolls take its points on `ask`'s card |
 | `progression` | `{list, level, features, skip, parts, experience}`: items as `[[Barbarian]] 3` read their page's level table |
@@ -206,7 +206,7 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 | `highest(list, field)`, `lowest(list, field)` | extremes of a field on the items' pages |
 | `dice(1d6, field)` | in an item formula, the largest die |
 
-- Names are ASCII letters, digits and single hyphens: write `level - 1`, not `level-1`.
+- Names are ASCII letters, digits, single hyphens: `level - 1`, not `level-1`.
 - A list item is a name with an optional number: `"[[Fighter]] 3"`.
 - Formulas also read `effects`, `rigor`, `load` and `load-limit`.
 - A missing field, division by zero or missing row gives no value; the page's own is read.
@@ -222,7 +222,7 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
   `write` links words that name one, by its translated name too, and refuses the rest, as `validate` reports them.
 - A computed field has no value on a page with no fields, or the system is refused; `needs` names the fields
   a page must have when its formula reads none, as an armor penalty of who has a `body`.
-- A page is read in layers: its bases, the page, its effects, then the system's computations.
+- A page is read in layers: bases, page, effects, then the system's computations.
 
 ## 4. Pages, rules, words and instructions
 

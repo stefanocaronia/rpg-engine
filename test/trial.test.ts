@@ -2,7 +2,8 @@
 // and a player the test drives. No program of an AI app starts, nor the engine apart: the trials' runner is the test's own.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { uptime } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { stringify } from "yaml";
@@ -16,7 +17,7 @@ import type { MasterChat, MasterDriver, MasterEvent } from "../src/master/index.
 import { createMcpServer } from "../src/server/mcp/server.ts";
 import { trialRunner } from "../src/server/trial/index.ts";
 import { runTrial } from "../src/server/trial/run.ts";
-import { lastTrial, readTrial, type TrialState } from "../src/trial/index.ts";
+import { lastTrial, readTrial, trialAlive, type TrialState } from "../src/trial/index.ts";
 import { pageFolder } from "./i18n/phrases.ts";
 import { makeTempFolder, readLogFile, tableChat, testContext, testSystemFolders } from "./support.ts";
 
@@ -250,7 +251,15 @@ describe("trial", () => {
     it("stop marks stopped at once a trial whose process is gone", async () => {
         await ok(...starting);
         const trial = lastTrial(folder);
-        writeFileSync(join(trial?.folder ?? "", "state.yaml"), stringify({ ...trial?.state, pid: 2 ** 30, turn: 3 }));
+        // Another program's number, in a file from before the computer started: its process is gone (T-686).
+        const file = join(trial?.folder ?? "", "state.yaml");
+        const before = new Date(Date.now() - uptime() * 1000 - 5 * 60_000);
+        writeFileSync(file, stringify({ ...trial?.state, pid: process.ppid, turn: 3 }));
+        const isAlive = (): boolean => trialAlive({ folder: trial?.folder ?? "", state: readTrial(trial?.folder ?? "") as TrialState });
+        expect(isAlive()).toBe(true);
+        utimesSync(file, before, before);
+        expect(isAlive()).toBe(false);
+        writeFileSync(file, stringify({ ...trial?.state, pid: 2 ** 30, turn: 3 }));
         expect(await ok("trial", "stop")).toContain("Trial 1 was no longer played: its process was gone");
         expect(readTrial(trial?.folder ?? "")).toMatchObject({ phase: "done", end: "stopped", turn: 3 });
     });
@@ -472,6 +481,8 @@ describe("a trial played at its copy's table", () => {
         });
         expect(ended).toMatchObject({ phase: "done", end: "failed", turn: 0 });
         expect(ended?.why).toMatch(/^the master's chat did not open: /);
+        // With its code, for the author's page to say it in its language.
+        expect(ended?.code).toBeTypeOf("string");
     });
 });
 

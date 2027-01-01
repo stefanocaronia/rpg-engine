@@ -8,6 +8,19 @@ export function writing(): boolean
     return writingNow;
 }
 
+/** What `say` says where a game is spoken of on an author's page, as the trial's: with its master, not the co-author. */
+export function asPlayed<Said>(say: () => Said): Said
+{
+    const was = writingNow;
+    writingNow = false;
+
+    try {
+        return say();
+    } finally {
+        writingNow = was;
+    }
+}
+
 /** Sets what the campaign is for, from a reading of view; whether it changed. */
 export function setWriting(next: boolean): boolean
 {

@@ -25,8 +25,18 @@ export const failures: Phrases = {
     },
     "context-full": (values) =>
         named(values.servers)
+            ? (writing()
+                ? t(
+                    "The tools of {servers} fill more than half of the co-author's memory before the first word, so {host} would sum up the chat at every turn and it could not go on. Remove those servers from the adventure's {file}, then open the chat again.",
+                    values,
+                )
+                : t(
+                    "The tools of {servers} fill more than half of the master's memory before the first word, so {host} would sum up the chat at every turn and it could not go on. Remove those servers from the campaign's {file}, then open the chat again.",
+                    values,
+                ))
+            : writing()
             ? t(
-                "The tools of {servers} fill more than half of the master's memory before the first word, so {host} would sum up the chat at every turn and it could not go on. Remove those servers from the campaign's {file}, then open the chat again.",
+                "What {host} loads before the first word fills more than half of the co-author's memory, so it would sum up the chat at every turn and the chat could not go on. Make the adventure's {file} and CLAUDE.md lighter, then open the chat again.",
                 values,
             )
             : t(

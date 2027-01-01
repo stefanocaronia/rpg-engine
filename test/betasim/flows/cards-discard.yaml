@@ -1,0 +1,12 @@
+name: The master asks which cards the player throws away, up to three, and they choose two and say so
+covers: [cards-asked, cards-way]
+setup:
+  cards: true
+  ask: {question: "Quali carte butti via?", pick: {deck: "Carte dell'oste", from: Ettore, to: discard, most: 3}}
+steps:
+  - tapOn: Go to the cards
+  - tapOn: {css: ".deck-card.asked-card", index: 0}
+  - tapOn: {css: ".deck-card.asked-card", index: 2}
+  - tapOn: Done
+  - assertState: {query: answer, contains: The player made their choice}
+  - screenshot: discarded

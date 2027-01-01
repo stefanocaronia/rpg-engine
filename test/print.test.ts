@@ -181,6 +181,11 @@ describe("what the print owes to others", () => {
         expect((await print()).credits.brought).toEqual(["The pier is Ada's, CC BY 4.0."]);
     });
 
+    it("names an adventure brought in by its title, author and licence where its own credit does not name the author (T-628)", async () => {
+        await bringPier("author: Ada Rossi\nlicense: CC BY 4.0");
+        expect((await print()).credits.brought).toEqual(['"Il molo" by Ada Rossi, CC BY 4.0; used and adapted here.']);
+    });
+
     it("carries it for its kinds of square alone, while a map draws one", async () => {
         await bringPier("attribution: The drawings are Ada's, CC BY 4.0.\nsquare-kinds: {crane: {like: statue}}");
         rmSync(join(folder, "world"), { recursive: true });

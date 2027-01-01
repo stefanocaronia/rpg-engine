@@ -149,7 +149,7 @@ export function applyStep(
     const [levelBefore, levelAfter] = [experienceOf(world, effectiveFields(world, holder.page)), after === undefined ? undefined : experienceOf(updated, effectiveFields(updated, after))];
 
     if (changed && party) {
-        settleChoices(root, holder.page.name, levelBefore, levelAfter);
+        settleChoices(root, context, holder.page.name, levelBefore, levelAfter);
     }
 
     const levels = changed && party && after !== undefined ? newLevelNotes(page, levelBefore, levelAfter, companion, levelUp, levelWay(root, context, holder.page.name)) : [];

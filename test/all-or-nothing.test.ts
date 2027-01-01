@@ -1,11 +1,12 @@
-// The commands that write all or nothing (T-619): with any one of the files they write that cannot be written, every file stays as it was, and the refusal
+// The commands that write all or nothing (T-619, T-658): with any one of the files they write that cannot be written, every file stays as it was, and the refusal
 // says what stopped it, what to do about it and that nothing changed; put right, the same command goes. On the fake system, by a call's store and a session's.
-import { chmodSync, cpSync, readFileSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { chmodSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, join, relative } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { filesIn } from "../src/core/files.ts";
 import { SessionStore } from "../src/core/session-store.ts";
+import { FileStore } from "../src/core/store.ts";
 import { inPlay, makeTempFolder, testContext } from "./support.ts";
 
 let folder: string;
@@ -76,6 +77,128 @@ describe("a command that a file stops changes nothing", () => {
         }
 
         await ok(...args);
+    });
+
+    /** A store whose disk refuses to change the file at `path`, new, written or removed, as one another program holds; `stuck` even to put another back. */
+    class RefusingStore extends FileStore
+    {
+        private readonly path: string;
+        private readonly stuck: string | undefined;
+        private refused = false;
+
+        constructor(path: string, stuck?: string)
+        {
+            super(testContext(folder).systemFolders);
+            this.path = path;
+            this.stuck = stuck;
+        }
+
+        override write(path: string, text: string): void
+        {
+            this.refuse(path);
+            super.write(path, text);
+        }
+
+        override append(path: string, text: string): void
+        {
+            this.refuse(path);
+            super.append(path, text);
+        }
+
+        override remove(path: string): void
+        {
+            this.refuse(path);
+            super.remove(path);
+        }
+
+        private refuse(path: string): void
+        {
+            const name = relative(folder, path);
+
+            if (this.held === undefined && (name === this.path || (this.refused && name === this.stuck))) {
+                this.refused = true;
+                throw new Error(`${name} is held`);
+            }
+        }
+    }
+
+    const fight = [
+        ["scene", "open", "--title", "Imboscata", "--type", "combat", "--with", "Ettore", "--with", "Lena", "--creatures", "Bog Hound=1"],
+        ["scene", "order", "--order", "Ettore", "--order", "Lena", "--order", "Bog Hound 1"],
+    ];
+
+    // Each with what comes before it, and the files it changes, new and removed ones with them.
+    it.each<[string, string[][], string[], string[]]>([
+        ["a new thing in the hands of who holds it", [], ["write", "Lanterna", "--type", "item", "--in", "Ettore"], ["Ettore.md", "Lanterna.md", "log.jsonl"]],
+        ["a page of another type, its file elsewhere", [["write", "Corvo", "--type", "creature"]], ["write", "Corvo", "--type", "character"], ["Corvo.md", "Corvo.md", "log.jsonl"]],
+        ["a layer taken off", [["write", "Bog Hound", "--layer", "--set", "grit=12/12"]], ["write", "Bog Hound", "--layer", "--reset"], ["Bog Hound.md", "log.jsonl"]],
+        ["a move from one place to another", [], ["move", "Ettore", "Lena", "--to", "Fonte"], ["Bosco.md", "Fonte.md", "log.jsonl"]],
+        ["a move of pieces", [], ["move", "Hardtack", "--from", "Ettore", "--to", "Lena", "--count", "2"], ["Ettore.md", "Lena.md", "log.jsonl"]],
+        ["a trade", [["write", "Ettore", "--set", "money=3 shilling"]], ["trade", "Ettore", "--with", "Lena", "--gives", "1 shilling", "--gets", "Hardtack 3"], ["Ettore.md", "Lena.md", "log.jsonl"]],
+        ["something two learn", [["write", "Coppa", "--type", "item"]], ["reveal", "Coppa", "--to", "Ettore", "--to", "Lena"], ["Ettore.md", "Lena.md", "log.jsonl"]],
+        ["a rename, with its links", fight, ["rename", "Lena", "Neve"], ["Bosco.md", "Lena.md", "Neve.md", "log.jsonl", "state.yaml"]],
+        ["a rename of a real city, with its streets", [["write", "Milano", "--type", "place"]], ["rename", "Milano", "Ferro"], ["Ferro.json", "Ferro.md", "Milano.json", "Milano.md", "log.jsonl"]],
+        ["a scene opened elsewhere", [], [...fight[0], "--place", "Fonte"], ["Bosco.md", "Fonte.md", "log.jsonl", "state.yaml"]],
+        ["who enters a scene", [fight[0]], ["scene", "add", "--creatures", "Bog Hound=1"], ["log.jsonl", "state.yaml"]],
+        ["the order of the turns", [fight[0]], fight[1], ["log.jsonl", "state.yaml"]],
+        ["what one uses of a turn", fight, ["scene", "use", "--who", "Ettore", "--uses", "deed"], ["log.jsonl", "state.yaml"]],
+        ["a turn passed, with an effect it ends", [...fight, ["effect", "add", "Ettore", "Scudo", "--for", "1 round"], ["scene", "next"], ["scene", "next"]], ["scene", "next"], ["Ettore.md", "log.jsonl", "state.yaml"]],
+        ["who leaves a scene", fight, ["scene", "leave", "--who", "Bog Hound 1"], ["log.jsonl", "state.yaml"]],
+        ["a scene closed, with an effect it ends", [...fight, ["effect", "add", "Ettore", "Scudo", "--for", "3 rounds"]], ["scene", "close", "--summary", "Fuggono."], ["Ettore.md", "log.jsonl", "state.yaml"]],
+    ])("%s", async (_what, first, args, files) => {
+        mkdirSync(join(folder, "osm"));
+        writeFileSync(join(folder, "osm", "Milano.json"), "{}\n");
+        // The first scene is behind, and its save: a save is made once the files are written, and one that fails stops nothing.
+        await ok("scene", "open", "--title", "Prima", "--type", "social");
+        await ok("scene", "close", "--summary", "Fine.");
+
+        for (const each of first) {
+            await ok(...each);
+        }
+
+        const before = everyFile(folder);
+        const done = makeTempFolder();
+        cpSync(folder, done, { recursive: true });
+        const { exitCode, output } = await runCommandLine(args, testContext(done));
+        expect(exitCode, output).toBe(0);
+        const after = everyFile(done);
+        const changed = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((path) => after[path] !== before[path] && !path.startsWith(".saves"));
+        expect(changed.map((path) => basename(path)).sort()).toEqual(files);
+
+        for (const path of changed) {
+            const refused = await runCommandLine(args, { ...testContext(folder), files: new RefusingStore(path) });
+            expect(refused.exitCode, `${path}: ${refused.output}`).toBe(1);
+            expect(refused.output).toBe(`${path} is held. Nothing changed.`);
+            expect(everyFile(folder), path).toEqual(before);
+        }
+
+        await ok(...args);
+        const now = everyFile(folder);
+        expect(Object.fromEntries(changed.map((path) => [path, now[path]]))).toEqual(Object.fromEntries(changed.map((path) => [path, after[path]])));
+    });
+
+    it("gives back a page whose name changes only its case, the same file on Windows and macOS", async () => {
+        const before = everyFile(folder);
+        const { output } = await runCommandLine(["rename", "Lena", "LENA"], { ...testContext(folder), files: new RefusingStore("log.jsonl") });
+        expect(output).toBe("log.jsonl is held. Nothing changed.");
+        expect(everyFile(folder)).toEqual(before);
+        await ok("rename", "Lena", "LENA");
+        expect(readdirSync(join(folder, "world", "characters")).sort()).toEqual(["Ettore.md", "LENA.md"]);
+    });
+
+    it("names what it could not put back, instead of saying that nothing changed", async () => {
+        const bosco = join("world", "places", "Bosco.md");
+        const { output } = await runCommandLine(["move", "Ettore", "--to", "Fonte"], { ...testContext(folder), files: new RefusingStore("log.jsonl", bosco) });
+        expect(output).toBe(`log.jsonl is held. These could not be put back as they were, and hold what the command wrote: ${join(folder, bosco)}. Look at them with show and validate, and mend them by hand.`);
+        expect(everyFile(folder)[join("world", "places", "Fonte.md")]).not.toContain("Ettore");
+    });
+
+    it("closes a scene whose save cannot be written, and says so", async () => {
+        await ok(...fight[0]);
+        rmSync(join(folder, ".saves"), { recursive: true, force: true });
+        writeFileSync(join(folder, ".saves"), "");
+        expect(await ok("scene", "close", "--summary", "Fuggono.")).toContain("No save: it could not be written");
+        expect(readFileSync(join(folder, "state.yaml"), "utf8")).not.toContain("scene:");
     });
 
     it("says so of time that two pages by one name stop at dawn, and passes it once the name is put right as the refusal says", async () => {

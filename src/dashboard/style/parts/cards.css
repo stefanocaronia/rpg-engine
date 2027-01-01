@@ -69,6 +69,15 @@
         }
     }
 
+    /* The same on a wide screen with the reader's own large text, where a title would lie over the next card. */
+    @container pane (width < 26rem) {
+        summary :is(h3, .rolls-title),
+        .table-card > summary h2 {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+    }
+
     /* A title too wide for its card even in the text's face wraps on a wide screen too, never past the card's edge. */
     summary :is(h3, .rolls-title).title-too-wide,
     .table-card > summary h2.title-too-wide {

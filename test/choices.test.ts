@@ -4,8 +4,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { readChoices } from "../src/campaign/index.ts";
+import { readChoices, writeChoices } from "../src/campaign/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
+import { confirmedNotes } from "../src/commands/choices.ts";
+import { campaignSystem, campaignWorld } from "../src/commands/shared/campaign/world.ts";
 import type { ChatState, Context } from "../src/core/context.ts";
 import { readLog } from "../src/core/log.ts";
 import { SessionStore } from "../src/core/session-store.ts";
@@ -42,6 +44,13 @@ async function ok(...args: string[]): Promise<string>
 async function prepare(items: unknown[], ...more: string[]): Promise<{ exitCode: number; output: string; }>
 {
     return run("choices", "--title", "Livello 2", "--items", JSON.stringify(items), ...more);
+}
+
+/** Points that reach a level, as the master gives them before the choices it asks: 10 the second, 30 the third. */
+async function reach(points: number, who = "Ennio"): Promise<string>
+{
+    await ok("config", "harshness", "gentle");
+    return ok("change", who, "renown", "--to", String(points));
 }
 
 const level = [
@@ -118,6 +127,7 @@ describe("the choices command", () => {
             writeFileSync(state, readFileSync(state, "utf8").replace("    who: Ennio", "    who: Ennio\n    confirmed: 2026-10-02"));
         };
 
+        await reach(10);
         await prepare(level);
         confirm();
         expect(await ok("status")).not.toContain("take them away");
@@ -157,6 +167,121 @@ describe("the level's note (D-556)", () => {
     });
 });
 
+describe("a level written before, between or after its choices (T-673, T-674)", () => {
+    const rise = (to: number, who = "Ennio"): Promise<string> => ok("write", who, "--set", `vocations=[[Warden]] ${to}`);
+    const titles = (): string[] => readChoices(folder).map((set) => `${set.who}: ${set.title}${set.confirmed === undefined ? "" : ", confirmed"}`);
+    const choose = (title: string, who = "Ennio"): Promise<string> => ok("choices", "--title", title, "--who", who, "--items", JSON.stringify(level));
+    const note = (to: number): string => `has the renown for level ${to}`;
+    const away = "Once written, take them away with choices, cancel true.";
+
+    /** The player's confirm, as the dashboard keeps it. */
+    function confirm(title: string): void
+    {
+        writeChoices(folder, readChoices(folder).map((set) => (set.title === title ? { ...set, confirmed: "2026-10-02" } : set)));
+    }
+
+    /** What the master hears at the head of its next call. */
+    const heard = (): string => {
+        const world = campaignWorld(folder, context);
+        return confirmedNotes(folder, context, world, campaignSystem(folder, context)).join("\n");
+    };
+
+    beforeEach(() => {
+        context = { ...context, told: new Set() };
+    });
+
+    it("keeps the choices prepared before the level is written until the player makes them, then says how to take them away, and the next level comes", async () => {
+        expect(await reach(10)).toContain(note(2));
+        await choose("Livello 2");
+        await rise(2);
+        expect(titles()).toEqual(["Ennio: Livello 2"]);
+        expect(await ok("status")).toContain("Ennio's choices, Livello 2; the player knows: leave them to them.");
+        confirm("Livello 2");
+        expect(heard()).toContain(away);
+        // Forgotten there, they hold back no later level, and leave with it.
+        expect(await reach(30)).toContain(note(3));
+        await rise(3);
+        expect(titles()).toEqual([]);
+    });
+
+    it("the same for choices prepared once the level is written", async () => {
+        await reach(10);
+        await rise(2);
+        await choose("Livello 2");
+        confirm("Livello 2");
+        expect(heard()).toContain(away);
+        expect(await reach(30)).toContain(note(3));
+    });
+
+    it("takes away with the level the choices confirmed before it, once the master heard them, and keeps them when it did not", async () => {
+        await reach(10);
+        await choose("Livello 2");
+        confirm("Livello 2");
+        expect(heard()).not.toContain(away);
+        await rise(2);
+        expect(titles()).toEqual([]);
+        // Confirmed while the master was writing the level: the answers still reach it.
+        await reach(30);
+        await choose("Livello 3");
+        confirm("Livello 3");
+        await rise(3);
+        expect(titles()).toEqual(["Ennio: Livello 3, confirmed"]);
+        expect(heard()).toMatch(/Ennio's choices for Livello 3, confirmed .+ Once written, take them away/);
+    });
+
+    it("two levels in a row: the second is said once the choices of the first are made", async () => {
+        expect(await reach(30)).toContain(`${note(2)}, then up to level 3`);
+        await choose("Livello 2");
+        expect(await rise(2)).not.toContain(note(3));
+        confirm("Livello 2");
+        const said = heard();
+        expect(said).toContain("Ennio's choices for Livello 2, confirmed");
+        expect(said).toContain(note(3));
+        await choose("Livello 3");
+        expect(await ok("status")).not.toContain(note(3));
+        await rise(3);
+        // Those of the second level wait; the first's, heard, are gone.
+        expect(titles()).toEqual(["Ennio: Livello 3"]);
+    });
+
+    it("never touches another's choices, nor those of a set prepared again", async () => {
+        await ok("write", "Bruna", "--type", "character", "--set", "role=companion", "--set", "vocations=[[Warden]] 1", "--set", "renown=0");
+        await reach(10);
+        await reach(10, "Bruna");
+        await choose("Livello 2");
+        await choose("Livello 2", "Bruna");
+        await rise(2, "Bruna");
+        expect(titles()).toEqual(["Ennio: Livello 2", "Bruna: Livello 2"]);
+        await choose("Livello 2", "Bruna");
+        expect(readChoices(folder).map((set) => set.risen)).toEqual([undefined, true]);
+        await rise(2);
+        expect(readChoices(folder).map((set) => set.risen)).toEqual([true, true]);
+    });
+
+    it("comes back with a save made while they waited", async () => {
+        await ok("config", "saves", "free");
+        await reach(10);
+        await choose("Livello 2");
+        await ok("save", "make");
+        confirm("Livello 2");
+        heard();
+        await rise(2);
+        expect(titles()).toEqual([]);
+        await ok("save", "load", "1");
+        expect(titles()).toEqual(["Ennio: Livello 2"]);
+        await rise(2);
+        expect(titles()).toEqual(["Ennio: Livello 2"]);
+    });
+
+    it("a confirmed set of a campaign from before, forgotten in state.yaml, holds back no new level", async () => {
+        await reach(10);
+        await rise(2);
+        await choose("Livello 2");
+        writeChoices(folder, readChoices(folder).map((set) => ({ ...set, confirmed: "2026-10-02", risen: undefined })));
+        expect(await reach(30)).toContain(note(3));
+    });
+});
+
 describe("the choices on the dashboard", () => {
     let session: SessionStore;
     let dashboard: Dashboard;
@@ -164,6 +289,7 @@ describe("the choices on the dashboard", () => {
     let chat: ChatState;
 
     beforeEach(async () => {
+        await reach(40);
         await prepare(level);
         session = new SessionStore({ systemFolders: context.systemFolders, watchFolder: () => ({ close: () => undefined }) });
         chat = { calls: 0 };
@@ -242,8 +368,6 @@ describe("the choices on the dashboard", () => {
         expect(dashboard.news?.(new Set()).lines.join("\n")).toContain(note);
         // On the command line, where no chat keeps what it was told, status says them; the level waits for them, and leaves them once it rises.
         expect(await ok("status")).toContain(note);
-        await ok("config", "harshness", "gentle");
-        await ok("change", "Ennio", "renown", "--by", "40");
         expect(await ok("status")).not.toContain("has the renown");
         expect(await ok("write", "Ennio", "--set", "vocations=[[Warden]] 2")).toContain("Ennio has the renown for level 3: ");
         expect(readChoices(folder)).toEqual([]);

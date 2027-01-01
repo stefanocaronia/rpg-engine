@@ -23,7 +23,10 @@ export interface TrialShown
     started: string;
     ended?: string;
     end?: TrialState["end"];
+    /** Why it failed, in the engine's words, with a code and its values where the page may say it in its language. */
     why?: string;
+    code?: string;
+    values?: Record<string, string>;
     /** Its process still makes or plays it. */
     alive: boolean;
     /** The author asked to stop it: it stops once the master's turn under way ends. */
@@ -106,6 +109,8 @@ function shownOf(state: TrialState, alive: boolean, stopping: boolean): TrialSho
         ...(state.ended === undefined ? {} : { ended: state.ended }),
         ...(state.end === undefined ? {} : { end: state.end }),
         ...(state.why === undefined ? {} : { why: state.why }),
+        ...(state.code === undefined ? {} : { code: state.code }),
+        ...(state.values === undefined ? {} : { values: state.values }),
         alive,
         ...(stopping && state.phase !== "done" ? { stopping: true as const } : {}),
     };

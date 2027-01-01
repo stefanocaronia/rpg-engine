@@ -1,5 +1,5 @@
 // Conditions and effects with a duration, through the commands (MECCANICHE, EFF-1–EFF-12).
-import { readFileSync, writeFileSync } from "node:fs";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
@@ -402,5 +402,22 @@ describe("what a copy keeps alive (D-145, EFF-13)", () => {
         expect(closed).toContain("\nEnded with the scene: Afferrata on Lena.\nStill there, with no end: Prono on Ennio. End those the scene ended, with effect end.");
         expect(page("characters/Lena.md")).not.toContain("Afferrata");
         expect(page("characters/Ennio.md")).toContain("Prono");
+    });
+
+    it("refuses a counter by the system's word in the campaign's language, with its level too, and leaves free what a use pays for and what only resembles it (T-675)", async () => {
+        const systems = makeTempFolder();
+        cpSync(join(import.meta.dirname, "systems", "fake"), join(systems, "fake"), { recursive: true });
+        const words = join(systems, "fake", "words", "it.yaml");
+        writeFileSync(words, readFileSync(words, "utf8").replace("\nwords:\n", "\nwords:\n  second-deed: Secondo gesto\n"));
+        const context = { ...testContext(folder), systemFolders: [systems] };
+        const add = async (name: string): Promise<string> => (await runCommandLine(["effect", "add", "Ennio", name], context)).output;
+
+        for (const name of ["Svanisce", "svanisce", "Svanisce 2"]) {
+            expect(await add(name)).toMatch(/^svanisce is fading, a counter of the system fake, kept on the page: change it, such as page Ennio, field fading, by 1\. Nothing changed\.$/i);
+        }
+
+        for (const name of ["Secondo gesto", "Svanisce nella nebbia", "Second Deed"]) {
+            expect(await add(name)).toMatch(new RegExp(`^Ennio: ${name}, until it is ended`));
+        }
     });
 });

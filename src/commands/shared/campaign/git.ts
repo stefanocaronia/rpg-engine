@@ -4,8 +4,9 @@
 import { join, resolve } from "node:path";
 import { hostFileNames, inboxFolderName, portFileName, readSettings, sessionsFolderName } from "../../../campaign/index.ts";
 import type { Context } from "../../../core/context.ts";
+import { logFileName } from "../../../core/log.ts";
 import { files } from "../../../core/store.ts";
-import { commitFolder, GitError, type GitFailureKind, isRepository, pull, push, repositoryRoot, withIgnoreBlock } from "../../../git/index.ts";
+import { commitFolder, GitError, type GitFailureKind, isRepository, pull, push, repositoryRoot, withEngineBlock } from "../../../git/index.ts";
 import { importsFolderName } from "../../../importer/index.ts";
 import { trialsFolderName } from "../../../trial/index.ts";
 import { installMarkName } from "../books/adventures.ts";
@@ -164,7 +165,7 @@ async function commitNow(root: string, message: string, asked: boolean): Promise
 
         if (asked || settings.git === "push") {
             act = "pull";
-            await pull(root);
+            await pull(root, [logFileName]);
         }
 
         if (settings.git === "push") {
@@ -182,7 +183,7 @@ async function commitNow(root: string, message: string, asked: boolean): Promise
 async function pullOnly(root: string): Promise<void>
 {
     try {
-        await pull(root);
+        await pull(root, [logFileName]);
         problems.delete(root);
     } catch (error) {
         keepProblem(root, "pull", error);
@@ -201,7 +202,7 @@ function writeIgnore(root: string, lines: string[]): void
 {
     const file = join(root, ".gitignore");
     const text = files().text(file);
-    const written = withIgnoreBlock(text, lines);
+    const written = withEngineBlock(text, lines);
 
     if (written !== text) {
         files().write(file, written);

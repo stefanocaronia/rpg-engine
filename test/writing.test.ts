@@ -410,6 +410,25 @@ describe("status and the data for whoever runs it (AUT-4)", () => {
         return readAdventureZip(readFileSync(join(folder, "exports", "Il pozzo.adventure.zip")), "Il pozzo.adventure.zip").manifest.attribution;
     };
 
+    it("names in the export the author of the notes, whatever credit they give, and keeps to the player what is for them alone (T-628)", async () => {
+        await ok("init", "--name", "Il pozzo", "--kind", "writing", "--language", "it");
+        await ok("write", "Guado", "--type", "place");
+        await opening();
+        const notes = { "world/places/Cave.md": "---\n---\n\nA cave.\n" };
+        await bring("The numbers are from a game's SRD.\nauthor: Ada Rossi\nlicense: personal use only", notes);
+        expect(await credit()).toBe('The numbers are from a game\'s SRD.\n\n"Notes" by Ada Rossi, personal use only; used and adapted here.');
+        const exported = readAdventureZip(readFileSync(join(folder, "exports", "Il pozzo.adventure.zip")), "Il pozzo.adventure.zip");
+        expect(exported.manifest.license).toBe("personal use only");
+    });
+
+    it("adds nothing to a credit that names the author (T-628)", async () => {
+        await ok("init", "--name", "Il pozzo", "--kind", "writing", "--language", "it");
+        await ok("write", "Guado", "--type", "place");
+        await opening();
+        await bring("The notes are by Ada Rossi, CC BY 4.0.\nauthor: Ada Rossi\nlicense: CC BY 4.0", { "world/places/Cave.md": "---\n---\n\nA cave.\n" });
+        expect(await credit()).toBe("The notes are by Ada Rossi, CC BY 4.0.");
+    });
+
     it("says what the short setup lacks, then the premise, the data and the pages", async () => {
         await ok("init", "--name", "Il pozzo", "--kind", "writing", "--language", "it");
         const first = await ok("status");

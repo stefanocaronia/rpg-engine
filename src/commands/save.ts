@@ -193,7 +193,11 @@ function chosenSave(saves: Save[], asked: string | undefined): Save
     const twins = wanted === undefined ? [] : saves.filter((candidate) => candidate.number === wanted.number);
 
     if (twins.length > 1) {
-        throw new Error(`Two saves have the number ${wanted?.number}: ${twins.map((twin) => twin.file).join(" and ")}. Rename or remove the one that is a copy, in .saves. Nothing changed.`);
+        throw new Error(
+            `Two saves have the number ${wanted?.number}: ${twins.map((twin) => twin.file).join(" and ")}, a copy or one made on another computer. In .saves, remove the copy or give one the next free number, ${
+                String((saves.at(-1)?.number ?? 0) + 1).padStart(3, "0")
+            }. Nothing changed.`,
+        );
     }
 
     if (wanted === undefined) {

@@ -4,7 +4,7 @@ import { files } from "../core/store.ts";
 import { comparableText, withArticle } from "../core/text.ts";
 import { changeFields, joinPageFile, readFields, splitPageFile } from "./file.ts";
 import { links } from "./markdown.ts";
-import { countOf, doubledKinds, entryOfKind, stackEntry, withStackCount } from "./stacks/entry.ts";
+import { countOf, doubledKinds, entryOfKind, withStackCount } from "./stacks/entry.ts";
 import { notKindReason } from "./stacks/kinds.ts";
 import { canHold, containerFieldOf, isEmptyField } from "./standard-fields.ts";
 import { heldSystemPageMessage, systemLabel } from "./system-pages.ts";
@@ -28,8 +28,6 @@ export interface MovePlan
     edits: { holder: Page; field: string; remove: string[]; add: string[]; stacks?: StackCount[]; set?: Record<string, string>; }[];
     /** The pages that change place; the others were already only in the destination. */
     moving: Page[];
-    /** Whether doing it again would hand things over twice, as a trade (STK-9): stopped halfway, it says what is left call by call. */
-    once?: boolean;
 }
 
 /**
@@ -112,8 +110,8 @@ export function planLeave(world: World, pages: Page[]): MovePlan
 }
 
 /**
- * Writes a planned move, the destination last, so that a move stopped halfway is finished by doing it again (CON-4). Every file is worked out first, so that
- * one that cannot be read stops the move before anything is written. Returns the world after it.
+ * Writes a planned move, all or nothing by its command: the destination last, so that one the computer itself stops halfway is finished by doing it again
+ * (CON-4). Every file is worked out before any is written. Returns the world after it.
  */
 export function applyMove(world: World, plan: MovePlan): World
 {
@@ -134,40 +132,12 @@ export function applyMove(world: World, plan: MovePlan): World
     });
     let after = world;
 
-    for (const [index, { holder, fullPath, text }] of changed.entries()) {
-        try {
-            files().write(fullPath, text);
-        } catch (error) {
-            const written = changed.slice(0, index).map((file) => file.holder);
-            const done = written.length === 0 ? "Nothing moved" : `Written already: ${written.map((page) => page.name).join(", ")}`;
-            const why = `${holder.path} could not be written (${error instanceof Error ? error.message : String(error)}). ${done}`;
-            const left = plan.edits.filter((edit) => changed.slice(index).some((file) => file.holder === edit.holder));
-            const paths = written.map((page) => page.path);
-
-            // Doing a move of stacks or a trade again would hand things over twice (STK-9): what is left to write is said call by call.
-            if (written.length > 0 && (plan.once === true || plan.edits.some((edit) => (edit.stacks ?? []).length > 0))) {
-                throw new MoveStopped(`${why}: fix it, then finish with ${finishingCalls(left).join("; ")}.`, paths);
-            }
-
-            throw new MoveStopped(`${why}: fix it, then run the same move again, which finishes it.`, paths);
-        }
-
+    for (const { holder, fullPath, text } of changed) {
+        files().write(fullPath, text);
         after = withPage(after, after.pages.find((page) => page.path === holder.path), readPage(world.root, fullPath));
     }
 
     return after;
-}
-
-/** A move stopped by a file that could not be written: the paths of the pages written before it, whose lines in the log the caller still writes (STK-9). */
-export class MoveStopped extends Error
-{
-    readonly written: string[];
-
-    constructor(message: string, written: string[])
-    {
-        super(message);
-        this.written = written;
-    }
 }
 
 /** Why a container cannot hold a page (CON-1), with the way out: where the page goes instead. */
@@ -202,24 +172,6 @@ function withStacks(frontmatter: string | undefined, field: string, stacks: Stac
     // A list the engine writes holds one stack of each kind: the doubles written by hand become one, with their sum (STK-3).
     const list = doubledKinds(set).reduce((entries, kind) => withStackCount(entries, kind, entries.filter((entry) => entryOfKind(entry, kind)).reduce<number>((sum, entry) => sum + countOf(entry), 0)), set);
     return changeFields(frontmatter, list.length === 0 ? { unset: [field] } : { set: { [field]: list } }, path);
-}
-
-/** The calls that finish the edits of a move stopped halfway, without doing again what is written (STK-9). */
-function finishingCalls(edits: MovePlan["edits"]): string[]
-{
-    return edits.flatMap((edit) => [
-        ...(edit.stacks ?? []).map((stack) => {
-            const had = entriesOf(edit.holder, edit.field).some((entry) => entryOfKind(entry, stack.kind));
-            return stack.count === 0
-                ? `write ${edit.holder.name}, remove ${edit.field}=[[${stack.kind}]]`
-                : had
-                ? `change ${edit.holder.name}, ${stack.kind}, to ${stack.count}`
-                : `write ${edit.holder.name}, add ${edit.field}="${stackEntry(stack.kind, stack.count, stack.label)}"`;
-        }),
-        ...edit.remove.map((entry) => `write ${edit.holder.name}, remove ${edit.field}=${entry}`),
-        ...edit.add.map((entry) => `write ${edit.holder.name}, add ${edit.field}=${entry}`),
-        ...Object.entries(edit.set ?? {}).map(([field, value]) => `change ${edit.holder.name}, ${field}, to "${value}"`),
-    ]);
 }
 
 /** A page goes only into a container that can hold it (CON-1), never into itself or into what it holds (CON-3); the pages of the game system go nowhere (SYS-6). */

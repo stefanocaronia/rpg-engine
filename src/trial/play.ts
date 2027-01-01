@@ -1,11 +1,12 @@
 // A trial played (D-638): the master of the copy opens it unseen, then at each turn the simulated player answers what the master said, and the master answers
 // them, until the master closes the part, the player's turns run out, someone stops it, or something fails. Every turn goes into the dialogue as it comes.
 import { hostName } from "../core/hosts.ts";
+import { type RefusalBody, refusalWords } from "../core/refusal.ts";
 import { addToTranscript, mostTurns, stopAsked, type TrialEnd, type TrialState, writeTrial } from "./state.ts";
 import { choiceText, openingText, playerBrief } from "./words.ts";
 
 /** A master's turn: its words, the table's lines and the tools it used, with its questions and the player's choices; or why it failed. */
-export type MasterTurn = (TurnSoFar & { tools: string[]; }) | { failed: string; };
+export type MasterTurn = (TurnSoFar & { tools: string[]; }) | { failed: RefusalBody; };
 
 /** What the player has read of a master's turn: its words, the table's lines, and the questions answered. */
 export interface TurnSoFar
@@ -47,8 +48,14 @@ export interface TrialPlay
     now: () => Date;
 }
 
-/** Why a step ended the trial. */
-type Ending = { how: TrialEnd; why?: string; };
+/** How a step ended the trial, and why where it failed. */
+type Ending = { how: TrialEnd; why?: RefusalBody; };
+
+/** Why a trial failed, as its state keeps it: the engine's words, with their code and values. */
+export function whyFailed({ error, code, values }: RefusalBody): Pick<TrialState, "why" | "code" | "values">
+{
+    return { why: error, ...(code === undefined ? {} : { code }), ...(values === undefined ? {} : { values }) };
+}
 
 /** Plays the trial to its end, writing how it stands after each step; how it ended. */
 export async function playTrial(play: TrialPlay): Promise<TrialState>
@@ -59,7 +66,7 @@ export async function playTrial(play: TrialPlay): Promise<TrialState>
     const seen: string[] = [];
 
     const end = (ending: Ending): TrialState => {
-        state = { ...state, phase: "done", end: ending.how, ended: play.now().toISOString(), ...(ending.why === undefined ? {} : { why: ending.why }) };
+        state = { ...state, phase: "done", end: ending.how, ended: play.now().toISOString(), ...(ending.why === undefined ? {} : whyFailed(ending.why)) };
         writeTrial(folder, state);
         return state;
     };
@@ -103,7 +110,8 @@ export async function playTrial(play: TrialPlay): Promise<TrialState>
         }
 
         if (said === undefined || said === "") {
-            return end({ how: "failed", why: `the player's app, ${hostName(state.player.host)} with ${state.player.model}, gave no answer` });
+            const values = { host: hostName(state.player.host), model: state.player.model };
+            return end({ how: "failed", why: refusalWords(`the player's app, ${values.host} with ${values.model}, gave no answer`, "trial-player-silent", values) });
         }
 
         state = { ...state, turn: state.turn + 1 };

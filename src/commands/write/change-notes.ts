@@ -21,6 +21,7 @@ import { effectiveFields } from "../shared/sheet/effect-layer.ts";
 import { notEquippedNotes, writtenArrivals } from "../shared/sheet/equipped.ts";
 import { experienceOf, leastNotes, levelWay, newLevelNotes, settleChoices } from "../shared/sheet/experience.ts";
 import { joiningNotes } from "../shared/sheet/shown/index.ts";
+import { hasSheet } from "../shared/sheet/system-fields.ts";
 import { changedFieldNames } from "./checks.ts";
 import { paintedNotes } from "./hexes.ts";
 import { bareItemNote, baseNotesOrWeight, baseSecretNotes, droppedFromBaseNotes, keepersNotes, ownValuesNote } from "./inheritance.ts";
@@ -110,7 +111,7 @@ function levelNotes({ root, context, world, now, existing, page, system }: PageW
     const before = existing === undefined ? undefined : experienceOf(world, effectiveFields(world, existing));
     const after = experienceOf(now, effectiveFields(now, page));
     const levelUp = (): string => situationPart("level-up", context, system);
-    settleChoices(root, page.name, before, after);
+    settleChoices(root, context, page.name, before, after);
     return [...newLevelNotes(page.name, before, after, page.fields.role === "companion", levelUp, levelWay(root, context, page.name)), ...leastNotes(page.name, before, after)];
 }
 
@@ -146,7 +147,8 @@ function sectionNotes({ root, now, existing, page, section, secret }: PageWrite)
  */
 function carriedNotes({ world, now, existing, page, system }: PageWrite, names: string[]): string[]
 {
-    const equipped = names.some((field) => ["inventory", "equipped"].includes(comparableText(field)))
+    const began = existing !== undefined && !hasSheet(world, existing) && hasSheet(now, page);
+    const equipped = began || names.some((field) => ["inventory", "equipped"].includes(comparableText(field)))
         ? [...equippedNotes(now, page), ...notEquippedNotes(now, system, writtenArrivals(world, now, system, existing, page))]
         : [];
     return [...equipped, ...firstItemNotes(world, now, existing, page)];

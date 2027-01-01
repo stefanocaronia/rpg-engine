@@ -1,0 +1,11 @@
+name: The master asks the player to draw a card, and they touch the deck
+covers: [cards-asked, cards-way]
+setup:
+  cards: true
+  ask: {question: "Pesca una carta", pick: {deck: "Carte dell'oste", to: Ettore}}
+steps:
+  - tapOn: Go to the cards
+  - tapOn: {label: Draw a card}
+    concept: {name: a card is drawn by touching the deck, difficulty: 1}
+  - assertState: {query: answer, contains: The player made their choice}
+  - screenshot: drawn

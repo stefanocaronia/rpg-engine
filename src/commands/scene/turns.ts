@@ -265,7 +265,7 @@ export function useOfTurn(root: string, world: World, input: SceneInput, context
 
     const by = input.by?.trim() === "" ? undefined : input.by?.trim();
     const system = campaignSystem(root, context);
-    const done = useInTurn(world, system, current, { name, page }, input.uses.trim(), by, (field) => paidThisTurn(root, system, current, name, field));
+    const done = useInTurn(world, system, current, { name, page }, input.uses.trim(), by, (field) => paidThisTurn(root, system, current, name, field), justMarked(root, name, by));
     updateScene(root, [[["used", name], done.used]]);
     appendLogEntry(root, newDatedLogEntry(root, context, "turn-used", "hidden", { title: current.title, who: name, use: input.uses.trim(), by }));
 
@@ -330,6 +330,16 @@ function paidThisTurn(root: string, system: GameSystem | undefined, scene: Scene
         .reduce((sum, entry) => sum + (readCounterText(String(entry.data.before))?.value ?? 0) - (readCounterText(String(entry.data.after))?.value ?? 0), 0);
     const uses = turn.filter((entry) => entry.type === "turn-used" && mine(entry) && counterOfBy(system, typeof entry.data.by === "string" ? entry.data.by : undefined) === field).length;
     return fell > uses;
+}
+
+/** Whether the last thing the log has is a use `name` marked, by the same or with no `by` given now, but for the counter it spent (T-625). */
+function justMarked(root: string, name: string, by: string | undefined): boolean
+{
+    const log = readLog(root);
+    const at = log.findLastIndex((entry) => entry.type === "turn-used");
+    const marked = log[at]?.data;
+    return marked?.who === name && (by === undefined || marked.by === by)
+        && log.slice(at + 1).every((entry) => entry.type === "counter-changed" && entry.data.page === name && marked.by !== undefined && entry.data.why === marked.by);
 }
 
 /** The turn scene next passes to, refused as passTurn would refuse it, before anything is written or told (T-565). */

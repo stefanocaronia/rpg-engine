@@ -1,0 +1,5 @@
+goal: "Take the tarot out of play and draw a card, just for fun, then gather the cards up."
+flow: cards-fun
+audience: [newcomer, veteran-5e, screen-reader, keyboard]
+frequency: 1
+expected_seconds: 70

@@ -323,7 +323,12 @@ async function runCommand(name: string, parameters: URLSearchParams, response: S
     try {
         const { context } = await campaignRead(served, parameters);
         const result = await command.run(parsed.data, { ...context, texts: served.texts });
-        keepProblems(served, result);
+
+        // The problems the files have now: those of a turn kept may be mended already.
+        if (!parameters.has("turn")) {
+            keepProblems(served, result);
+        }
+
         sendJson(
             response,
             200,

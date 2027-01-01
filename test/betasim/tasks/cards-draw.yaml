@@ -1,0 +1,6 @@
+goal: "The master asks you to draw a card: draw it."
+flow: cards-draw
+audience: [newcomer, veteran-5e, screen-reader, keyboard]
+frequency: 4
+critical: true
+expected_seconds: 50

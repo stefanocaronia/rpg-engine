@@ -11,7 +11,7 @@ export { codexPictures, codexSays } from "./codex.ts";
 export { clientDocument, clientDocumentAddress, elevenLabsPictures, elevenLabsSays, elevenLabsSignIn, signedIn, signIn, signOut } from "./elevenlabs/index.ts";
 export { memoryStore, osKeychain, type SecretStore } from "./keychain.ts";
 export { openCodeReader, openCodeWriter } from "./opencode.ts";
-export { computerHelpers, heldBack, helperChanges, helperCommand, hostCommand, hostHelper, type InstallCode, isProgramWord, lookAtHelper, programsAtWork, queueInCodex, type SignInCode } from "./programs.ts";
+export { computerHelpers, heldBack, helperChanges, helperCommand, hostCommand, hostHelper, type InstallCode, isProgramWord, lookAtHelper, programsAtWork, queueInCodex, type SignInCode, updateAppHere } from "./programs.ts";
 export { cleanSvg, svgIn } from "./svg.ts";
 export { programStamp } from "./update-keeper.ts";
 export type { UpdateCode } from "./updates.ts";

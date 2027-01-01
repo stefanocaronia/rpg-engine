@@ -3,8 +3,8 @@
 // sealed in an empty folder, the importer works outside the import's folder, fenced to it. A fake agy on a line of its own plays the program; the real one is
 // never started.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir, uptime } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { DocumentReader, PictureSubject, TextWriter } from "../src/core/context.ts";
@@ -299,6 +299,21 @@ describe("the leftovers of runs stopped from outside (D-579 (1))", () => {
         } finally {
             agy.kill();
             rmSync(living, { recursive: true, force: true });
+        }
+    }, 30_000);
+
+    it("never stops another program that has its agy's number since the computer started again (T-686)", async () => {
+        const other = spawn(process.execPath, ["-e", "setInterval(() => undefined, 1000)"], { stdio: "ignore" });
+        const left = leftFolder(spawnSync(process.execPath, ["-e", ""]).pid, other.pid);
+        const before = new Date(Date.now() - uptime() * 1000 - 5 * 60_000);
+        utimesSync(join(left, "owner.json"), before, before);
+
+        try {
+            antigravityReader(fakeAgy({}), playerHome()).clean?.();
+            expect(await gone([left])).toBe(true);
+            expect(other.exitCode ?? other.signalCode).toBeNull();
+        } finally {
+            other.kill();
         }
     }, 30_000);
 });

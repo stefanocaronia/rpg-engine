@@ -1,7 +1,9 @@
 // The copy's table as a trial plays at it (D-638): through its own page's API, as the page a player keeps open uses it: the master's chat opened in the app
 // chosen, the words said, the master's questions answered, the turn followed until it ends; and the copy's log, for the scene the master closes.
 import { setTimeout as sleep } from "node:timers/promises";
+import { hostName } from "../../core/hosts.ts";
 import { readLog } from "../../core/log.ts";
+import { type RefusalBody, refusalWords } from "../../core/refusal.ts";
 import { FileStore, withFiles } from "../../core/store.ts";
 import type { Choose, MasterTurn, TrialSide, TrialTable, TurnSoFar } from "../../trial/index.ts";
 
@@ -19,7 +21,7 @@ export interface TableWays
 export interface TrialAtTable extends TrialTable
 {
     /** Listens as a page, then opens the master's chat in the app and model chosen: why not, where it cannot. */
-    open(): Promise<string | undefined>;
+    open(): Promise<RefusalBody | undefined>;
     /** Closes the chat, its app let go to end by itself, and stops listening. */
     close(): Promise<void>;
 }
@@ -28,7 +30,7 @@ export interface TrialAtTable extends TrialTable
 interface Shown
 {
     hosts?: { id: string; found?: boolean; models?: unknown[]; }[];
-    chat?: { state: "idle" | "turn" | "ended"; why?: string; tool?: string; action?: string; };
+    chat?: { state: "idle" | "turn" | "ended"; host?: string; why?: string; code?: string; values?: Record<string, string>; tool?: string; action?: string; };
     messages?: { id: number; from: string; text: string; work?: true; }[];
 }
 
@@ -62,7 +64,7 @@ export function trialTable(url: string, copy: string, master: TrialSide, ways: T
     };
 
     const shown = async (): Promise<Shown> => (await call<Shown>("/api/master")).body ?? {};
-    const refused = (status: number, body: { error?: string; } | undefined): string => body?.error ?? `the table answered ${status}`;
+    const refused = (status: number, body: Partial<RefusalBody> | undefined): RefusalBody => ({ ...body, error: body?.error ?? `the table answered ${status}` });
 
     return {
         open: async () => {
@@ -80,13 +82,13 @@ export function trialTable(url: string, copy: string, master: TrialSide, ways: T
             }
 
             const choice = { host: master.host, model: master.model, ...(master.effort === undefined ? {} : { effort: master.effort }), fresh: true };
-            const opened = await call<{ error?: string; }>("/api/master", { open: choice });
+            const opened = await call<Partial<RefusalBody>>("/api/master", { open: choice });
             return opened.status === 200 ? undefined : refused(opened.status, opened.body);
         },
 
         turn: async (text, quiet, choose) => {
             const before = Math.max(0, ...((await shown()).messages ?? []).map((message) => message.id));
-            const said = await call<{ error?: string; }>("/api/master", quiet ? { say: text, quiet: true } : { say: text });
+            const said = await call<Partial<RefusalBody>>("/api/master", quiet ? { say: text, quiet: true } : { say: text });
 
             if (said.status !== 202) {
                 return { failed: refused(said.status, said.body) };
@@ -120,7 +122,7 @@ export function trialTable(url: string, copy: string, master: TrialSide, ways: T
             const chat = now.chat;
 
             if (chat === undefined || chat.state === "ended") {
-                return { failed: chat?.why ?? "the master's chat ended" };
+                return { failed: endedWhy(chat, master) };
             }
 
             if (chat.tool !== undefined) {
@@ -132,11 +134,13 @@ export function trialTable(url: string, copy: string, master: TrialSide, ways: T
             }
 
             if (chat.state !== "turn") {
-                return late ? { failed: `the master's turn took more than ${ways.masterWait / 60_000} minutes, and was stopped` } : { ...readSince(now, before, asked), tools };
+                return late
+                    ? { failed: refusalWords(`the master's turn took more than ${ways.masterWait / 60_000} minutes, and was stopped`, "trial-turn-late", { minutes: String(ways.masterWait / 60_000) }) }
+                    : { ...readSince(now, before, asked), tools };
             }
 
             if (stopping !== undefined && Date.now() - stopping > stopWait) {
-                return { failed: "the master's turn did not stop when the trial asked it to" };
+                return { failed: refusalWords("the master's turn did not stop when the trial asked it to", "trial-turn-unstopped") };
             }
 
             if (stopping === undefined && (ways.stopped() || Date.now() - began > ways.masterWait)) {
@@ -159,6 +163,14 @@ export function trialTable(url: string, copy: string, master: TrialSide, ways: T
             }
         }
     }
+}
+
+// Why the master's chat ended, as its driver told it: the app by its name among the values, which the page's words say.
+function endedWhy(chat: Shown["chat"], master: TrialSide): RefusalBody
+{
+    return chat?.why === undefined
+        ? refusalWords("the master's chat ended", "trial-chat-ended")
+        : { error: chat.why, ...(chat.code === undefined ? {} : { code: chat.code, values: { host: hostName(master.host), ...chat.values } }) };
 }
 
 // What the page shows after the message `before`: the master's words, and the table's lines and rolls.

@@ -1,11 +1,11 @@
-// The campaign as the turns of a fight left it (T-644): while the chat holds the turns the master already told, the page reads the sheet and the packages'
-// widgets as the turn in sight left them, on the fake system, whose widget says who is Down at 0 grit; no package knows of it.
+// The campaign as the turns of a fight left it (T-644): while the chat holds the turns the master already told, the page reads the sheet, the journal, the
+// world, the decks and the packages' widgets as the turn in sight left them, on the fake system, whose widget says who is Down at 0 grit; no package knows of it.
 import { get } from "node:http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
-import { readAsOfTurn, readView } from "../src/dashboard/api.ts";
+import { readAsOfTurn, readDecks, readJournal, readLook, readMap, readStreets, readView, readWorld } from "../src/dashboard/api.ts";
 import { readWidgetData, readWidgets } from "../src/dashboard/packages/api.ts";
 import { type Dashboard, startDashboard } from "../src/server/dashboard/index.ts";
 import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
@@ -48,6 +48,48 @@ describe("what the server gives of a turn of a fight kept", () => {
         expect(JSON.stringify(await read("/api/widgets"))).not.toContain("is Down");
     });
 
+    it("gives the journal and the world as each turn left them: a quest done and a place found after it do not show", async () => {
+        await rpg("write", "Fen", "--type", "place", "--set", "position=0 km E, 0 km N");
+        await rpg("write", "Old mill", "--type", "place", "--set", "position=2 km N of [[Fen]]");
+        await rpg("write", "The lost bell", "--type", "quest", "--set", "status=open");
+        await rpg("reveal", "The lost bell");
+        await rpg("reveal", "Fen");
+        const turn = dashboard.keepTurn();
+        await rpg("write", "The lost bell", "--set", "status=done");
+        await rpg("reveal", "Old mill");
+
+        const quest = async (asked: string): Promise<unknown> => (await read(`/api/view?journal=true${asked}`) as { quests: { status: string; }[]; }).quests.map((one) => one.status);
+        const known = async (asked: string): Promise<string[]> => (await read(`/api/view?world=true${asked}`) as { known: { name: string; }[]; }).known.map((one) => one.name);
+        const drawn = async (asked: string): Promise<string[]> => (await read(`/api/view?map=true${asked}`) as { places: { name: string; }[]; }).places.map((one) => one.name);
+        expect([await quest(`&turn=${turn}`), await quest("")]).toEqual([["open"], ["done"]]);
+        expect([(await known(`&turn=${turn}`)).includes("Old mill"), (await known("")).includes("Old mill")]).toEqual([false, true]);
+        expect([await drawn(`&turn=${turn}`), await drawn("")]).toEqual([["Fen"], ["Fen", "Old mill"]]);
+    });
+
+    it("gives the place where the party stood as each turn left it, once the party went on to another", async () => {
+        await rpg("write", "Cellar", "--type", "place");
+        await rpg("write", "Yard", "--type", "place");
+        await rpg("move", "Tamsin", "--to", "Cellar");
+        const turn = dashboard.keepTurn();
+        await rpg("move", "Tamsin", "--to", "Yard");
+        const place = async (asked: string): Promise<unknown> => (await read(`/api/view${asked}`) as { place?: { name: string; }; }).place?.name;
+        expect([await place(`?turn=${turn}`), await place("")]).toEqual(["Cellar", "Yard"]);
+    });
+
+    it("tells the master of the problems the files have now, never of one a turn kept still had", async () => {
+        const told = (): boolean => dashboard.news?.(new Set()).lines.some((line) => line.includes("the campaign's files have")) === true;
+        await rpg("write", "Omen", "--type", "topic", "--text", "It speaks of [[Nobody]].");
+        const turn = dashboard.keepTurn();
+        await rpg("write", "Nobody", "--type", "character");
+        await read("/api/view");
+        await read(`/api/view?turn=${turn}`);
+        expect(told()).toBe(false);
+        await rpg("write", "Omen", "--text", "It speaks of [[Someone else]].");
+        await read("/api/view");
+        await read(`/api/view?turn=${dashboard.keepTurn()}`);
+        expect(told()).toBe(true);
+    });
+
     it("keeps the last turns alone, and gives the campaign as it is now for one no longer kept", async () => {
         const first = dashboard.keepTurn();
         await rpg("change", "Tamsin", "grit", "--to=1");
@@ -78,12 +120,29 @@ describe("what the server gives of a turn of a fight kept", () => {
 });
 
 describe("what the page asks while the chat holds the turns after one", () => {
+    it("shows the game's view as that turn left it with the rolls as they are now, which the chat holds by themselves", async () => {
+        const view = (place: string, roll: string): object => ({ kind: "overview", party: [], place: { name: place }, rolls: [{ id: roll }], rollsTotal: 1 });
+        vi.stubGlobal("fetch", (address: string) => Promise.resolve(new Response(JSON.stringify(address.includes("turn=") ? view("Cellar", "old") : view("Yard", "new")))));
+        readAsOfTurn(3);
+        expect(await readView(undefined, 20)).toMatchObject({ place: { name: "Cellar" }, rolls: [{ id: "new" }] });
+        readAsOfTurn(undefined);
+        expect(await readView(undefined, 20)).toMatchObject({ place: { name: "Yard" }, rolls: [{ id: "new" }] });
+    });
+
+    it("keeps as it is now what is no part of the fight: the language, the problems of the files, an import under way, one that ended too", async () => {
+        const then = { kind: "overview", campaign: "Fen", language: "en", party: ["then"], problems: 1, importing: { title: "The King" }, rolls: [], rollsTotal: 0 };
+        const now = { kind: "overview", campaign: "Fenmoor", language: "it", words: { fields: {} }, party: ["now"], problems: 0, rolls: [], rollsTotal: 0 };
+        vi.stubGlobal("fetch", (address: string) => Promise.resolve(new Response(JSON.stringify(address.includes("turn=") ? then : now))));
+        readAsOfTurn(3);
+        expect(await readView(undefined, 20)).toEqual({ ...now, party: ["then"] });
+    });
+
     afterEach(() => {
         readAsOfTurn(undefined);
         vi.unstubAllGlobals();
     });
 
-    it("asks a sheet and the packages' widgets as that turn left them, never the game's own view, and all as it is now once none is held", async () => {
+    it("asks the game's view, a sheet, the journal, the world, the decks and the packages' widgets as that turn left them, the rolls as they are now, and all as it is now once none is held", async () => {
         const asked: string[] = [];
         vi.stubGlobal("fetch", (address: string) => {
             asked.push(address);
@@ -94,6 +153,12 @@ describe("what the page asks while the chat holds the turns after one", () => {
             readAsOfTurn(turn);
             await readView("Ettore");
             await readView(undefined, 20);
+            await readJournal();
+            await readWorld();
+            await readMap().catch(() => undefined);
+            await readStreets("Fenmoor");
+            await readLook("Cellar");
+            await readDecks();
             await readWidgets();
             await readWidgetData("weather", "today", "Ettore");
         }
@@ -101,10 +166,23 @@ describe("what the page asks while the chat holds the turns after one", () => {
         expect(asked).toEqual([
             "/api/view?page=Ettore&turn=7",
             "/api/view?rolls=20",
+            "/api/view?turn=7",
+            "/api/view?journal=true&turn=7",
+            "/api/view?world=true&turn=7",
+            "/api/view?map=true&turn=7",
+            "/api/view?streets=Fenmoor&turn=7",
+            "/api/view?look=Cellar&turn=7",
+            "/api/view?decks=true&turn=7",
             "/api/widgets?turn=7",
             "/api/widget?package=weather&widget=today&who=Ettore&turn=7",
             "/api/view?page=Ettore",
             "/api/view?rolls=20",
+            "/api/view?journal=true",
+            "/api/view?world=true",
+            "/api/view?map=true",
+            "/api/view?streets=Fenmoor",
+            "/api/view?look=Cellar",
+            "/api/view?decks=true",
             "/api/widgets",
             "/api/widget?package=weather&widget=today&who=Ettore",
         ]);

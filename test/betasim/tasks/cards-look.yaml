@@ -1,0 +1,5 @@
+goal: "Look closer at the card in the middle of the table."
+flow: cards-look
+audience: [newcomer, veteran-5e, screen-reader, keyboard]
+frequency: 3
+expected_seconds: 55

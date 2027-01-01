@@ -3,7 +3,9 @@
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { type CampaignSettings, unansweredSettings } from "../src/campaign/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
+import { playerSettingNames } from "../src/commands/config/words.ts";
 import { readSettings, readView } from "../src/dashboard/api.ts";
 import { effectEndLabel, effectName, factLabel, fromLabel, gameDateLabel, levelNeedLabel, notationLabel } from "../src/dashboard/parts/game-words.ts";
 import { itemLabel, readableIds, rollText, settingLabel, shownText } from "../src/dashboard/parts/labels.ts";
@@ -12,6 +14,7 @@ import { environmentEntry } from "../src/dashboard/play/environment.ts";
 import { arrowStep, browserLanguage, pageDirection, pageLanguageOf, pageTranslation, setLanguage, setSystemWords, shippedLanguages, t, tParts } from "../src/dashboard/text.ts";
 import { lengthText } from "../src/dashboard/world/map/view.ts";
 import { pageFolder, pagePhrases, phraseNames } from "./i18n/phrases.ts";
+import { typeset } from "./i18n/typography.ts";
 import { makeTempFolder, testContext } from "./support.ts";
 
 const i18nFolder = join(pageFolder, "i18n");
@@ -40,6 +43,16 @@ describe("the page's words (D-394)", () => {
         expect(overview).toMatchObject({ kind: "none", language: "it" });
     });
 
+    it("names in the page's words every setting the player answers, and every one the setup leaves to the chat (T-680)", async () => {
+        await setLanguage("it", () => Promise.resolve(phrasesOf("it")));
+        const asked = [...playerSettingNames, ...unansweredSettings({} as CampaignSettings, false)];
+        // The parts of a custom difficulty or rigor show under their setting, never by their own name.
+        const shown = [...new Set<string>(asked)].filter((name) => !name.startsWith("custom-"));
+        const own = new Set(Object.values(phrasesOf("it")));
+        expect(shown).toContain("calendar-start");
+        expect(shown.filter((name) => !own.has(settingLabel(name)))).toEqual([]);
+    });
+
     it("gives the page the system's words before there is a player character, as in the setup: its own questions read in the campaign's language", async () => {
         const campaign = join(makeTempFolder(), "free");
         mkdirSync(campaign);
@@ -66,6 +79,16 @@ describe("the page's words (D-394)", () => {
     it.each(shippedLanguages)("keeps in every %s phrase the names it fills, and leaves none empty", (language) => {
         const own = Object.entries(phrasesOf(language));
         expect(own.filter(([english, translated]) => phraseNames(english).join() !== phraseNames(translated).join() || translated.trim() === "").map(([english]) => english)).toEqual([]);
+    });
+
+    it.each(shippedLanguages)("spaces every %s phrase, and the words of free play, as the language's typography wants", (language) => {
+        const words = readFileSync(new URL(`../systems/free/words/${language}.yaml`, import.meta.url), "utf8").split("\n");
+        expect([...Object.values(phrasesOf(language)), ...words].filter((text) => typeset(language, text) !== text)).toEqual([]);
+    });
+
+    it("sets the French spaces that do not break, and leaves other languages and signs with no space as they are", () => {
+        expect(typeset("fr", "« {title} » est lu : on joue ? Oui ; à 10:30 !")).toBe("«\u00a0{title}\u00a0» est lu\u00a0: on joue\u00a0? Oui\u00a0; à 10:30\u00a0!");
+        expect(typeset("it", "«{title}» : sì ?")).toBe("«{title}» : sì ?");
     });
 
     it("writes a phrase in the language set, by its code or its base language, fills its names, and keeps English where a language has none", async () => {

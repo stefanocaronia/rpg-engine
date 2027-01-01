@@ -34,7 +34,10 @@ export function pictureAddress(picture: { file: string; version: number; }): str
 // The turn of a fight the chat shows while it holds the ones after it (T-644).
 let turnShown: number | undefined;
 
-/** From now on the sheets and the packages' widgets are read as that turn of the fight left them, while the chat holds the turns after it; as they are now with none. */
+/**
+ * From now on the game's own view but for its rolls, the sheets, the journal, the world, the decks and the packages' widgets are read as that turn of the fight left them, while the chat holds the
+ * turns after it; as they are now with none.
+ */
 export function readAsOfTurn(turn: number | undefined): void
 {
     turnShown = turn;
@@ -46,20 +49,43 @@ export function turnQuery(): { turn?: string; }
     return turnShown === undefined ? {} : { turn: String(turnShown) };
 }
 
+/** One of the campaign's own views, as the journal or the map, as the turn the chat shows left it. */
+async function readPart(part: Record<string, string>): Promise<View>
+{
+    return await readJson<View>(`/api/view?${new URLSearchParams({ ...part, ...turnQuery() })}`);
+}
+
+/** What of the game's view is no part of the fight's story, read as it is now whatever turn the chat shows: the rolls, which fly as the chat tells each, and what the page says of the campaign itself. */
+const presentParts: readonly string[] = ["rolls", "rollsTotal", "campaign", "language", "words", "problems", "importing", "textsTranslating"];
+
+/** The game's view as a turn `left` it, with the present parts of it as they are `now`; one that is there no more, as an import that ended, goes. */
+function presentWith<Overview extends object>(left: Overview, now: Overview): Overview
+{
+    const parts = (view: Overview, present: boolean): [string, unknown][] => Object.entries(view).filter(([name]) => presentParts.includes(name) === present);
+    return Object.fromEntries([...parts(left, false), ...parts(now, true)]) as Overview;
+}
+
 /**
- * What view gives: the party, with the last rolls, as many as asked, and the place of the player character `focus` names (VIEW-12); or a page, as the turn
- * the chat shows left it.
+ * What view gives: the party, with the last rolls, as many as asked, and the place of the player character `focus` names (VIEW-12); or a page. As the turn the
+ * chat shows left it, where the party stood then too, but for its present parts.
  */
 export async function readView(page?: string, rolls?: number, focus?: string): Promise<View>
 {
-    const query = new URLSearchParams({ ...(page === undefined ? {} : { page, ...turnQuery() }), ...(rolls === undefined ? {} : { rolls: String(rolls) }), ...(focus === undefined ? {} : { focus }) });
-    return await readJson<View>(query.size === 0 ? "/api/view" : `/api/view?${query}`);
+    if (page !== undefined) {
+        return await readPart({ page });
+    }
+
+    const query = new URLSearchParams({ ...(rolls === undefined ? {} : { rolls: String(rolls) }), ...(focus === undefined ? {} : { focus }) });
+    const now = readJson<View>(query.size === 0 ? "/api/view" : `/api/view?${query}`);
+    const then = turnShown === undefined ? undefined : readPart(focus === undefined ? {} : { focus });
+    const [game, left] = await Promise.all([now, then]);
+    return game.kind === "overview" && left?.kind === "overview" ? presentWith(left, game) : game;
 }
 
 /** The world map as the player character knows it (VIEW-7). */
 export async function readMap(): Promise<WorldMap>
 {
-    const body = await readJson<View>("/api/view?map=true");
+    const body = await readPart({ map: "true" });
 
     if (body.kind !== "map") {
         throw new Error(t("There is no player character yet: the map starts with one."));
@@ -71,21 +97,21 @@ export async function readMap(): Promise<WorldMap>
 /** A real city's streets the player character sees (CIT-12), asked once for each version the map gives; none from a server that gives none. */
 export async function readStreets(town: string): Promise<RealStreets | undefined>
 {
-    const body = await readJson<View>(`/api/view?${new URLSearchParams({ streets: town })}`);
+    const body = await readPart({ streets: town });
     return body.kind === "streets" ? body : undefined;
 }
 
 /** A level the character knows of the structure it stands in, as the strip of the levels looks at it (LVL-4): its place with the party alone on its map. */
 export async function readLook(level: string): Promise<ShownPlace | undefined>
 {
-    const body = await readJson<View>(`/api/view?${new URLSearchParams({ look: level })}`);
+    const body = await readPart({ look: level });
     return body.kind === "look" ? body.place : undefined;
 }
 
 /** The decks of cards as the player sees them (VIEW-16); none before there is a player character, or from a server older than the page. */
 export async function readDecks(): Promise<ShownDeck[]>
 {
-    const body = await readJson<View>("/api/view?decks=true");
+    const body = await readPart({ decks: "true" });
     return body.kind === "decks" ? body.decks : [];
 }
 
@@ -148,7 +174,7 @@ export type JournalView = Extract<View, { kind: "journal"; }>;
 /** The quests the character knows and the story by scenes (D-367); none before there is a player character. */
 export async function readJournal(): Promise<JournalView | undefined>
 {
-    const body = await readJson<View>("/api/view?journal=true");
+    const body = await readPart({ journal: "true" });
 
     return body.kind === "journal" ? body : undefined;
 }
@@ -159,7 +185,7 @@ export type WorldView = Extract<View, { kind: "world"; }>;
 /** What the character knows, its documents and the calendar; none before there is a player character, or from a server older than the page. */
 export async function readWorld(): Promise<WorldView | undefined>
 {
-    const body = await readJson<View>("/api/view?world=true");
+    const body = await readPart({ world: "true" });
 
     return body.kind === "world" ? body : undefined;
 }

@@ -2,6 +2,7 @@
 import type { Context } from "../../core/context.ts";
 import { numberOf } from "../../core/formula/index.ts";
 import { appendLogEntry } from "../../core/log.ts";
+import { files } from "../../core/store.ts";
 import { valueNamed } from "../../core/text.ts";
 import { readCounter } from "../../counters/index.ts";
 import type { Effect } from "../../effects/index.ts";
@@ -26,8 +27,15 @@ import { newDatedLogEntry, readPresent } from "../shared/time/time.ts";
 import { copyMembers, logCopies, membersText } from "./members.ts";
 import type { Member, Saved, SceneResult, Unacted } from "./result.ts";
 
-/** Ends the scene; one that cannot be read is closed too, so that a scene written wrongly by hand never blocks the game. */
+/** Ends the scene, all or nothing, then saves the game: the save takes the files as the disk has them, and one that fails leaves the scene closed. */
 export function close(root: string, world: World, summary: string, context: Context): SceneResult
+{
+    const { result, title } = files().allOrNothing(() => writeClosed(root, world, summary, context));
+    return { ...result, ...endOfSceneSave(root, context, world, title) };
+}
+
+/** Writes a scene that ends; one that cannot be read is closed too, so that a scene written wrongly by hand never blocks the game. */
+function writeClosed(root: string, world: World, summary: string, context: Context): { result: SceneResult; title: string; }
 {
     if (summary.trim() === "") {
         throw new Error("Give the scene a summary of one or two sentences: what happened, as the player saw it.");
@@ -70,7 +78,7 @@ export function close(root: string, world: World, summary: string, context: Cont
     if (current === undefined) {
         const titled = rawTitleAndType(raw);
         appendLogEntry(root, newDatedLogEntry(root, context, "scene-closed", "public", { ...titled, closed, summary: summary.trim() }));
-        return { action: "close", copies: [], unreadable: problem?.message, ended, endless: [], quests, ...bookChapter(root, context), ...endOfSceneSave(root, context, world, titled.title) };
+        return { result: { action: "close", copies: [], unreadable: problem?.message, ended, endless: [], quests, ...bookChapter(root, context) }, title: titled.title };
     }
 
     logCopies(root, context, current.title, current.copies);
@@ -81,8 +89,7 @@ export function close(root: string, world: World, summary: string, context: Cont
     appendLogEntry(root, newDatedLogEntry(root, context, "scene-closed", "public", data));
     // The copies that left during the scene, fled or fallen, end with it too: one that may come back needs a page now, with its wounds (D-246).
     const gone = copyMembers(world, current.gone ?? {});
-    const saved = endOfSceneSave(root, context, world, current.title);
-    return {
+    const result: SceneResult = {
         action: "close",
         title: current.title,
         rounds: current.round,
@@ -97,8 +104,8 @@ export function close(root: string, world: World, summary: string, context: Cont
         quests,
         ...unacted,
         ...bookChapter(root, context),
-        ...saved,
     };
+    return { result, title: current.title };
 }
 
 /** The closed scenes that wait for the book's next chapter, for the master to write it where the story turns, with how to write it once in a chat (T-227). */

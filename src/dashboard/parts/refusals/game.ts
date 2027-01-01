@@ -1,18 +1,20 @@
 // What the game refuses its own page (T-267): a setting, the saves, a note, the character's story, the questions at the start, the way in for the phone.
+import { writing } from "../../kind.ts";
 import { t } from "../../text.ts";
 import { settingLabel } from "../labels.ts";
 import type { Phrases } from "./phrases.ts";
 
 export const gameRefusals: Phrases = {
     // The settings and the questions at the start; a setting by the name the page shows it with.
-    "masters-setting": (values) => t("{setting} is the master's to change: ask them in the chat.", { setting: settingLabel(values.setting) }),
+    "masters-setting": ({ setting }) =>
+        writing() ? t("{setting} is the co-author's to change: ask them in the chat.", { setting: settingLabel(setting) }) : t("{setting} is the master's to change: ask them in the chat.", { setting: settingLabel(setting) }),
     "no-setting": (values) => t("The setting “{setting}” is no longer there: reload the page.", { setting: settingLabel(values.setting) }),
     "no-setup-question": () => t("The questions at the start no longer ask that: reload the page."),
     // The saves.
     "start-over-name": (values) => t("Write the campaign's name, {name}, to start it over. Nothing changed.", values),
-    "go-back-question": () => t("The master is asking you something: answer it first, then go back."),
-    "go-back-working": () => t("The master is working on the game now: go back once they have answered."),
-    "go-back-answering": () => t("The master is answering: go back to a save once they have finished."),
+    "go-back-question": () => writing() ? t("The co-author is asking you something: answer it first, then go back.") : t("The master is asking you something: answer it first, then go back."),
+    "go-back-working": () => writing() ? t("The co-author is working on the adventure now: go back once they have answered.") : t("The master is working on the game now: go back once they have answered."),
+    "go-back-answering": () => writing() ? t("The co-author is answering: go back to a save once they have finished.") : t("The master is answering: go back to a save once they have finished."),
     // A page its author writes by hand while the co-author wrote on it (D-642).
     "page-changed": (values) => t("{page} changed after you opened it, as the co-author wrote on it: its text now is below. Your words stay in the box: save to write them over it.", values),
     // The player's notes and their character's story.

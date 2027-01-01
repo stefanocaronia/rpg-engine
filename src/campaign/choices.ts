@@ -20,7 +20,10 @@ export interface ChoiceItem
     rolled?: string;
 }
 
-/** A set of choices for one character, such as a new level: its title, when it was made, its items, and the day the player confirmed it. */
+/**
+ * A set of choices for one character, such as a new level: its title, when it was made, its items, the day the player confirmed it, and whether the level it is
+ * for is on the sheet already, so that it holds back no later one (T-673, T-674).
+ */
 export interface ChoiceSet
 {
     id: string;
@@ -29,6 +32,13 @@ export interface ChoiceSet
     made: string;
     items: ChoiceItem[];
     confirmed?: string;
+    risen?: boolean;
+}
+
+/** What a chat was told of a set the player confirmed, among its parts: the master has heard the answers. */
+export function heardKey(set: ChoiceSet): string
+{
+    return `choices:${set.id}`;
 }
 
 const pickPattern = /^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/;
@@ -48,6 +58,7 @@ const setSchema = z.object({
     made: z.string(),
     items: z.array(itemSchema),
     confirmed: z.string().optional(),
+    risen: z.boolean().optional(),
 });
 
 /** The choices waiting in state.yaml, in the order they were made; none when there are none, or when they do not read. */
@@ -129,5 +140,6 @@ function writtenSet(set: ChoiceSet): Record<string, unknown>
             ...(item.rolled === undefined ? {} : { rolled: item.rolled }),
         })),
         ...(set.confirmed === undefined ? {} : { confirmed: set.confirmed }),
+        ...(set.risen === true ? { risen: true } : {}),
     };
 }

@@ -24,6 +24,7 @@ screens:
   "^#/scene": Scene
   "^#/journal": Journal
   "^#/world": World
+  "^#/decks": Decks
   "^#/help": Help
   "^#/saves": Saves
   "^#/settings": Settings
@@ -50,3 +51,5 @@ terms:
   Go back here: 1
   Library: 1
   Lore: 1
+  Decks: 1
+  Gather up: 1

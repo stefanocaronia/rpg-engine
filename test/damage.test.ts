@@ -40,6 +40,24 @@ describe("damage of a type", () => {
         expect(await ok("show", "Ettore")).toContain("While they last: tough-against poison, fire, bludgeoning, piercing, slashing (poison without)");
     });
 
+    it("reads every type of an effect's list in brackets, the first and the last too, given as text or as a list (T-687)", async () => {
+        const { effect } = await import("../src/commands/effect.ts");
+        const types = ["bludgeoning", "piercing", "slashing"];
+
+        for (const set of [["tough-against=[bludgeoning, piercing, slashing]"], { "tough-against": types }]) {
+            await effect.run(effect.input.parse({ action: "add", page: "Ettore", name: "Rage", set }), context);
+
+            for (const type of types) {
+                await ok("change", "Ettore", "grit", "--to", "20");
+                expect(await ok("change", "Ettore", "grit", "--by=-7", "--damage", type)).toBe(`Ettore: grit 20/20 → 17/20: ${type} 7 halved, in tough-against: 3.`);
+            }
+        }
+
+        const add = async (set: Record<string, unknown>): Promise<unknown> => effect.run(effect.input.parse({ action: "add", page: "Ettore", name: "Rage", set }), context);
+        await expect(add({ tough: types })).rejects.toThrow("tough is no field of Ettore nor of the system fake, so the effect would change nothing. Give tough-against instead.");
+        await expect(add({ might: ["5", "6"] })).rejects.toThrow("Give might one value, such as might=15: it is no list.");
+    });
+
     it("reminds the type when damage without one reaches a page with lists, and carries what goes past 0 in a form (D-454, DIE-8)", async () => {
         await ok("write", "Ettore", "--add", "tough-against=fire");
         expect(await ok("change", "Ettore", "grit", "--by=-4")).toContain("Ettore has tough-against fire: if this damage has a type, give it with damage, as rolled.");

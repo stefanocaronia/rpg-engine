@@ -36,3 +36,7 @@
 - {id: phone-menu, area: Phone, name: "On a phone the menu is a sheet from the window's foot", decision: T-321}
 - {id: phone-turns, area: Phone, name: "On a phone the Scene's band leads to the whole order of the turns, on the Table", decision: T-321}
 - {id: right-to-left, area: Language, name: "The page right to left, in Arabic and in Hebrew", decision: D-394}
+- {id: cards-asked, area: Decks, name: "The master asks for cards: those of the fan, the hand or the deck, touched on the table; a number the player chooses ends with Done", decision: ASK-19}
+- {id: cards-way, area: Notices, name: "The notice that leads from any page to the cards the master asks for", decision: D-670}
+- {id: cards-table, area: Decks, name: "A deck's table: whose hands, the cards face up, one looked at closer", decision: D-670}
+- {id: cards-fun, area: Decks, name: "A deck out of play: cards drawn for fun, shuffled and gathered up", decision: D-670}

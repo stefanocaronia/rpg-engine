@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type ChoiceItem, type ChoiceSet, pickText, readChoices, readPick, requireCampaign, writeChoices } from "../campaign/index.ts";
+import { type ChoiceItem, type ChoiceSet, heardKey, pickText, readChoices, readPick, requireCampaign, writeChoices } from "../campaign/index.ts";
 import type { Context } from "../core/context.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
@@ -11,6 +11,8 @@ import { readOption } from "./shared/asking/options.ts";
 import { situationPart } from "./shared/campaign/parts.ts";
 import { campaignWorld } from "./shared/campaign/world.ts";
 import { objectsInText, textList, textsOf } from "./shared/inputs.ts";
+import { effectiveFields } from "./shared/sheet/effect-layer.ts";
+import { type Experience, experienceOf, levelDueNote, levelWay } from "./shared/sheet/experience.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 
 // How many choices a set holds, and how many options a choice: the whole list the rules allow, such as every spell a class may learn.
@@ -81,6 +83,9 @@ export const choices = defineCommand({
         const before = index === -1 ? undefined : sets[index];
         const items = input.items.map((item) => readItem(world, item));
         const kept = items.map((item) => keptAnswer(item, before)).filter((answer) => answer !== undefined).length;
+        // Prepared with no level due, as after the master wrote it, it is of a level on the sheet already, and holds back no later one (T-674).
+        const experience = experienceFor(world, who);
+        const risen = before?.risen === true || (experience !== undefined && experience.due === undefined);
         // A new id for a set that takes another's place: a page that shows the old one confirms nothing, and a chat that heard the old one hears this one.
         const set: ChoiceSet = {
             id: context.newId(),
@@ -88,6 +93,7 @@ export const choices = defineCommand({
             who,
             made: context.now().toISOString().slice(0, 10),
             items: items.map((item) => ({ ...item, ...keptAnswer(item, before) })),
+            ...(risen ? { risen } : {}),
         };
         writeChoices(root, index === -1 ? [...sets, set] : sets.map((other, at) => (at === index ? set : other)));
         appendLogEntry(root, newDatedLogEntry(root, context, "choices", "public", { who, title, items: items.map((item) => item.question) }));
@@ -122,35 +128,43 @@ export function choicesNotes(root: string, context: Context, world: World, syste
             `Waiting on the dashboard since ${set.made}: ${set.who}'s choices, ${set.title}; `
             + (dead(set.who) ? `${set.who} is dead: take them away with choices, cancel true.` : "the player knows: leave them to them.")
         ),
-        ...confirmedNotes(root, context, world, system),
+        ...confirmedNotes(root, context, world, system, false),
     ];
 }
 
 /**
  * The answers of the sets the player confirmed, each once in a chat, with the part on what a level gives once (D-556): they stay in state.yaml, for a chat that
- * closes before the master writes them, until the character's level rises.
+ * closes before the master writes them, until the character's level rises; those no level will take away, until the master does. With `due`, a level that
+ * waited for them is said after them, which status says by itself.
  */
-export function confirmedNotes(root: string, context: Context, world: World, system: GameSystem | undefined): string[]
+export function confirmedNotes(root: string, context: Context, world: World, system: GameSystem | undefined, due = true): string[]
 {
-    const key = (set: ChoiceSet): string => `choices:${set.id}`;
-    const untold = readChoices(root).filter((set) => set.confirmed !== undefined && context.told?.has(key(set)) !== true);
-    untold.forEach((set) => context.told?.add(key(set)));
-    // In a game without levels nothing rises to take them away: the master does, once written.
-    const levels = world.system?.progression?.experience !== undefined;
+    const untold = readChoices(root).filter((set) => set.confirmed !== undefined && context.told?.has(heardKey(set)) !== true);
+    untold.forEach((set) => context.told?.add(heardKey(set)));
     const part = untold.length === 0 ? "" : situationPart("level-up", context, system);
-    return [...untold.map((set) => confirmedNote(set, levels)), ...(part === "" ? [] : [part])];
+    const waited = !due
+        ? []
+        : [...new Set(untold.filter((set) => set.risen === true).map((set) => set.who))].flatMap((who) => levelDueNote(who, experienceFor(world, who), findPage(world, who)?.fields.role === "companion", levelWay(root, context, who)) ?? []);
+    return [...untold.map((set) => confirmedNote(set, set.risen !== true && experienceFor(world, set.who)?.due !== undefined)), ...(part === "" ? [] : [part]), ...waited];
+}
+
+/** The experience of who chooses, where the game counts it. */
+function experienceFor(world: World, who: string): Experience | undefined
+{
+    const page = findPage(world, who);
+    return page === undefined ? undefined : experienceOf(world, effectiveFields(world, page));
 }
 
 /**
- * The player's answers to a set they confirmed, for the master to write: "Bruna's choices for Livello 3, confirmed on the dashboard: Q: A; Q: A, B."; in a game
- * without levels, with how to take them away once written.
+ * The player's answers to a set they confirmed, for the master to write: "Bruna's choices for Livello 3, confirmed on the dashboard: Q: A; Q: A, B."; where no
+ * level written with them takes them away, with how to do it.
  */
-function confirmedNote(set: ChoiceSet, levels: boolean): string
+function confirmedNote(set: ChoiceSet, rises: boolean): string
 {
     const answers = set.items.map((item) => `${item.question}: ${(item.answer ?? []).length === 0 ? "none" : (item.answer ?? []).join(", ")}${item.rolled === undefined ? "" : ` (${item.rolled})`}`)
         .join("; ");
     return `${set.who}'s choices for ${set.title}, confirmed on the dashboard: ${answers}. Write them on the sheet as the rules say, then tell it in the story; `
-        + `an answer against the rules, ask the player about it.${levels ? "" : " Once written, take them away with choices, cancel true."}`;
+        + `an answer against the rules, ask the player about it.${rises ? "" : " Once written, take them away with choices, cancel true."}`;
 }
 
 /** The pages the options of the choices waiting name (VIEW-2): the player reads them on the dashboard to choose, whether the character knows them or not. */

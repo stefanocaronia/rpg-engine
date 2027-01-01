@@ -191,11 +191,15 @@ describe.runIf(hasGit)("GitHub connected from the page (D-598)", () => {
     let kept: string;
     let github: FakeGitHub;
 
-    /** git's settings for every repository, as the player's global ones: the test's credential helper, or the one given, or none. */
+    /**
+     * git's settings for every repository, as the player's global ones: the test's credential helper, or the one given, or none. Nothing is flushed to the
+     * disk nor tidied after each commit and fetch, which on a busy machine is most of the time these tests take (T-655).
+     */
     function globalHelper(helper?: string): void
     {
         const line = helper ?? `!node ${join(home, "helper.mjs").replaceAll("\\", "/")} ${kept.replaceAll("\\", "/")}`;
-        writeFileSync(join(home, "gitconfig"), helper === "" ? "" : `[credential]\n\thelper = ${line}\n`);
+        const quick = "[core]\n\tfsync = none\n[maintenance]\n\tauto = false\n[gc]\n\tauto = 0\n";
+        writeFileSync(join(home, "gitconfig"), helper === "" ? quick : `${quick}[credential]\n\thelper = ${line}\n`);
     }
 
     beforeAll(() => {
@@ -256,17 +260,17 @@ describe.runIf(hasGit)("GitHub connected from the page (D-598)", () => {
         return await (await page.get()).json() as GitShown;
     }
 
-    /** Asks the page until GitHub is done or failed, as the page does every two seconds. */
+    /** Asks the page until GitHub is done or failed, as the page does every two seconds: each time it runs git, so not in a rush. */
     async function ended(page: Awaited<ReturnType<typeof pageFor>>): Promise<GitShown>
     {
-        for (let tries = 0; tries < 400; tries++) {
+        for (let tries = 0; tries < 100; tries++) {
             const shown = await shownBy(page);
 
             if (shown.github?.state === "done" || shown.github?.state === "failed") {
                 return shown;
             }
 
-            await new Promise((done) => setTimeout(done, 50));
+            await new Promise((done) => setTimeout(done, 200));
         }
 
         throw new Error("GitHub never ended");
@@ -404,74 +408,118 @@ describe.runIf(hasGit)("GitHub connected from the page (D-598)", () => {
         expect(() => git(root, "rev-parse", "--show-toplevel")).toThrow();
     });
 
-    it("gets the changes another computer sent online at the player's click, and says why not where they clash or there is nothing to get them from (T-355)", async () => {
+    /** A campaign that pushes to a remote of its own and has pushed once, with a line in notes.md, and what sends a file there from another computer. */
+    async function twoComputers(): Promise<{ root: string; remote: string; context: Context; send(file: string, text: string): void; }>
+    {
         const { root, context } = await campaign();
         const remote = join(makeTempFolder(), "remote.git");
+        identified(root);
         git(root, "init", "--quiet", "--bare", "--initial-branch=main", remote);
+        git(root, "remote", "add", "origin", remote);
+        await runCommandLine(["config", "git", "push"], context);
+        writeFileSync(join(root, "notes.md"), "a line\n");
+        await commitCampaign(root, "rpg: online");
+        const other = join(makeTempFolder(), "other");
+        git(root, "clone", "--quiet", remote, other);
+        return {
+            root,
+            remote,
+            context,
+            send: (file, text) => {
+                writeFileSync(join(other, file), text);
+                git(other, "add", "--all");
+                git(other, "-c", "user.name=Other", "-c", "user.email=other@example.com", "commit", "--quiet", "-m", `other: ${file}`);
+                git(other, "push", "--quiet");
+            },
+        };
+    }
+
+    /** Makes the campaign's folder a repository with who commits in it. */
+    function identified(root: string): void
+    {
         git(root, "init", "--quiet", "--initial-branch=main");
         git(root, "config", "user.name", "Test");
         git(root, "config", "user.email", "test@example.com");
-        git(root, "remote", "add", "origin", remote);
-        const page = await pageFor(context);
-        const other = join(makeTempFolder(), "other");
+    }
 
-        const send = (file: string, text: string): void => {
-            git(other, "pull", "--quiet");
-            writeFileSync(join(other, file), text);
-            git(other, "add", "--all");
-            git(other, "-c", "user.name=Other", "-c", "user.email=other@example.com", "commit", "--quiet", "-m", `other: ${file}`);
-            git(other, "push", "--quiet");
-        };
+    it("has no changes to get with automatic commits off, and with no upstream yet only commits, pushing nothing (T-355)", async () => {
+        const { root, context } = await campaign();
+        identified(root);
+        const page = await pageFor(context);
 
         try {
             // Automatic commits off: no button, and the engine does nothing.
             expect((await shownBy(page)).pulls).toBeUndefined();
             expect(await (await page.post({ pull: true })).json()).toMatchObject({ code: "git-no-pull" });
             await runCommandLine(["config", "git", "commit"], context);
+            const remote = join(makeTempFolder(), "remote.git");
+            git(root, "init", "--quiet", "--bare", "--initial-branch=main", remote);
+            git(root, "remote", "add", "origin", remote);
             expect((await shownBy(page)).pulls).toBe(true);
-            // The first: committed, with no upstream yet nothing to get, and no push while the campaign only commits.
             expect(await (await page.post({ pull: true })).json()).toMatchObject({ pulls: true });
             expect(git(root, "log", "--format=%s")).toBe("rpg: before getting the changes");
-            await runCommandLine(["config", "git", "push"], context);
-            await commitCampaign(root, "rpg: online");
-            git(root, "clone", "--quiet", remote, other);
+            expect(git(remote, "branch", "--list")).toBe("");
+        } finally {
+            await page.close();
+        }
+    });
+
+    it("gets the changes another computer sent online at the player's click, what was written here put after them and sent (T-355)", async () => {
+        const { root, remote, context, send } = await twoComputers();
+        const page = await pageFor(context);
+
+        try {
             send("elsewhere.md", "made elsewhere\n");
             writeFileSync(join(root, "notes.md"), "written here\n");
             const got = await page.post({ pull: true });
             expect(got.status).toBe(200);
             expect(readFileSync(join(root, "elsewhere.md"), "utf8").replaceAll("\r\n", "\n")).toBe("made elsewhere\n");
-            // What was written here, committed and put after them, and sent online.
-            expect(git(remote, "log", "--format=%s", "main").split("\n")).toEqual(["rpg: before getting the changes", "other: elsewhere.md", "rpg: online", "rpg: before getting the changes"]);
-            // The same lines changed on both: why, in the page's words, and the campaign here as it was.
+            expect(git(remote, "log", "--format=%s", "main").split("\n")).toEqual(["rpg: before getting the changes", "other: elsewhere.md", "rpg: online"]);
+        } finally {
+            await page.close();
+        }
+    });
+
+    it("says why it cannot get the changes where both computers changed the same lines, the campaign here as it was (T-355)", async () => {
+        const { root, context, send } = await twoComputers();
+        const page = await pageFor(context);
+
+        try {
             send("notes.md", "written there\n");
-            writeFileSync(join(root, "notes.md"), "written here again\n");
+            writeFileSync(join(root, "notes.md"), "written here\n");
             const clashed = await page.post({ pull: true });
             expect(clashed.status).toBe(409);
             const refused = await clashed.json() as Refused;
             expect(refused.code).toBe("git-conflict");
             expect(refusalText(refused, "")).toMatch(/^This computer and the copy online changed the same parts/);
-            expect(readFileSync(join(root, "notes.md"), "utf8").replaceAll("\r\n", "\n")).toBe("written here again\n");
+            expect(readFileSync(join(root, "notes.md"), "utf8").replaceAll("\r\n", "\n")).toBe("written here\n");
             expect(gitProblem(root)).toMatchObject({ act: "pull", kind: "conflict" });
         } finally {
             await page.close();
         }
     });
 
-    it("tells a push that failed by its kind, and signs in again where GitHub no longer takes this computer's sign-in", async () => {
-        const { root, context } = await campaign();
-        git(root, "init", "--quiet", "--initial-branch=main");
-        git(root, "config", "user.name", "Test");
-        git(root, "config", "user.email", "test@example.com");
-        await runCommandLine(["config", "git", "push"], context);
-        const note = (): string | undefined => shownPlayerSettings(root, context).find((setting) => setting.name === "git")?.note?.text;
+    /** What the settings of the dashboard say below the choice of git. */
+    function gitNote(root: string, context: Context): string | undefined
+    {
+        return shownPlayerSettings(root, context).find((setting) => setting.name === "git")?.note?.text;
+    }
 
-        // The network.
-        git(root, "remote", "add", "origin", "http://127.0.0.1:1/nowhere.git");
+    it("tells a push that did not reach the remote", async () => {
+        const { root, context } = await campaign();
+        identified(root);
+        await runCommandLine(["config", "git", "push"], context);
+        // A port no one can hold, refused at once, where Windows tries a free one again for two seconds.
+        git(root, "remote", "add", "origin", "http://127.0.0.1:0/nowhere.git");
         await commitCampaign(root, "rpg: no network");
         expect(gitProblem(root)?.kind).toBe("network");
-        expect(note()).toMatch(/^The last push did not reach the remote/);
+        expect(gitNote(root, context)).toMatch(/^The last push did not reach the remote/);
+    });
 
-        // A remote that has commits the campaign lacks.
+    it("tells a push the remote refused, having commits the campaign lacks", async () => {
+        const { root, context } = await campaign();
+        identified(root);
+        await runCommandLine(["config", "git", "push"], context);
         const bare = join(makeTempFolder(), "remote.git");
         git(root, "init", "--quiet", "--bare", bare);
         const other = join(makeTempFolder(), "other");
@@ -480,17 +528,22 @@ describe.runIf(hasGit)("GitHub connected from the page (D-598)", () => {
         git(other, "add", ".");
         git(other, "-c", "user.name=Other", "-c", "user.email=other@example.com", "commit", "--quiet", "-m", "elsewhere");
         git(other, "push", "--quiet", "origin", "HEAD:main");
-        git(root, "remote", "set-url", "origin", bare);
+        git(root, "remote", "add", "origin", bare);
         await commitCampaign(root, "rpg: behind");
         expect(gitProblem(root)).toMatchObject({ kind: "refused", why: expect.stringContaining("git pull") as string });
-        expect(note()).toMatch(/^The remote refused the last push/);
+        expect(gitNote(root, context)).toMatch(/^The remote refused the last push/);
+    });
 
-        // GitHub that no longer takes the sign-in, the helper having none.
+    it("signs in again where GitHub no longer takes this computer's sign-in, and pushes what waited", async () => {
+        const { root, context } = await campaign();
+        identified(root);
+        await runCommandLine(["config", "git", "push"], context);
+        // The helper has no sign-in.
         execFileSync("git", ["init", "--quiet", "--bare", join(github.remotes, "player-one", "own.git")]);
-        git(root, "remote", "set-url", "origin", `${github.site}/player-one/own.git`);
+        git(root, "remote", "add", "origin", `${github.site}/player-one/own.git`);
         await commitCampaign(root, "rpg: signed out");
         expect(gitProblem(root)?.kind).toBe("access");
-        expect(note()).toBe("The remote no longer accepts this computer's sign-in: the campaign is safe here, only its copy online is behind.");
+        expect(gitNote(root, context)).toBe("The remote no longer accepts this computer's sign-in: the campaign is safe here, only its copy online is behind.");
         const page = await pageFor(context);
         github.tokenAnswers.push({ access_token: token });
 

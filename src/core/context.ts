@@ -593,8 +593,11 @@ export interface Player
     storyTold?(told?: string): boolean;
     /** A command handed the master the mark of the player's roll `id`, [roll id]: the surface may then ask the master to tell it. */
     owed?(id: string): void;
-    /** A fight's turn told in the scene next that ends it, where the surface shows it, as the table's chat does (SCN-12): the page shows each in its time. */
-    turnTold?(told: string): void;
+    /**
+     * A fight's turn told in the scene next that ends it, where the surface shows it, as the table's chat does (SCN-12): the page shows each in its time. It is
+     * called before the turn passes, whose campaign it reads; what it returns, once the pass is written, shows the words (T-658).
+     */
+    turnTold?(told: string): () => void;
     /** What leads to a question, told in ask, where the surface shows it, as the table's chat does (ASK-17): right before the question. */
     askTold?(told: string): void;
     /** The game went back to `save`: whether the surface opens the new chat itself, as the table's chat does (T-512); the master then asks the player nothing. */

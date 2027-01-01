@@ -87,10 +87,10 @@ export function importNotices(importing: ShownImport | undefined): Notice[]
         pictures: t("Importing “{title}”: reading its pages from their pictures", words),
         reading: t("Importing “{title}”: reading its parts", words),
         chat: t("Importing “{title}” in the chat", words),
-        choosing: t("“{title}” is read: the master asks you where to start", words),
+        choosing: writing() ? t("“{title}” is read: the co-author asks you where to start", words) : t("“{title}” is read: the master asks you where to start", words),
         writing: t("Importing “{title}”: writing the world", words),
-        waiting: t("The import of “{title}” is paused: the master takes it up again", words),
-        stopped: t("The import of “{title}” stopped: the master can try it again", words),
+        waiting: writing() ? t("The import of “{title}” is paused: the co-author takes it up again", words) : t("The import of “{title}” is paused: the master takes it up again", words),
+        stopped: writing() ? t("The import of “{title}” stopped: the co-author can try it again", words) : t("The import of “{title}” stopped: the master can try it again", words),
     };
     const count = importing.done !== undefined && importing.of !== undefined && importing.of > 0 ? { count: { done: importing.done, of: importing.of } } : {};
     return [{ kind: importing.step === "stopped" ? "problem" : "info", text: texts[importing.step], key: "import", ...count }];

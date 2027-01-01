@@ -8,8 +8,10 @@ import { stopTree } from "../../core/process.ts";
 import { Refusal } from "../../core/refusal.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { files } from "../../core/store.ts";
+import { lookUntil } from "../../core/wait.ts";
 import { documentAt, readDocument } from "../../documents/index.ts";
 import {
+    askRunToStop,
     beginOpening,
     clearOpening,
     doneImports,
@@ -34,12 +36,13 @@ import {
     runElsewhere,
     writeImportState,
 } from "../../importer/index.ts";
-import { installedAdventures, strayThingsOf } from "../shared/books/adventures.ts";
+import { installedAdventures, pageProblemsOf, strayThingsOf } from "../shared/books/adventures.ts";
 import { readChosen } from "../shared/campaign/chosen.ts";
 import { campaignMode } from "../shared/campaign/mode.ts";
 import { situationPart } from "../shared/campaign/parts.ts";
 import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
-import { isImportRunning, runImport, stopImport, writingState } from "../shared/imports/run.ts";
+import { putPlaces } from "../shared/imports/positions.ts";
+import { type AdventureCheck, isImportRunning, runImport, stopImport, writingState } from "../shared/imports/run.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 
 interface ImportResult
@@ -64,6 +67,9 @@ interface ImportResult
     /** The model the helper reads with, where the player chose it in it, as in OpenCode, which may be paid by the call. */
     helperModel?: string;
 }
+
+// How long the process that runs an import has to end once asked, its helper's own time to end within it; and again once it is stopped.
+const stopWait = 15_000;
 
 export const importCommand = defineCommand({
     name: "import",
@@ -176,7 +182,7 @@ function importText(result: ImportResult): string
     if (state.phase === "reading") {
         const minutes = Math.max(1, (state.pieces - state.done) * 4);
         return `Importing ${state.title}: piece ${Math.min(state.done + 1, state.pieces)} of ${state.pieces} being read${result.pictures === undefined ? "" : `, ${result.pictures} pictures found`}; `
-            + `about ${minutes} minutes more, by itself${
+            + `about ${minutes} minutes more, by itself, then up to ten to write its world${
                 pages === "" ? "" : `; pages so far: ${pages}`
             }. Tell the player, then end your turn and go on with them, the setup or the character: never wait for it in your turn; status says when it is ready.`;
     }
@@ -188,7 +194,9 @@ function importText(result: ImportResult): string
     }
 
     if (state.phase === "writing") {
-        return `Setting ${state.title} at start ${state.start}: step ${Math.min(state.done + 1, state.steps?.length ?? 1)} of ${state.steps?.length ?? 1}, by itself; `
+        const steps = state.steps?.length ?? 1;
+        const left = Math.max(1, steps - state.done);
+        return `Setting ${state.title} at start ${state.start}: step ${Math.min(state.done + 1, steps)} of ${steps}, about ${left} ${left === 1 ? "minute" : "minutes"} more, by itself; `
             + "status says when it is ready.";
     }
 
@@ -367,8 +375,15 @@ function goOn(root: string, context: Context, folder: string): Promise<void>
     }
 
     const language = readSettings(root).language ?? "en";
-    const strays = (written: Record<string, Uint8Array>): string[] => strayThingsOf(campaignWorld(root, context), written);
-    const going = runImport(folder, context.reader, campaignSystem(root, context), language, strays).then(() => {
+
+    const check = (written: Record<string, Uint8Array>): AdventureCheck => {
+        const world = campaignWorld(root, context);
+        const put = putPlaces(world, written);
+        const after = { ...written, ...Object.fromEntries(Object.entries(put.files).map(([path, text]) => [path, new TextEncoder().encode(text)])) };
+        return { strays: strayThingsOf(world, after), problems: [...put.problems, ...pageProblemsOf(world, after)], placed: put.files };
+    };
+
+    const going = runImport(folder, context.reader, campaignSystem(root, context), language, check).then(() => {
         const done = readImportState(folder);
 
         if (done?.phase === "done") {
@@ -383,7 +398,10 @@ function goOn(root: string, context: Context, folder: string): Promise<void>
     return going;
 }
 
-/** Stops the process that runs the import apart, if one does, and waits for it to end, so that its folder can go. */
+/**
+ * Asks the process that runs the import apart, if one does, to stop, and waits for it to end, so that its folder can go: it lets its helper end by itself
+ * first, as one saving the player's sign-in (T-301), where a stop of both at once would cut it short. One that does not end is stopped.
+ */
 async function stopRunner(folder: string): Promise<void>
 {
     const pid = runElsewhere(folder);
@@ -392,10 +410,12 @@ async function stopRunner(folder: string): Promise<void>
         return;
     }
 
-    stopTree(pid);
+    const ends = (): Promise<boolean> => lookUntil(() => Promise.resolve(runElsewhere(folder) === undefined ? true : undefined), () => false, { within: stopWait, every: 200 });
+    askRunToStop(folder, pid);
 
-    for (let waited = 0; waited < 15_000 && runElsewhere(folder) !== undefined; waited += 200) {
-        await new Promise((done) => setTimeout(done, 200));
+    if (!(await ends())) {
+        stopTree(pid);
+        await ends();
     }
 }
 

@@ -15,6 +15,7 @@ import { shortName } from "../../../extensions/index.ts";
 import { findImage, imageFileName, largestImage } from "../../../images/index.ts";
 import {
     candidatesText,
+    checkWorld,
     inheritedFields,
     linksIn,
     locate,
@@ -46,7 +47,7 @@ import { campaignSystem, campaignWorld } from "../campaign/world.ts";
 import { listedExtensions } from "../packages/extensions.ts";
 import { drawnKinds } from "../places/index.ts";
 import { newDatedLogEntry, readPresent } from "../time/time.ts";
-import { broughtCredits, changesMade, creditsOnce, holdsSystemNumbers, isSourced } from "./adventure-credits.ts";
+import { broughtCredits, broughtThere, changesMade, creditsOnce, holdsSystemNumbers, isSourced, personalUse } from "./adventure-credits.ts";
 import { kindsAsSaved, type KindsInstalled, type KindsRemoved, kindsToExport, planKinds, removeKinds, writeKinds } from "./adventure-kinds.ts";
 import { changedPages, checkLayersNotCopied, type LayeredPage, type LayerLeftOut, layerPrints, type LayersExported, type LayersInstalled, layersToExport, layersToRemove, logLayerCounters, planLayers } from "./adventure-layers.ts";
 import { houseRules, systemRuleBook } from "./rules.ts";
@@ -56,9 +57,10 @@ export interface InstalledAdventure
 {
     title: string;
     version: string;
-    /** The link or the path it was added from, and the author its adventure.yaml names. */
+    /** The link or the path it was added from, and the author and the licence its adventure.yaml names. */
     from?: string;
     author?: string;
+    license?: string;
     /** The credit its material asks for, as its adventure.yaml gives it. */
     attribution?: string;
     /** The game date it came in on, when the game had one. */
@@ -228,6 +230,7 @@ export function installAdventure(root: string, context: Context, adventure: Adve
     logLayerCounters(root, context, world, layers.changed.map((one) => one.page));
     const brought = {
         ...(manifest.author === undefined ? {} : { author: manifest.author }),
+        ...(manifest.license === undefined ? {} : { license: manifest.license }),
         ...(manifest.attribution === undefined ? {} : { attribution: manifest.attribution }),
         ...(Object.keys(layers.prints).length === 0 ? {} : { layers: layers.prints }),
         ...(Object.keys(kinds.prints).length === 0 ? {} : { kinds: kinds.prints }),
@@ -248,9 +251,7 @@ export function installAdventure(root: string, context: Context, adventure: Adve
  */
 export function strayThingsOf(world: World, written: Record<string, Uint8Array>): string[]
 {
-    const pages = Object.entries(written).filter(([path]) => path.startsWith(`${worldFolderName}/`) && path.endsWith(".md")).map(([path, bytes]) => pageFromText(path, new TextDecoder().decode(bytes)));
-    const paths = new Set(pages.map((page) => page.path));
-    const after: World = { ...world, pages: [...world.pages.filter((page) => !paths.has(page.path)), ...pages] };
+    const { pages, after } = worldWith(world, written);
     const strays = pages.flatMap((page) =>
         namingListsOf(after, page).flatMap((field) =>
             textsIn(page.fields[field]).flatMap((entry) => {
@@ -261,6 +262,25 @@ export function strayThingsOf(world: World, written: Record<string, Uint8Array>)
         )
     );
     return strays.length > 10 ? [...strays.slice(0, 10), `and ${strays.length - 10} more`] : strays;
+}
+
+/**
+ * What validate would find wrong in an adventure's pages once they are in the campaign's world, each with its page: an install takes them, for the master to
+ * mend. In a campaign for writing, as validate, no name still to write (AUT-7).
+ */
+export function pageProblemsOf(world: World, written: Record<string, Uint8Array>): string[]
+{
+    const { pages, after } = worldWith(world, written);
+    const paths = new Set(pages.map((page) => page.path));
+    return checkWorld(after, { missingPages: campaignKind(world.root) !== "writing" }).filter((problem) => problem.path !== undefined && paths.has(problem.path)).map((problem) => `${problem.path}: ${problem.message}`);
+}
+
+/** The pages of an adventure's files, and the campaign's world with them in it. */
+function worldWith(world: World, written: Record<string, Uint8Array>): { pages: Page[]; after: World; }
+{
+    const pages = Object.entries(written).filter(([path]) => path.startsWith(`${worldFolderName}/`) && path.endsWith(".md")).map(([path, bytes]) => pageFromText(path, new TextDecoder().decode(bytes)));
+    const paths = new Set(pages.map((page) => page.path));
+    return { pages, after: { ...world, pages: [...world.pages.filter((page) => !paths.has(page.path)), ...pages] } };
 }
 
 /**
@@ -411,11 +431,13 @@ export function exportAdventureTo(root: string, context: Context, credits: { aut
     const data = readAdventureData(readOneSetting(root, "adventure"));
     const levels = system?.progression?.level === undefined ? undefined : data.levels;
     const author = credits.author ?? data.author;
-    const license = credits.license ?? data.license ?? (sourced.length > 0 ? "personal use only" : undefined);
+    const credited = broughtThere(adventuresOfLog(log), new Set([...Object.keys(kept), ...Object.keys(layers.carried)]), new Set(Object.keys(kinds.carried)));
+    // What came for the player alone stays theirs, unless they say otherwise.
+    const personal = sourced.length > 0 || credited.some((adventure) => adventure.license === personalUse);
+    const license = credits.license ?? data.license ?? (personal ? personalUse : undefined);
     const ofSystem = system?.attribution === undefined || !usesSystem ? undefined : layered ? `${system.attribution.trim()} ${changesMade}` : system.attribution;
     // What an adventure brought in for writing asks for goes with its pages, its layers and its drawings, as an open licence wants (ADV-7).
-    const sources = broughtCredits(adventuresOfLog(log), new Set([...Object.keys(kept), ...Object.keys(layers.carried)]), new Set(Object.keys(kinds.carried)));
-    const attribution = creditsOnce([...(ofSystem === undefined ? [] : [ofSystem]), ...sources]).join("\n\n");
+    const attribution = creditsOnce([...(ofSystem === undefined ? [] : [ofSystem]), ...broughtCredits(credited)]).join("\n\n");
     const manifest: AdventureManifest = {
         title: manifestLine(settings.name, "title"),
         about: manifestLine(settings.premise ?? settings.name, "about"),
@@ -499,8 +521,8 @@ function adventuresOfLog(log: LogEntry[]): InstalledAdventure[]
         const title = String(data.title ?? "");
 
         if (entry.type === "adventure-installed") {
-            const { shift, layers, kinds, from, author, attribution } = entry.data as Partial<Record<"shift" | "layers" | "kinds" | "from" | "author" | "attribution", unknown>>;
-            const came = { ...(typeof from === "string" ? { from } : {}), ...(typeof author === "string" ? { author } : {}), ...(typeof attribution === "string" ? { attribution } : {}) };
+            const { shift, layers, kinds, ...told } = entry.data as Partial<Record<"shift" | "layers" | "kinds" | "from" | "author" | "license" | "attribution", unknown>>;
+            const came = Object.fromEntries((["from", "author", "license", "attribution"] as const).flatMap((key) => (typeof told[key] === "string" ? [[key, told[key]]] : [])));
             const since = entry.date === undefined ? {} : { since: entry.date };
             found.push({ title, version: String(data.version ?? ""), ...came, ...since, files: textsIn(data.files), layers: layerPrints(layers), kinds: layerPrints(kinds), shift: Number(shift ?? 0), entry: entry.id });
         } else if (entry.type === "adventure-removed") {

@@ -196,7 +196,7 @@
         outline-offset: 1px;
     }
 
-    .deck-card:focus-visible .card-sides {
+    .deck-card:focus-visible:not(.raised) .card-sides {
         translate: 0 -6px;
     }
 
@@ -205,12 +205,13 @@
         outline: 3px solid var(--gold);
     }
 
-    .deck-card.picked .card-sides {
+    .deck-card.picked .card-sides,
+    .deck-card.raised .card-sides {
         translate: 0 calc(var(--card) * -0.2);
     }
 
     @media (hover: hover) {
-        .deck-card:enabled:not(.picked):hover .card-sides,
+        .deck-card:enabled:not(.picked, .raised):hover .card-sides,
         button.pile-cards:hover {
             translate: 0 -6px;
         }

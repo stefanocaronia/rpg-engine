@@ -6,9 +6,10 @@ import { accessSync, constants, existsSync, readFileSync, statSync } from "node:
 import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import type { AppName, AppProgram, HelperFailure, HelperLogin, HelperName, Helpers, HelperState, PicturesReady } from "../core/context.ts";
+import { engineArguments } from "../core/engine-script.ts";
 import { isProgramStub } from "../core/files.ts";
-import { type HostId, hosts } from "../core/hosts.ts";
-import { claimMark, markHolder, releaseMark } from "../core/process-mark.ts";
+import { type HostId, hostIds, hosts } from "../core/hosts.ts";
+import { claimMark, markHolder, passMark, proveAlive, releaseMark } from "../core/process-mark.ts";
 import { endingOf, stopGently, stopTree, whenEnded } from "../core/process.ts";
 import { isNewerVersion } from "../core/version.ts";
 import { desktopProgram } from "./desktop.ts";
@@ -61,6 +62,9 @@ const installWait = 5 * 60 * 1000;
 // How long a program's own update may take: it downloads hundreds of megabytes.
 const updateWait = 15 * 60 * 1000;
 
+// The argument of the command line that updates a program, as cli.ts takes it: not a command, only what updateApart starts.
+const updateArgument = "--update-app";
+
 // How long a program may take to say its status or its version.
 const statusWait = 15_000;
 
@@ -110,7 +114,6 @@ export function computerHelpers(folder = toolsFolder(), environment: NodeJS.Proc
     };
 
     const newest = newestKeeper();
-    const wayOf = (host: HostId, program: AppProgram): UpdateWay => updateWay(host, program, { packageName: packageOf(host), folder, environment });
 
     return {
         appVersion: async (host, program) => {
@@ -120,7 +123,7 @@ export function computerHelpers(folder = toolsFolder(), environment: NodeJS.Proc
                 return undefined;
             }
 
-            const way = wayOf(host, program);
+            const way = wayOf(host, program, folder, environment);
             const newer = await newest(host, packageOf(host), way.stable === true);
             return newer === undefined || !isNewerVersion(newer, version) ? { version } : { version, newer, by: way.by, ...(way.command === undefined ? {} : { command: way.command }) };
         },
@@ -133,7 +136,7 @@ export function computerHelpers(folder = toolsFolder(), environment: NodeJS.Proc
             }
 
             try {
-                return await alone(folder, () => updateProgram(host, program, wayOf(host, program)));
+                return await alone(folder, () => updateApart(host, program, folder, environment));
             } finally {
                 releaseMark(mark);
             }
@@ -276,7 +279,7 @@ export async function lookAtHelper(name: HelperName, folder = toolsFolder(), env
     return said;
 }
 
-/** Whether an installation or an update runs here, or waits its turn: this process does not end meanwhile, which would leave a program half replaced. */
+/** Whether an installation or an update runs here, or waits its turn: this process does not end by itself meanwhile, which would leave a program without its setup. */
 export function programsAtWork(): boolean
 {
     return works > 0;
@@ -664,6 +667,69 @@ async function updateProgram(host: HostId, program: AppProgram, way: UpdateWay):
     }
 
     return said === undefined ? updateFailure("update-stopped", `the update of ${name} stopped before the end`, { host: name }) : updateFailure("update-said", `it said: ${said}`, { why: said });
+}
+
+/** How a host's program on this computer is updated, the engine's own folder in `folder`. */
+function wayOf(host: HostId, program: AppProgram, folder: string, environment: NodeJS.ProcessEnv): UpdateWay
+{
+    return updateWay(host, program, { packageName: packageOf(host), folder, environment });
+}
+
+/**
+ * An update in a process of its own, which goes on to its end, its marks with it, where this one ends first: cut short, a program stays half replaced, or
+ * without the setup its package asks for (T-667). Why it failed as that process says it, else undefined.
+ */
+function updateApart(host: HostId, program: AppProgram, folder: string, environment: NodeJS.ProcessEnv): Promise<HelperFailure | undefined>
+{
+    return new Promise((done, failed) => {
+        const words = engineArguments(updateArgument, host, folder, program.command, ...program.args);
+        const child = spawn(process.execPath, words, { cwd: tmpdir(), env: environment, detached: true, windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
+        let said = "";
+        child.stdout.setEncoding("utf8");
+        child.stdout.on("data", (chunk: string) => (said += chunk));
+        child.on("error", failed);
+        child.on("close", () => {
+            try {
+                done((JSON.parse(said) as { failed?: HelperFailure; }).failed);
+            } catch {
+                done(updateFailure("update-stopped", `the update of ${hosts[host].name} stopped before the end`, { host: hosts[host].name }));
+            }
+        });
+
+        if (child.pid !== undefined) {
+            updateMarks(folder, host).forEach((mark) => passMark(mark, child.pid as number));
+        }
+
+        // Not among the programs the end of this process waits for.
+        child.unref();
+    });
+}
+
+/** `rpg --update-app <host> <folder> <command> <arguments…>`: the update updateApart starts, its answer on stdout, where whoever started it may be gone. */
+export async function updateAppHere(host: string, folder: string, command: string, args: string[]): Promise<void>
+{
+    const known = hostIds.find((one) => one === host);
+
+    if (known === undefined) {
+        throw new Error(`rpg ${updateArgument} does not know the host ${host}: give one of ${hostIds.join(", ")}.`);
+    }
+
+    const program = { command, args };
+    updateMarks(folder, known).forEach(proveAlive);
+    process.stdout.on("error", () => undefined);
+
+    try {
+        const failed = await updateProgram(known, program, wayOf(known, program, folder, process.env));
+        process.stdout.write(JSON.stringify({ failed }));
+    } finally {
+        updateMarks(folder, known).forEach(releaseMark);
+    }
+}
+
+/** The marks an update holds: its program's, which no window opens a chat with meanwhile, and the one of all installations. */
+function updateMarks(folder: string, host: HostId): string[]
+{
+    return [markFile(folder, `update-${host}`), markFile(folder, "install")];
 }
 
 /** The npm package of a host's program; undefined for one npm does not have. */

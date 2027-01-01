@@ -6,6 +6,7 @@ import { type FieldChange, findPage, type Page, pageCalled, pageWithPath, remove
 import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
 import { checkNotCopied, type readOpenScene } from "../shared/scene/scene.ts";
 import { followersOfWrite, logCounterChanges } from "../shared/sheet/followers.ts";
+import { settleMaxima } from "../shared/sheet/maxima.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { checkLayerFieldWrite } from "./checks.ts";
 
@@ -120,7 +121,7 @@ export function writeCampaignLayer(
     const note = written.removed
         ? `The campaign's layer over ${page.name} is ${reset ? "taken off" : "empty now"}, and its file is gone: ${page.name} reads as the system ${page.system} writes it again.`
         : `${page.name} stays ${systemLabel(page)}, with the campaign's layer ${written.path} over it: show ${page.name} says what it changes.`;
-    return { ...result, changed: true, followers: followers.pages.map((follower) => follower.name), followersWhy: followers.why, notes: [note] };
+    return { ...result, changed: true, followers: followers.pages.map((follower) => follower.name), followersWhy: followers.why, notes: [note, ...settleMaxima(root, context, world, now).notes] };
 }
 
 /** How a write writes its text: added at the end, in place of the old text, or, empty for a section, removing it. */

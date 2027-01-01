@@ -800,7 +800,7 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
             await ok("scene", "order", "--order", "Kira", "--order", "Corvo", "--order", "Oste");
             await ok("move", "Corvo", "--to", "Locanda");
             const shown: string[] = [];
-            const table: Context = { ...context, chat: { calls: 0, atTable: true }, page: { choose: async () => undefined, turnTold: (told) => shown.push(told) } };
+            const table: Context = { ...context, chat: { calls: 0, atTable: true }, page: { choose: async () => undefined, turnTold: (told) => () => void shown.push(told) } };
             const told = "Kira slams the door against the brigand's shoulder, and he staggers back into the yard.";
             const result = await runCommandLine(["scene", "next", "--told", told], table);
             expect(result.output).toContain("Corvo is not on the map of Locanda");

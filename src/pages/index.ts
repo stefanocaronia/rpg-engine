@@ -1,8 +1,8 @@
 // The pages of the world: one markdown file with a YAML frontmatter for each thing with a name.
 export { checkWorld, equippedNotes, goodsFieldProblems, missingLinks } from "./check.ts";
-export { applyMove, type MovePlan, MoveStopped, planLeave, planMove, type StackCount } from "./containers.ts";
+export { applyMove, type MovePlan, planLeave, planMove, type StackCount } from "./containers.ts";
 export { changedEnvironment, environmentAt, type EnvironmentEntry, formatEnvironmentEntry, placesAround, readEnvironment } from "./environment.ts";
-export { changedFields, type FieldChange, formatFields, linkListItems, readFields, readFieldValue, splitPageFile } from "./file.ts";
+export { changedFields, changeFields, type FieldChange, formatFields, joinPageFile, linkListItems, readFields, readFieldValue, splitPageFile } from "./file.ts";
 export {
     baseChain,
     baseFieldOf,

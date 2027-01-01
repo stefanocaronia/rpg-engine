@@ -66,8 +66,8 @@ export interface PageMaster
     storyTold?(told?: string): boolean;
     /** A command handed the master the mark of the player's roll `id`: from then on the roll is the master's to tell in this turn. */
     owed?(id: string): void;
-    /** A fight's turn told in the scene next that ends it (SCN-12): shown as the master's words of that turn, what they write next beginning the next. */
-    turnTold?(told: string): void;
+    /** A fight's turn told in the scene next that ends it (SCN-12): shown as the master's words of that turn, what they write next beginning the next, once what it returns is called. */
+    turnTold?(told: string): () => void;
     askTold?(told: string): void;
     /** Whether the master's turn runs. */
     inTurn?(): boolean;
@@ -152,11 +152,11 @@ export type PageMessage =
     & { fightTurn?: true; sight?: TurnSight; };
 
 /**
- * The player's view as a turn of a fight passed (T-408): the party, the open scene, the master's face, and of the place who is there and where they stand on
- * its map; the player character in the foreground, with more. `turn`, by which the page reads the sheet and the packages' widgets as that turn left them
+ * The player's view as a turn of a fight passed (T-408): the party, the open scene, the master's face, and of the place who is there, where they stand on
+ * its map and who is on each of its levels; the player character in the foreground, with more. `turn`, by which the page reads the sheet and the packages' widgets as that turn left them
  * (T-644).
  */
-export type TurnSight = Omit<SightNow, "place"> & { turn?: number; place?: Pick<ShownPlace, "name" | "here"> & { at?: ShownGrid["at"]; reach?: string[]; }; };
+export type TurnSight = Omit<SightNow, "place"> & { turn?: number; place?: Pick<ShownPlace, "name" | "here" | "levels"> & { at?: ShownGrid["at"]; reach?: string[]; }; };
 
 /**
  * What a line of the table about the master's model says beside its English, for a page that draws it quietly and in its own language: `model`, the

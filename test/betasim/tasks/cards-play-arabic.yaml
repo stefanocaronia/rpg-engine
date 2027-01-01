@@ -1,0 +1,5 @@
+goal: "On the page in Arabic, play a card of your hand."
+flow: cards-play-arabic
+audience: [arabic]
+frequency: 2
+expected_seconds: 25

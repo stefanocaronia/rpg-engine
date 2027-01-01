@@ -648,7 +648,7 @@ describe("the first access to an app, and the model for who does not know them (
             plans: "https://learn.chatgpt.com/docs/pricing",
             terms: "https://openai.com/policies/",
         });
-        expect(hostFacts("antigravity")?.terms).toBeUndefined();
+        expect(hostFacts("antigravity")?.terms).toBe("https://antigravity.google/terms");
         expect(hostFacts("somethingElse")).toBeUndefined();
         expect(hostFacts("toString")).toBeUndefined();
         expect(installSiteWords({ id: "antigravity", name: "Antigravity" })).toBe("Google's site opens, in English: install Antigravity from there, then come back here.");

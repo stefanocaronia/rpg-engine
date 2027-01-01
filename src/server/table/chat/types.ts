@@ -50,8 +50,8 @@ export interface TableChat extends PageMaster
     unseen(): boolean;
     storyTold(told?: string): boolean;
     owed(id: string): void;
-    /** A fight's turn told in the scene next that ends it (SCN-12): the master's words of that turn, under the line of whose turn it was. */
-    turnTold(told: string): void;
+    /** A fight's turn told in the scene next that ends it (SCN-12): the master's words of that turn, under the line of whose turn it was, once what it returns is called, the turn passed. */
+    turnTold(told: string): () => void;
     /** What leads to a question, told in ask (ASK-17): shown as the master's words right before it, what they wrote of it once. */
     askTold(told: string): void;
 }

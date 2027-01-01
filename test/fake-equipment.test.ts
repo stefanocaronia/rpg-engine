@@ -182,6 +182,16 @@ describe("what came and waits to be equipped (CON-12)", () => {
         expect(await ok("write", "Bertoldo", "--type", "character", "--set", "role=npc", "--set", "grace=5", "--add", "inventory=[[Buckler]]")).not.toContain("not in Bertoldo's equipped");
     });
 
+    it("says it of all that one of the master's carries as they join the party, once (T-621)", async () => {
+        await ok("write", "Bertoldo", "--type", "character", "--set", "role=npc", "--set", "grace=5", "--set", "vocations=[[Warden]] 1", "--add", "inventory=[[Anello]]", "--add", "inventory=[[Buckler]]", "--add", "inventory=[[Tallow]] 2");
+        const joined = await ok("write", "Bertoldo", "--set", "role=companion");
+        expect(joined.split("Bertoldo carries").length).toBe(3);
+        expect(joined).toContain("Bertoldo carries Anello, not in Bertoldo's equipped or grafts: ");
+        expect(joined).toContain("Bertoldo carries Buckler, not in Bertoldo's equipped: ");
+        expect(joined).not.toContain("Tallow,");
+        expect(await ok("write", "Bertoldo", "--set", "grace=6")).not.toContain("Bertoldo carries");
+    });
+
     it("says items and kinds that come in one move or trade in one line, and nothing of what stays in a pack", async () => {
         await ok("write", "Mazza", "--type", "item", "--set", "blow=might-bonus + 1");
         await ok("write", "Bottega", "--type", "place", "--set", "contains=[[Buckler]] 5, [[Mazza]], [[Lantern]] 2");

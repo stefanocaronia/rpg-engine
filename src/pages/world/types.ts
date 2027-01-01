@@ -96,8 +96,8 @@ export interface SystemInfo
     capacity?: Record<string, { most: Formula; each: string; }>;
     /** The lists that halve, ignore and double damage, which add up what the page, its bonus pages and its effects give (DMG-4). */
     damage?: { halves: string; ignores: string; doubles: string; };
-    /** When one is down, at a counter's value; with forms, an effect that gives that counter with its maximum is a form (DIE-8). */
-    down?: { field: string; value: number; forms?: "carry"; };
+    /** When one is down, at a counter's value; with forms, an effect that gives that counter with its maximum is a form (DIE-8), and what it takes from a creature's page (DIE-9). */
+    down?: { field: string; value: number; forms?: "carry"; takes?: string[]; best?: string[]; };
 }
 
 /** The pages of the campaign's game system, read-only (SYS-2). */

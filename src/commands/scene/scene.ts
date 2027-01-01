@@ -4,6 +4,7 @@ import { requireCampaign } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
+import { files } from "../../core/store.ts";
 import { leastStoryWords, sameName, storyWords } from "../../core/text.ts";
 import { findPage, isEmptyField, isInParty, linkListItems, type World } from "../../pages/index.ts";
 import { type Scene, sceneTypes } from "../../scene/index.ts";
@@ -117,23 +118,9 @@ export const scene = defineCommand({
         input.who = input.who === undefined ? undefined : namedMembers(input.who, members);
         input.order = input.order === undefined ? undefined : namedMembers(input.order, members);
 
-        switch (input.action) {
-            case "now":
-                return tellNow(root, input, context, current);
-            case "add":
-                return addTo(root, world, input, context, current);
-            case "leave":
-                return withActing(root, context, current, leave(root, world, input.who ?? [], context, current));
-            case "hostile":
-            case "calm":
-                return markHostile(root, input.who ?? [], input.action === "hostile", context, current);
-            case "order":
-                return atTable(context, withActing(root, context, current, withUnmarked(world, current, setOrder(root, world, input.order ?? [], context, current))));
-            case "use":
-                return useOfTurn(root, world, input, context, current);
-            default:
-                return toldTurn(context, world, current, input.told, () => atTable(context, withActing(root, context, current, passTurn(root, world, context, current))));
-        }
+        return input.action === "next"
+            ? toldTurn(context, world, current, input.told, () => files().allOrNothing(() => atTable(context, withActing(root, context, current, passTurn(root, world, context, current)))))
+            : files().allOrNothing(() => changeScene(root, world, input, context, current));
     },
 
     format(result)
@@ -203,6 +190,26 @@ export const scene = defineCommand({
         }
     },
 });
+
+/** What the actions on an open scene do, but its close and the pass of a turn. */
+function changeScene(root: string, world: World, input: SceneInput, context: Context, current: Scene): SceneResult
+{
+    switch (input.action) {
+        case "now":
+            return tellNow(root, input, context, current);
+        case "add":
+            return addTo(root, world, input, context, current);
+        case "leave":
+            return withActing(root, context, current, leave(root, world, input.who ?? [], context, current));
+        case "hostile":
+        case "calm":
+            return markHostile(root, input.who ?? [], input.action === "hostile", context, current);
+        case "order":
+            return atTable(context, withActing(root, context, current, withUnmarked(world, current, setOrder(root, world, input.order ?? [], context, current))));
+        default:
+            return useOfTurn(root, world, input, context, current);
+    }
+}
 
 /** Lists as lists: one text is a list of one, or of its links when it gives them separated by commas; an empty text, list or object counts as left out (SCN-8). */
 function asLists(given: GivenInput): SceneInput
@@ -401,7 +408,8 @@ function endedText(ended: string[]): string
 
 /**
  * The turn that ends, told in the call that ends it (SCN-12): at the table required, refused with too few words of story, then handed to the page before the
- * turn passes, so that its line names whose turn it was and the view it keeps is the one it left; on the command line, with no page, not asked.
+ * turn passes, so that its line names whose turn it was and the view it keeps is the one it left, and shown at once when it has; on the command line, with
+ * no page, not asked.
  */
 function toldTurn(context: Context, world: World, current: Scene, told: string | undefined, pass: () => SceneResult): SceneResult
 {
@@ -430,8 +438,10 @@ function toldTurn(context: Context, world: World, current: Scene, told: string |
     // Who the player knows only by sight is told so, never by name (D-657, T-533); a turn that cannot pass shows nothing of told (T-565).
     refuseSeenNamed(world, current, told);
     turnAfter(world, current);
-    context.page?.turnTold?.(told ?? "");
-    return pass();
+    const show = context.page?.turnTold?.(told ?? "");
+    const passed = pass();
+    show?.();
+    return passed;
 }
 
 /** Who the player knows only by what the character sees of them, as the page shows them (D-416): the story calls them so too, until they are revealed (D-657). */

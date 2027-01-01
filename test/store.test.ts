@@ -1,5 +1,5 @@
 // The store of a call (D-137, D-194): each file read once and kept frozen, what a call writes kept, and the store of the running command reached with files().
-import { appendFileSync, existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Refusal } from "../src/core/refusal.ts";
@@ -15,11 +15,13 @@ beforeEach(() => {
 afterEach(() => removeFolder(folder));
 
 describe("the files of the installed game systems (D-194)", () => {
-    it("keeps them from one call to the next while they do not change, and reads again one that changed or is too new to trust", () => {
+    it("keeps them from one call to the next while they do not change, and reads again one that changed or is too new to trust", async () => {
         const path = join(folder, "Wolf.md");
         const old = (Date.now() - 60_000) / 1000;
         writeFileSync(path, "uno");
         utimesSync(path, old, old);
+        // Put there well before it is read: the disk's clock and the process's may differ by a moment.
+        await new Promise((done) => setTimeout(done, 50));
         let parsed = 0;
         const read = (store: FileStore): unknown => store.read(path, "test", (text) => (parsed++, text));
         expect(read(new FileStore([folder]))).toBe("uno");
@@ -33,6 +35,32 @@ describe("the files of the installed game systems (D-194)", () => {
         expect(read(new FileStore([folder]))).toBe("tre");
         // A store without the systems' folders reads the disk, as before.
         expect(new FileStore().text(path)).toBe("tre");
+    });
+
+    it("reads again one put back as it was, whose copy keeps its old date, and all of a folder another program wrote in (T-683)", async () => {
+        const path = join(folder, "system.yaml");
+        const old = (Date.now() - 60_000) / 1000;
+
+        const put = (text: string): void => {
+            writeFileSync(path, text);
+            utimesSync(path, old, old);
+        };
+
+        put("broken");
+        expect(new FileStore([folder]).text(path)).toBe("broken");
+        await new Promise((done) => setTimeout(done, 50));
+        rmSync(path);
+        put("mended");
+        expect(new FileStore([folder]).text(path)).toBe("mended");
+        // npm's own install, which the engine waits for: forgotten whatever its files' dates say.
+        await new Promise((done) => setTimeout(done, 50));
+        const store = new FileStore([folder]);
+        store.text(path);
+        store.refresh(folder);
+        let parsed = 0;
+        store.read(path, "test", (text) => (parsed++, text));
+        new FileStore([folder]).read(path, "test", (text) => (parsed++, text));
+        expect(parsed).toBe(1);
     });
 });
 

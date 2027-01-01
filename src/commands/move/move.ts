@@ -2,6 +2,7 @@ import { z } from "zod";
 import { requireCampaign } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { defineCommand } from "../../core/registry.ts";
+import { files } from "../../core/store.ts";
 import { parsePageReference } from "../../pages/index.ts";
 import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
 import { textList, textsOf, wholeNumber } from "../shared/inputs.ts";
@@ -45,12 +46,15 @@ export const move = defineCommand({
                 throw new Error("from and count move pieces of a stack, which stand on no square: give at alone, or to without at. Nothing moved.");
             }
 
-            return moveOnMap(root, context, world, scene, names, input.at, input.to);
+            const { at, to } = input;
+            return files().allOrNothing(() => moveOnMap(root, context, world, scene, names, at, to));
         }
 
         if (input.to === undefined) {
             throw new Error("Give where they go, to, such as to Ossario; or the square of the map they stand on, at, such as E6. Nothing moved.");
         }
+
+        const { to } = input;
 
         // A copy goes only within the scene's place, as down to a deck (CON-3).
         if (scene !== undefined && names.some((name) => copyName(world, scene, parsePageReference(name).name) !== undefined)) {
@@ -58,10 +62,10 @@ export const move = defineCommand({
                 throw new Error("from and count move pieces of a stack: a copy of the open scene moves whole, with to alone. Nothing moved.");
             }
 
-            return moveCopies(root, context, world, scene, names, input.to);
+            return files().allOrNothing(() => moveCopies(root, context, world, scene, names, to));
         }
 
-        const moved = moveInto(root, context, world, scene, names, input.to, { from: input.from, count: input.count });
+        const moved = files().allOrNothing(() => moveInto(root, context, world, scene, names, to, { from: input.from, count: input.count }));
         // Outside real cities a move never waits for the network (CIT-13): the same call as before.
         return moved.moved.length === 0 || realCitiesOf(world).length === 0 ? moved : withRealArrivals(root, context, moved);
     },
@@ -95,7 +99,7 @@ export const move = defineCommand({
 export function placeOnMap(root: string, context: Context, name: string, square: string): string
 {
     const { scene } = readOpenScene(root);
-    return move.format(moveOnMap(root, context, campaignWorld(root, context), scene, [name], square, undefined));
+    return move.format(files().allOrNothing(() => moveOnMap(root, context, campaignWorld(root, context), scene, [name], square, undefined)));
 }
 
 /**

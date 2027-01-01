@@ -4,7 +4,8 @@ import type { Problem } from "../core/problem.ts";
 import { comparableText, groupedByName, withArticle } from "../core/text.ts";
 import { readEnvironment } from "./environment.ts";
 import { baseChain, baseFieldOf, baseProblem, derivedPages, hidesSections, shownPart } from "./inheritance.ts";
-import { type Link, links, readSection, repeatedNames, unreadSecretLines } from "./markdown.ts";
+import { systemOriginal } from "./layers.ts";
+import { type Link, links, partContent, readSection, repeatedNames, unreadSecretLines } from "./markdown.ts";
 import { entryNamed, namingListsOf, pageListType, strayEntry } from "./page-lists.ts";
 import { readStops } from "./roads.ts";
 import { entryOfKind, readEntry, stackEntry } from "./stacks/entry.ts";
@@ -14,6 +15,7 @@ import { missingKindMessage, strayStackProblems } from "./stacks/writes.ts";
 import { canHold, containerFieldOf, containerFields, heldTypesText, isEmptyField, isStandardField, misspelledStandardField, standardFieldProblem } from "./standard-fields.ts";
 import { alwaysInList, alwaysInMessage, declaredKind, systemKnowsReason, systemLabel, titleTakenMessage } from "./system-pages.ts";
 import { candidatesText } from "./things.ts";
+import { translatedTitles } from "./translated-titles.ts";
 import { holdingField, holdingFields, isCountedItem, linksIn, locate, type Page, systemFirstFix, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "./world/index.ts";
 
 /** A container listing a page: which container, in which field, with which entry as written. */
@@ -112,7 +114,8 @@ function worldProblems(world: World): Problem[]
 
 /**
  * The campaign's layers that do nothing (SYS-11): one over no page of the system, as after a change of the rules' version or of the page's name, and the fields
- * written by hand in one that a layer cannot change, which the page reads from the system all the same.
+ * written by hand in one that a layer cannot change, which the page reads from the system all the same; and a section one writes by both its titles, of which
+ * the player reads one (T-660).
  */
 function layerProblems(world: World): Problem[]
 {
@@ -126,7 +129,16 @@ function layerProblems(world: World): Problem[]
         message: `The layer over ${page.name} writes ${page.layer?.ignored.join(", ") ?? ""}, which a layer cannot change: the name, the type, a field no page inherits (INH-8), or uses on an item that is a kind (STK-1).`,
         fix: `remove ${page.layer?.ignored.length === 1 ? "it" : "them"} from the layer by hand; for one thing of its own, write a page of the campaign that derives from ${page.name}`,
     }));
-    return [...stray, ...ignored];
+    const twice = (world.system?.pages ?? []).flatMap((page) => {
+        const written = (page.layer?.sections ?? []).filter((name) => partContent(page.body, name)?.secret !== true).map(comparableText);
+        const pairs = written.length < 2 ? [] : translatedTitles(systemOriginal(page), world.words);
+        return pairs.filter(([title, own]) => comparableText(title) !== comparableText(own) && [title, own].every((name) => written.includes(comparableText(name)))).map(([title, own]) => ({
+            path: page.layer?.path,
+            message: `The layer over ${page.name} writes one section twice, by its two titles, "${own}" and "${title}": the player reads only the text under "${title}".`,
+            fix: `join the two texts under "${title}", then take the other out: write "${page.name}#${own}", layer, with an empty text`,
+        }));
+    });
+    return [...stray, ...ignored, ...twice];
 }
 
 /** A check that reads the page alone, made once for each page: a page never changes, and a session keeps those whose files do not (D-194). */

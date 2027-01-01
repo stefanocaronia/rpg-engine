@@ -1,6 +1,6 @@
-// The campaign as each turn of a fight left it (T-644): while the chat holds the turns the master already told, the page reads the sheet and the packages'
-// widgets here, so that none says how the fight goes on before its turn is told, and no package has to know. The files are the session's own as they were read,
-// shared and never copied: only a page changed since weighs twice.
+// The campaign as each turn of a fight left it (T-644): while the chat holds the turns the master already told, the page reads the game's view, the sheet,
+// the journal, the world, the decks and the packages' widgets here, so that none says how the fight goes on before its turn is told, and no package has to
+// know. The files are the session's own as they were read, shared and never copied: only a page changed since weighs twice.
 import type { Context } from "../../core/context.ts";
 import type { FileStore } from "../../core/store.ts";
 import type { Served } from "./index.ts";

@@ -370,7 +370,7 @@ Read-only: no. Positional parameters: `action`, `page`, `name`.
 - `for` (`string`, optional): add: how long it lasts: 10m, 1h, 1d 6h; in a scene with turns, rounds from the current turn, such as 1 round; scene, until it ends; or an occasion of the game system its recipe brings, such as night's rest. Left out, until it is ended: so for one that ends with something in the story, such as breathing clean air; end it then
 - `until` (`string`, optional): add, in a scene with turns: whose next turn ends it when it starts, such as Ennio, instead of for
 - `by` (`string`, optional): add: who keeps it alive, if someone must (concentration), such as [[Lena]]; end: take away every effect they keep, on everyone
-- `set` (`string[] | object | string`, optional): add: the values it gives while it lasts, field=value, repeatable, such as speed=20; for a field the game system declares a bonus, what it adds, such as bonus-armor=2. What must outlive it, such as hit points it adds, change on the page instead
+- `set` (`string[] | object | string`, optional): add: the values it gives while it lasts, field=value, repeatable, such as speed=20; for a field the game system declares a bonus, what it adds, such as bonus-armor=2. Where the game has forms, a creature's: creature=[[Wolf]] gives what its page has. What must outlive it, such as hit points it adds, change on the page instead
 - `why` (`string`, optional): what caused it, or ended it
 
 ### mood

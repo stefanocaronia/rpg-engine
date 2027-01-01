@@ -2,11 +2,12 @@
 // to git's own credential helper (D-598). It never asks anything: a git that would ask for a password or a passphrase fails instead, and says why.
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { stopTree } from "../core/process.ts";
 import { Refusal } from "../core/refusal.ts";
+import { withEngineBlock } from "./block.ts";
 
 /** Whether `folder` is inside a git repository: it, or a folder above it, holds a .git. Git itself need not be installed. */
 export function isRepository(folder: string): boolean
@@ -45,7 +46,7 @@ export async function commitFolder(folder: string, message: string, left: string
             await git(folder, ["read-tree", "HEAD"], own);
         }
 
-        await stageFolder(folder, left, frozen, own);
+        await stageFolder(folder, left, before ? frozen : [], own);
         // The changes to HEAD, or in a repository with no commit yet whatever is staged.
         const changes = await git(folder, before ? ["diff", "--cached", "--name-only"] : ["ls-files"], own);
 
@@ -71,27 +72,40 @@ export async function push(folder: string): Promise<void>
 
 /**
  * Brings in the commits of the branch's upstream, made from another computer, the branch's own put after them (T-355): nothing where it has none yet, as
- * before its first push, or where the remote no longer has it. Where both changed the same lines, everything goes back as it was and it throws a conflict.
+ * before its first push, or where the remote no longer has it. Where both changed the same lines, everything goes back as it was and it throws a conflict;
+ * in `grown`, files of the folder that are only added to, as a log is, the lines of both stay, the upstream's first (T-646), unless one side took some out,
+ * as a save given back does: then the two are different games, and clash.
  */
-export async function pull(folder: string): Promise<void>
+export async function pull(folder: string, grown: string[] = []): Promise<void>
 {
     if (!await succeeds(folder, ["rev-parse", "--verify", "--quiet", "@{upstream}"])) {
         return;
     }
 
+    try {
+        await git(folder, ["fetch", "--quiet"], await sshVariables(folder));
+    } catch (error) {
+        if (error instanceof Error && /no such ref was fetched|couldn't find remote ref/i.test(error.message)) {
+            return;
+        }
+
+        throw error;
+    }
+
+    if ((await git(folder, ["rev-list", "--count", "HEAD..@{upstream}"])).trim() === "0") {
+        return;
+    }
+
     const before = (await git(folder, ["rev-parse", "HEAD"])).trim();
+    await keepLinesOfBoth(folder, await onlyAddedTo(folder, grown));
 
     try {
-        await git(folder, ["pull", "--rebase", "--autostash", "--quiet"], await sshVariables(folder));
+        await git(folder, ["rebase", "--fork-point", "--autostash", "--quiet", "@{upstream}"]);
     } catch (error) {
         // Stopped on a commit of this computer's: the rebase undone gives back the branch, and what was not committed, as they were.
         if (await isRebasing(folder)) {
             await git(folder, ["rebase", "--abort"]);
             throw conflict();
-        }
-
-        if (error instanceof Error && /no such ref was fetched|couldn't find remote ref/i.test(error.message)) {
-            return;
         }
 
         throw error;
@@ -222,7 +236,7 @@ async function configValue(folder: string, key: string, url?: string): Promise<s
     }
 }
 
-/** Stages every change under `folder`, `left` taken out and `frozen` left as it is, on the index `variables` name, or the repository's. */
+/** Stages every change under `folder`, `left` taken out and `frozen` back as the last commit has it, on the index `variables` name, or the repository's. */
 async function stageFolder(folder: string, left: string[], frozen: string[], variables: NodeJS.ProcessEnv = {}): Promise<void>
 {
     await git(folder, ["add", "--all", "--", "."], variables);
@@ -231,9 +245,45 @@ async function stageFolder(folder: string, left: string[], frozen: string[], var
         await git(folder, ["rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "--", ...left], variables);
     }
 
-    // Back as the last commit has them: an excluding pathspec would name them, which git refuses where the .gitignore leaves them out.
-    if (frozen.length > 0 && await hasCommits(folder)) {
+    // An excluding pathspec would name them, which git refuses where the .gitignore leaves them out.
+    if (frozen.length > 0) {
         await git(folder, ["reset", "--quiet", "HEAD", "--", ...frozen], variables);
+    }
+}
+
+/** Those of the files of `folder` that neither the branch nor its upstream took a line out of since they parted. */
+async function onlyAddedTo(folder: string, paths: string[]): Promise<string[]>
+{
+    const kept: string[] = [];
+
+    for (const path of paths) {
+        const changes = [await git(folder, ["diff", "--numstat", "@{upstream}...HEAD", "--", path]), await git(folder, ["diff", "--numstat", "HEAD...@{upstream}", "--", path])];
+
+        // Lines added, lines taken out, the file.
+        if (changes.every((change) => change.trim() === "" || /^\d+\t0\t/.test(change))) {
+            kept.push(path);
+        }
+    }
+
+    return kept;
+}
+
+/**
+ * Tells git to keep the lines of both sides in these files of `folder`, in the repository's own info/attributes: it holds whatever the commits brought in
+ * have or lack, for a git pull by hand too, and nothing of it goes in the campaign.
+ */
+async function keepLinesOfBoth(folder: string, paths: string[]): Promise<void>
+{
+    const [prefix, attributes] = (await git(folder, ["rev-parse", "--show-prefix", "--git-path", "info/attributes"])).split(/\r?\n/);
+    const file = resolve(folder, attributes);
+    const text = existsSync(file) ? readFileSync(file, "utf8") : undefined;
+    // A pattern: what is special in a folder's name is escaped, then the whole quoted, as a space would end it.
+    const lines = paths.map((path) => `${JSON.stringify(`/${prefix}${path}`.replace(/[\\*?[]/g, "\\$&"))} merge=union`);
+    const written = withEngineBlock(text, lines);
+
+    if (written !== text) {
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, written);
     }
 }
 

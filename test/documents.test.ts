@@ -144,4 +144,20 @@ describe("documents that are not written as the reader expects (Matteo's review 
         expect(document.parts.map((part) => part.text)).toEqual(["The inn.\n\n[picture: image1.png]", "The road.\n\n[picture: image1-2.png]"]);
         expect(document.pictures.map((one) => [one.name, one.label, one.data[0]])).toEqual([["image1.png", "a.docx", 7], ["image1-2.png", "b.docx", 9]]);
     });
+
+    it("says which file is damaged or incomplete, and to download it again, never the words of the program that reads it (T-647)", async () => {
+        const whole = zipped({ "META-INF/container.xml": "<container/>", "word/document.xml": `<w:document>${"word ".repeat(5000)}</w:document>`, "content.xml": "<office/>" });
+        const half = (bytes: Uint8Array): Uint8Array => bytes.subarray(0, Math.floor(bytes.length / 2));
+
+        for (const [name, bytes] of [["Il pozzo.epub", half(whole)], ["note.docx", half(whole)], ["note.odt", new Uint8Array()], ["map.pdf", ascii("%PDF-1.7\\n1 0 obj <<")], ["page.pdf", ascii("<html>Not found</html>")]] as const) {
+            await expect(readDocument(fileOf(name, bytes)), name).rejects.toThrow(`${name} is damaged or incomplete, as after a download that stopped halfway: download it again, or give another copy.`);
+        }
+
+        // In a folder, the one among them.
+        const folder = makeTempFolder();
+        writeFileSync(join(folder, "one.txt"), "The inn.");
+        writeFileSync(join(folder, "two.epub"), half(whole));
+        await expect(readDocument(folder)).rejects.toThrow(/^two\.epub is damaged/);
+        await expect(readDocument(fileOf("Il pozzo.epub", whole))).rejects.toThrow(/^Il pozzo\.epub has no table of its contents/);
+    });
 });

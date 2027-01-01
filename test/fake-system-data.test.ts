@@ -370,6 +370,7 @@ describe("conditions and rounds (DAT-6, DAT-7)", () => {
 
     it("refuse an effect named as a counter of the system", async () => {
         expect(await refused("effect", "add", "Ennio", "Fading")).toBe("fading is a counter of the system fake, kept on the page: change it, such as page Ennio, field fading, by 1. Nothing changed.");
+        expect(await refused("effect", "add", "Ennio", "fading 2")).toContain("fading is a counter of the system fake, kept on the page");
         // A counter the system declares with no maximum starts at 0 (CNT-8, D-266).
         expect(await ok("change", "Ennio", "fading", "--by", "1")).toMatch(/^Ennio: fading 0 → 1\./);
     });
@@ -409,6 +410,35 @@ describe("systems of the test's own (DAT-6, DAT-7)", () => {
 });
 
 describe("other game systems", () => {
+    it("DAT-4: tells as not brought back neither what the system works out from the things worn, nor a full counter with no rule to read (T-615)", async () => {
+        const systems = madeSystem("armato", {
+            "system.yaml": [
+                "title: a test system with worn armor",
+                "language: en",
+                "fields: { health: counter, armor: counter, worn: number, dread: counter, spark: counter, potions: counter }",
+                "sheet: { State: [health, armor] }",
+                "status-line: [health, armor?, dread?, spark?]",
+                "thresholds: { dread: Dread }",
+                'computed: { armor: "highest(equipped, armor)" }',
+                'counters: { armor: { max: "highest(equipped, worn)" } }',
+                "recipes: { night: { set: { health: max } } }",
+                "",
+            ].join("\n"),
+            "rules/Rules.md": "# Dread\n\nWho is full of dread flees.\n",
+        });
+        folder = makeTempFolder();
+        context = { ...testContext(folder), systemFolders: [systems] };
+        await ok("init", "--name", "Prova", "--system", "armato");
+        inPlay(folder);
+        await ok("write", "Vest", "--type", "item", "--set", "worn=11", "--set", "armor=6");
+        await ok("write", "Bea", "--type", "character", "--set", "role=pc", "--set", "health=4/5", "--set", "dread=3/3", "--set", "spark=1/1", "--set", "potions=0/3", "--set", "inventory=[[Vest]]", "--set", "equipped=[[Vest]]");
+        expect(await ok("show", "Bea")).toContain("armor 6/11");
+        const night = async (): Promise<string> => (await ok("change", "--recipe", "night")).split("\n")[1];
+        expect(await night()).toBe('Bea: health 4/5 → 5/5. Not brought back: dread 3/3 (rules "Dread"), potions 0/3.');
+        await ok("write", "Vest", "--set", "armor=11");
+        expect(await night()).toBe('Bea: nothing changed. Not brought back: dread 3/3 (rules "Dread"), potions 0/3.');
+    });
+
     it("work with what a system of our own declares: its sheet, thresholds, recipes, conditions and round", async () => {
         const systems = makeTempFolder();
         mkdirSync(join(systems, "prova", "rules"), { recursive: true });

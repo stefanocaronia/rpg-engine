@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
-import { FileStore } from "../src/core/store.ts";
 import { renamedLinks } from "../src/pages/index.ts";
 import { inPlay, makeTempFolder, readLogFile, removeFolder, testContext } from "./support.ts";
 
@@ -136,23 +135,11 @@ describe("rename (D-417)", () => {
         expect(await ok("show", "Lupetta")).toContain("Neve (character)");
     });
 
-    it("writes the new page first and removes the old one last: a rename stopped half way is finished by calling it again", async () => {
-        class FailingStore extends FileStore
-        {
-            override write(path: string, text: string): void
-            {
-                if (path.endsWith("Guado.md")) {
-                    throw new Error("EPERM: operation not permitted");
-                }
-
-                super.write(path, text);
-            }
-        }
-
-        const failing = await runCommandLine(["rename", "Lupa", "Neve"], { ...context, files: new FailingStore(context.systemFolders) });
-        expect(failing.output).toBe(
-            "Lupa was renamed only in part (EPERM: operation not permitted). Fix what stopped it, such as a file read-only or open in another program, then call rename Lupa Neve again to finish.",
-        );
+    it("writes the new page first and removes the old one last: a rename the computer itself stopped half way is finished by calling it again", async () => {
+        const [old, ford] = [page("characters/Lupa.md"), page("places/Guado.md")];
+        await ok("rename", "Lupa", "Neve");
+        writeFileSync(join(folder, "world", "characters", "Lupa.md"), old);
+        writeFileSync(join(folder, "world", "places", "Guado.md"), ford);
         expect(readdirSync(join(folder, "world", "characters")).sort()).toEqual(["Kira.md", "Lupa.md", "Neve.md"]);
         expect(await ok("rename", "Lupa", "Neve")).toContain("Renamed Lupa to Neve");
         expect(readdirSync(join(folder, "world", "characters")).sort()).toEqual(["Kira.md", "Neve.md"]);

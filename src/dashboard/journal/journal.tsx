@@ -174,7 +174,7 @@ export function QuestEndings({ version, campaign, beside = false }: { version: n
         <>
             <p class="visually-hidden" role="status">{told}</p>
             {endings.length > 0 && (
-                <div class={beside ? "quest-endings beside" : "quest-endings"}>
+                <div class={beside ? "quest-endings on-table" : "quest-endings"}>
                     {endings.map((ending) => (
                         <p key={`${ending.name} ${ending.at}`} class={["notice", "quest-ended", ending.done ? "done" : "failed", ending.leaving ? "leaving" : ""].join(" ").trim()}>
                             <Star />

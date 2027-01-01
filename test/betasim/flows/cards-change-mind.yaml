@@ -1,0 +1,10 @@
+name: The master asks for a card, and the player changes their mind
+covers: [cards-asked]
+setup:
+  cards: true
+  ask: {question: "Bertoldo aspetta: che carta giochi?", pick: {deck: "Carte dell'oste", from: Ettore, to: table, slot: Ettore, up: true}}
+steps:
+  - tapOn: Go to the cards
+  - tapOn: Change my mind
+  - assertState: {query: idle, equals: true}
+  - assertNotVisible: Change my mind

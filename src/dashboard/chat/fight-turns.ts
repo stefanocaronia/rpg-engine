@@ -99,8 +99,8 @@ export interface TurnWorld
 }
 
 /**
- * The page as read, with what a turn changes as the player's view kept shows it (T-408): the party, the open scene, the master's face, who is at the place
- * and where they stand, the rest of the place as read; the place as read where the party is no longer at the one kept.
+ * The page as read, with what a turn changes as the player's view kept shows it (T-408): the party, the open scene, the master's face, who is at the place,
+ * where they stand and on which level, the rest of the place as read, which a turn kept left so too; the place as read until the one of the turn kept comes.
  */
 export function worldInSight<World extends TurnWorld>(world: World, sight: TurnSight | undefined): World
 {
@@ -128,7 +128,7 @@ export function worldInSight<World extends TurnWorld>(world: World, sight: TurnS
     const kept = sight.place;
 
     if (place !== undefined && kept !== undefined && kept.name === place.name) {
-        shown.place = { ...place, here: kept.here, ...(place.map === undefined ? {} : { map: mapInSight(place.map, kept) }) };
+        shown.place = { ...place, here: kept.here, ...(kept.levels === undefined ? {} : { levels: kept.levels }), ...(place.map === undefined ? {} : { map: mapInSight(place.map, kept) }) };
     }
 
     return shown;

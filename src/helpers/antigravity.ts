@@ -11,7 +11,8 @@ import { join } from "node:path";
 import type { DocumentReader, PictureMaker, PicturesReady, TextWriter } from "../core/context.ts";
 import { engineScript } from "../core/engine-script.ts";
 import { realPath } from "../core/files.ts";
-import { endingOf, endingOfPid, isRunning, stopGently, whenEnded } from "../core/process.ts";
+import { isWriterAlive } from "../core/process-mark.ts";
+import { endingOf, endingOfPid, stopGently, whenEnded } from "../core/process.ts";
 import { chatBrief } from "./briefs.ts";
 import { chatEnvironment, isOwn, knownReady } from "./programs.ts";
 
@@ -492,11 +493,12 @@ async function sweepOne(root: string): Promise<void>
 
         const owner = ownerOf(root);
 
-        if (owner === undefined ? Date.now() - statSync(root).mtimeMs < unownedAge : isRunning(owner.engine)) {
+        if (owner === undefined ? Date.now() - statSync(root).mtimeMs < unownedAge : isWriterAlive(join(root, "owner.json"), owner.engine)) {
             return;
         }
 
-        if (owner?.agy !== undefined && isRunning(owner.agy)) {
+        // Never another program that has its number since the computer started again.
+        if (owner?.agy !== undefined && isWriterAlive(join(root, "owner.json"), owner.agy)) {
             await stopGently(endingOfPid(owner.agy));
         }
 

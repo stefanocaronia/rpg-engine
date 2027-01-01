@@ -169,7 +169,7 @@ function systemOf(folder: string, name: string, data: SystemData, version: Retur
                 inactive: data.combat.inactive ?? [],
             },
         }),
-        ...(data.down === undefined ? {} : { down: { ...downRule(data.down.at), ...(data.down.forms === undefined ? {} : { forms: data.down.forms }) } }),
+        ...(data.down === undefined ? {} : { down: { ...downRule(data.down.at), ...formsOf(data.down.forms) } }),
         checks: (data.checks ?? []).map((check) => ({ when: checkAtom(check.when), needs: checkAtom(check.needs), say: check.say })),
         shields: Object.fromEntries(Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.shields === undefined ? [] : [[counter, limits.shields]]))),
         counterLooks: Object.fromEntries(Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.look === undefined ? [] : [[counter, limits.look]]))),
@@ -412,6 +412,12 @@ function formulaAt(written: number | string, place: string): Formula
     } catch (error) {
         throw new Error(`${place}: ${error instanceof Error ? error.message : String(error)}`);
     }
+}
+
+/** Whether the system has forms, and what one takes from a creature's page. */
+function formsOf(forms: NonNullable<SystemData["down"]>["forms"]): Pick<Down, "forms" | "takes" | "best">
+{
+    return forms === undefined ? {} : forms === "carry" ? { forms } : { forms: "carry", takes: forms.takes, ...(forms.best === undefined ? {} : { best: forms.best }) };
 }
 
 /** When one is down as the system writes it: "hp 0" read as a field and a number. */

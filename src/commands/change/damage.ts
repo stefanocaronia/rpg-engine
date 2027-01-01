@@ -8,6 +8,7 @@ import type { DamageRule, GameSystem } from "../../systems/index.ts";
 import { keepingLossNote } from "../shared/scene/reminders.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
 import { effectsOf } from "../shared/sheet/effect-layer.ts";
+import { damageItems } from "../shared/sheet/effect-values.ts";
 import { counterLimits } from "../shared/sheet/worked-out.ts";
 import { counterStep } from "./amounts.ts";
 import { applyStep, type CounterHolder, holderNamed, type StepOutcome } from "./holder.ts";
@@ -75,7 +76,7 @@ export function damageLists(world: World, page: Page, rule: DamageRule): Record<
     return Object.fromEntries([rule.ignores, rule.halves, rule.doubles].map((list) => {
         const written = valueNamed(own, list);
         const fromPages = given.flatMap((other) => textsIn(valueNamed(inheritedFields(world, other), list)));
-        const fromEffects = effects.flatMap((effect) => effect.values.filter(([field]) => comparableText(field) === comparableText(list)).flatMap(([, value]) => value.split(/\s*,\s*/)));
+        const fromEffects = effects.flatMap((effect) => effect.values.filter(([field]) => comparableText(field) === comparableText(list)).flatMap(([, value]) => damageItems(value)));
         const added = [...fromPages, ...fromEffects].filter((item) => item.trim() !== "");
         return [list, typeof written === "string" && added.length === 0 ? written : [...textsIn(written), ...added]];
     }));

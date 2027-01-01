@@ -1,6 +1,6 @@
 // Stacks of goods (MECCANICHE, STK-1–STK-13): the cases of the table, through the commands, in a campaign played in Italian with the fake system and coins
 // of its own, and one of free play, whose goods are the campaign's own kinds; the 5e's bundles and words are in the 5e's repository.
-import { chmodSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
@@ -487,15 +487,6 @@ describe("after the round on the code: what the master is told, and trade writte
 
     it("refuses to count a magic item with charges, which is one thing", async () => {
         expect(await refused("write", "Lena", "--add", "inventory=[[Ember Charm]] 1")).toContain("Ember Charm has charges 3/3 of its own");
-    });
-
-    it("stopped halfway, says what a trade wrote, logs it, and gives the calls that finish it, money too", async () => {
-        const ettore = join(folder, "world", "characters", "Ettore.md");
-        chmodSync(ettore, 0o444);
-        const halfway = await refused("trade", "Ettore", "--with", "Bottega di Ugo", "--gives", "1 gp", "--gets", "Rushlight 3");
-        chmodSync(ettore, 0o644);
-        expect(halfway).toMatch(/^world\/characters\/Ettore\.md could not be written \(.+\)\. Written already: Bottega di Ugo: fix it, then finish with change Ettore, Rushlight, to 10; change Ettore, money, to "1 gp 3 cp"\.$/);
-        expect(readLogFile(folder).at(-1)).toMatchObject({ type: "counter-changed", data: { page: "Bottega di Ugo", kind: "Rushlight", before: 10, after: 7 } });
     });
 });
 

@@ -74,7 +74,7 @@ describe("the player's character's own turn (TRN-1, T-537)", () => {
 
 describe("a told that names one known only by sight (D-657, VIEW-4, T-533)", () => {
     const told: string[] = [];
-    const page: Player = { choose: async () => undefined, turnTold: (text: string) => told.push(text), askTold: (text: string) => told.push(text) };
+    const page: Player = { choose: async () => undefined, turnTold: (text: string) => () => void told.push(text), askTold: (text: string) => told.push(text) };
     const atTable = (): Context => ({ ...context, chat: { calls: 0, atTable: true }, page });
     const next = async (story: string): Promise<string> => (await runCommandLine(["scene", "next", "--told", story], atTable())).output;
     const refusal = (name: string, said: string, page = name): string =>

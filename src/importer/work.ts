@@ -4,8 +4,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parse, stringify } from "yaml";
-import { claimMark, markHolder, releaseMark } from "../core/process-mark.ts";
-import { isRunning } from "../core/process.ts";
+import { claimMark, dropProof, isWriterAlive, markHolder, proveAlive, releaseMark } from "../core/process-mark.ts";
 import { textSize } from "../core/text.ts";
 
 /** A document as the importer takes it: its parts, each with how it is cited, and its pictures. */
@@ -152,6 +151,22 @@ export function releaseImport(folder: string): void
     releaseMark(join(folder, ".running"));
 }
 
+/** Asks the process that runs the import apart to stop its helper and end; by its pid, so that a mark left behind asks no other. */
+export function askRunToStop(folder: string, pid: number): void
+{
+    writeFileSync(join(folder, ".stop"), String(pid));
+}
+
+/** Whether another process asked this one to stop the import it runs. */
+export function isRunToStop(folder: string): boolean
+{
+    try {
+        return Number(readFileSync(join(folder, ".stop"), "utf8")) === process.pid;
+    } catch {
+        return false;
+    }
+}
+
 /** The import's folder made from a document: its text in pieces, each part headed by its label, its pictures, and the mark at the start of the reading. */
 export function prepareImport(folder: string, title: string, document: string, text: ImportedText): ImportState
 {
@@ -276,6 +291,7 @@ export function beginOpening(root: string, title: string): boolean
 
     mkdirSync(join(root, importsFolderName), { recursive: true });
     writeFileSync(openingFile(root), stringify({ title, pid: process.pid }));
+    proveAlive(openingFile(root));
     return true;
 }
 
@@ -298,7 +314,7 @@ export function openingImport(root: string): OpeningImport | undefined
         return undefined;
     }
 
-    if (typeof opening?.title === "string" && typeof opening.pid === "number" && isRunning(opening.pid)) {
+    if (typeof opening?.title === "string" && typeof opening.pid === "number" && isWriterAlive(openingFile(root), opening.pid)) {
         return opening;
     }
 
@@ -317,6 +333,16 @@ export function clearOpening(root: string, own = true): void
 {
     if (!own || isOwnOpening(root)) {
         rmSync(openingFile(root), { force: true });
+    }
+
+    dropProof(openingFile(root));
+}
+
+/** Pages of the adventure written again by the engine, each file's text by its path in the adventure. */
+export function writeAdventurePages(folder: string, pages: Record<string, string>): void
+{
+    for (const [path, text] of Object.entries(pages)) {
+        writeFileSync(join(folder, "adventure", ...path.split("/")), text);
     }
 }
 

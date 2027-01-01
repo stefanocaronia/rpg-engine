@@ -22,6 +22,7 @@ import { fieldLabel } from "../../src/dashboard/parts/labels.ts";
 import { shippedLanguages } from "../../src/dashboard/text.ts";
 import { englishGuide, guideFolder, guideIn, guideParts, guidePlan, guideShape, isUpToDate, markOf, paragraphsOf, planNamesAgain, translationHead, unlikeSettingNames } from "./guide.ts";
 import { pageFolder, pagePhrases, phraseNames } from "./phrases.ts";
+import { typeset, typesetMarkdown } from "./typography.ts";
 
 /** A game term of the glossary: what it means on the page, the other English forms it takes, and its word in each language by code. */
 interface Term
@@ -96,7 +97,7 @@ await inTurn(jobs, async ({ target, language, batch }) => {
     const answer = await translated(target, language, batch);
     const kept = Object.fromEntries(batch.flatMap((entry) => {
         const own = answer[entry.id];
-        return typeof own === "string" && own.trim() !== "" && phraseNames(own).join() === phraseNames(entry.english).join() ? [[entry.id, own]] : [];
+        return typeof own === "string" && own.trim() !== "" && phraseNames(own).join() === phraseNames(entry.english).join() ? [[entry.id, typeset(language, own)]] : [];
     }));
     const key = `${target.name} ${language}`;
     const unanswered = batch.filter((entry) => typeof answer[entry.id] !== "string").length;
@@ -437,7 +438,7 @@ async function translateGuides(): Promise<void>
         });
         // A part's paragraphs are marked one by one when the translation's match them in number and shape, so that a change to one translates it alone.
         const marks = parts.map((part, index) => (sameParagraphs(text[index] ?? "", part) ? paragraphsOf(part).map(markOf) : [markOf(part)]));
-        const written = `${translationHead(marks)}\n${text.join("\n\n")}\n`;
+        const written = `${translationHead(marks)}\n${typesetMarkdown(language, text.join("\n\n"))}\n`;
 
         // A guide that would come out the same is left as it is.
         if (written !== own) {

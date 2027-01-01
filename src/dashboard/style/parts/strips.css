@@ -145,7 +145,7 @@
         margin: 0 0 var(--gap);
     }
 
-    .quest-endings.beside {
+    .quest-endings.on-table {
         position: static;
         margin: 0;
     }

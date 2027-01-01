@@ -159,6 +159,9 @@ export interface Down
     value: number;
     /** An effect that gives the field with its maximum is a form: it ends at 0, and what goes past comes off the page's own (DIE-8). */
     forms?: "carry";
+    /** What a form takes from the page of the creature it is of, and the lists of which it takes only what is better than one's own, as skills (DIE-9). */
+    takes?: string[];
+    best?: string[];
 }
 
 /**

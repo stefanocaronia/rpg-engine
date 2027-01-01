@@ -963,6 +963,8 @@
 
     /* The order of the turns as small cards (D-419, R1): the place in a strip at the start, told apart by its ground alone, lit in a light yellow on the turn. */
     .turn-order {
+        /* Its own width says when the reader's text leaves no room for a state beside a name. */
+        container: turns / inline-size;
         display: grid;
         gap: 8px;
         margin: 0;
@@ -1111,6 +1113,27 @@
 
     .turns-card.on-table .turn-main > :is(.keeping, .person-panel) {
         grid-column: 1 / -1;
+    }
+
+    /* With the reader's own large text a state has no room at the end of the name's line: it goes under it, and its words wrap as the name does. */
+    @container turns (width < 13rem) {
+        .turns-card.on-table .turn-main {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .turns-card.on-table .turn-facts {
+            grid-row: auto;
+            grid-column: 1;
+            justify-content: start;
+        }
+
+        .turn-name {
+            overflow-wrap: anywhere;
+        }
+
+        .turn-main .bar-state {
+            white-space: normal;
+        }
     }
 
     /* A foe's wound in words (D-238): never a number. */
@@ -1496,6 +1519,19 @@
         .turn-all svg.icon {
             width: 18px;
             height: 18px;
+        }
+
+        /* With the reader's own large text the way to the turns has no room beside who acts: it goes under them, on its own line. */
+        @container pane (width < 14rem) {
+            .turn-who {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .turn-all {
+                justify-self: start;
+                margin-block-start: 6px;
+            }
         }
 
         .round {

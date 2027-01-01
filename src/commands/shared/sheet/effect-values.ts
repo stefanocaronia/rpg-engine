@@ -67,7 +67,7 @@ function effectValuesOver(world: World, page: Page): Record<string, unknown>
             const key = keyOf(fields, field) ?? field;
             const kind = declaredKind(world, field);
             fields[key] = damageList(field)
-                ? unitedList(fields[key], value.split(/\s*,\s*/))
+                ? unitedList(fields[key], damageItems(value))
                 : kind === "bonus"
                 ? (numberOf(fields[key]) ?? 0) + (numberOf(effectValue(value)) ?? 0)
                 : kind === "factor"
@@ -95,6 +95,13 @@ function unitedList(written: unknown, added: unknown): unknown
 
     const items = [...textsIn(written), ...more];
     return items.filter((item, index) => items.findIndex((other) => comparableText(other) === comparableText(item)) === index);
+}
+
+/** The items of a list that changes damage as an effect writes it: a list in brackets, or names with commas between. */
+export function damageItems(value: string): string[]
+{
+    const read = effectValue(value);
+    return Array.isArray(read) ? textsIn(read) : value.split(/\s*,\s*/);
 }
 
 /** A value of an effect as a page would hold it: a number, a link, a counter as text; text as it is when it does not read. */

@@ -155,7 +155,7 @@ export function useGame(master: MasterChat): Game
         card.landed();
     };
 
-    // Another turn in sight: the sheet and the packages' widgets are read again as it left them, so that none says how the fight goes on (T-644).
+    // Another turn in sight: what the page reads, but for the rolls, is read again as it left it, so that nothing says how the fight goes on (T-644).
     const turn = master.sight?.turn;
     const turnRead = useRef(turn);
 

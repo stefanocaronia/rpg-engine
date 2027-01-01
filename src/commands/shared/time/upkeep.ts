@@ -6,7 +6,7 @@ import { appendLogEntry } from "../../../core/log.ts";
 import { comparableText, sameName, valueNamed, withArticle } from "../../../core/text.ts";
 import { formatCounter, readCounter } from "../../../counters/index.ts";
 import { formatAmount, payCoins, readAmount, totalOf } from "../../../money/index.ts";
-import { baseChain, heldStacksOfKind, kindNamed, locate, type Page, type World, writePage } from "../../../pages/index.ts";
+import { baseChain, heldStacksOfKind, isInParty, kindNamed, locate, type Page, type World, writePage } from "../../../pages/index.ts";
 import type { Expense, GameSystem, Lifestyle } from "../../../systems/index.ts";
 import { calendarDay } from "../../../time/index.ts";
 import { campaignCoins } from "../campaign/money.ts";
@@ -79,7 +79,9 @@ export function recurringExpenses(root: string, context: Context, system: GameSy
 
         for (const expense of due) {
             const world = campaignWorld(root, context);
-            const members = partyPages(world).filter((page) => hasSheet(world, page) && (expense.every === "month" || inSettlement(world, page)));
+            // A rent is due wherever one sleeps that night: a companion away from who plays pays it too (T-613).
+            const payers = expense.every === "month" ? world.pages.filter(isInParty) : partyPages(world).filter((page) => inSettlement(world, page));
+            const members = payers.filter((page) => hasSheet(world, page));
             lines[expense.every].push(...members.map((member) => expensePaid(root, context, world, member, expense)).filter((line) => line !== ""));
         }
     }

@@ -1,0 +1,6 @@
+goal: "You are playing cards at the inn and it is your turn: play the card you like from your hand."
+flow: cards-play
+audience: [newcomer, veteran-5e, screen-reader, keyboard]
+frequency: 4
+critical: true
+expected_seconds: 50

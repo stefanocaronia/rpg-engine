@@ -90,7 +90,7 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 | Cards | Decks as items, their cards moved: [decks.md](decks.md) | [cards/](../src/cards/), [commands/cards/](../src/commands/cards/) |
 | Rolls and asking | Dice, hidden rolls with proofs, tables, the oracle; questions with buttons | [dice/](../src/dice/), [commands/roll/](../src/commands/roll/), [commands/ask/](../src/commands/ask/) |
 | Scenes | The open scene in `state.yaml`: who, turns, hostility | [scene/](../src/scene/) |
-| Saves | A zip at each scene's end; load as the campaign allows | [saves/](../src/saves/) |
+| Saves | A zip at play's start and scenes' end; load as allowed | [saves/](../src/saves/) |
 | Git | Where the campaign asks: commits at start, save, load and scene end, pull with rebase, push; keeps no credentials; a conflict pushes nothing | [git/](../src/git/) |
 | Pictures | A page's `image`, by the chat, Codex, `agy`, ElevenLabs or the master's own tool (`pictures-by`), else one the player picks | [images/](../src/images/), [helpers/](../src/helpers/) |
 | Inbox | The player's files in `inbox/`, listed and read by `inbox` | [commands/inbox.ts](../src/commands/inbox.ts) |

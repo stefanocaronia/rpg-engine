@@ -4,6 +4,7 @@ import { campaignKind, requireCampaign } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
+import { files } from "../../core/store.ts";
 import { comparableText, valueNamed, withArticle } from "../../core/text.ts";
 import { formatCounter, readCounter } from "../../counters/index.ts";
 import type { LatLon } from "../../map/index.ts";
@@ -50,6 +51,7 @@ import { arrivalTown, builtRegionOf, checkLeftOutLengths, measuresOf, networkSig
 import { copyChanges, copyLink, copyName, copyPage, readOpenScene, updateScene } from "../shared/scene/scene.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
 import { changedNames, followersOfWrite, logCounterChanges } from "../shared/sheet/followers.ts";
+import { logWorkedOut, settleMaxima, workedLimitsChange } from "../shared/sheet/maxima.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { changeNotes } from "./change-notes.ts";
 import { changedFieldNames, checkClearedCounters, checkCounters, checkFieldWrite, checkLists, checkNoEffects, checkValues } from "./checks.ts";
@@ -60,7 +62,6 @@ import { hexesToWrite } from "./hexes.ts";
 import { writtenNames } from "./inheritance.ts";
 import { asAmounts, linkedThings, listsWithoutComputed, moneyNotesOf, oneItemLists, readFields, readListItems, withoutComputed } from "./input.ts";
 import { checkReset, writeCampaignLayer } from "./layer.ts";
-import { workedLimitsChange } from "./progression.ts";
 import { downloadAfterWrite, saveCentre, searchBeforeWrite } from "./real.ts";
 import { cameInto, placeHeld, spotToWrite } from "./spot/index.ts";
 
@@ -255,8 +256,14 @@ function listChanges(input: WriteInput): { add: Record<string, unknown[]>; remov
     }
 }
 
-/** A write, its page written at once; `real` is what the search before it says (CIT-11); with `realLater`, places added to contains in a real city wait for it. */
+/** A write, all or nothing; `real` is what the search before it says (CIT-11); with `realLater`, places added to contains in a real city wait for it. */
 function writtenPage(input: WriteInput, context: Context, real: string[], realLater = false): WriteResult
+{
+    return files().allOrNothing(() => writePageAndMore(input, context, real, realLater));
+}
+
+/** What writtenPage writes: the page, then what follows from it, as its place in what holds it, its points and the events it makes due. */
+function writePageAndMore(input: WriteInput, context: Context, real: string[], realLater: boolean): WriteResult
 {
     const root = requireCampaign(context.folder);
     const reference = parsePageReference(input.page);
@@ -379,7 +386,7 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
     const page = worked ? writePage(withPage(world, existing, written.page), written.page.name, undefined, { set: limits.set, unset: limits.unset }).page : written.page;
 
     if (page !== written.page) {
-        appendLogEntry(root, newDatedLogEntry(root, context, "page-updated", "hidden", { page: page.name, set: limits.set, unset: limits.unset, why: "worked out by the game system" }));
+        logWorkedOut(root, context, page.name, limits);
     }
 
     const placed = positioned.placed.origin === undefined ? withPage(world, existing, page) : writeOrigin(root, context, withPage(world, existing, page), positioned.placed.origin);
@@ -389,7 +396,9 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
     // The places that come into a place of a town without a position get their points there (CIT-3).
     const comingIn = changed && page.type === "place" ? (fields.add?.contains ?? []) : [];
     const pointed = comingIn.length === 0 ? undefined : placeHeld(root, context, world, heldDone?.world ?? settled, measures, page, comingIn.map(String), realLater);
-    const now = pointed?.world ?? heldDone?.world ?? settled;
+    // Who holds or derives from what was written follows it (FOR-6, T-669).
+    const others = settleMaxima(root, context, world, pointed?.world ?? heldDone?.world ?? settled, page);
+    const now = others.world;
     const followers = changed ? followersOfWrite(now, existing, page) : { pages: [], why: "" };
 
     if (changed && existing !== undefined) {
@@ -407,7 +416,7 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
             ...(heldDone?.notes ?? []),
             ...spot.notes,
             ...(pointed?.notes ?? []),
-        ], { limits: limits.notes, real, money: moneyNotes })
+        ], { limits: [...limits.notes, ...others.notes], real, money: moneyNotes })
         : [...real, ...moneyNotes.filter((note) => !things.notes.includes(note))];
     return {
         ...result,
@@ -513,6 +522,8 @@ export function writePackageFields(root: string, context: Context, world: World,
     if (Object.keys(others).length > 0) {
         appendLogEntry(root, newDatedLogEntry(root, context, "page-updated", "hidden", { page: page.name, type: page.type, set: others, why }));
     }
+
+    settleMaxima(root, context, world, withPage(world, page, after), after);
 
     if (positioned.placed.origin !== undefined) {
         writeOrigin(root, context, withPage(world, page, after), positioned.placed.origin);

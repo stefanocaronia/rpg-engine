@@ -88,6 +88,33 @@ describe("LIM-3: move refuses the same", () => {
     });
 });
 
+describe("LIM-3: trade and change refuse the same (T-622)", () => {
+    it("refuses a trade that would fill it past the most, and lets in as much as goes out", async () => {
+        holds("Optic Mount", ["[[Chip A]]", "[[Chip B]]"]);
+        holds("Ettore", ["[[Micro Chip]] 3", "[[Big Chip]]"]);
+        const mount = page("Optic Mount");
+        expect(await refused("trade", "Ettore", "--with", "Optic Mount", "--gives", "Micro Chip 2")).toBe(
+            "Optic Mount holds 3 slots, 1 free, and Micro Chip takes 2: move something out of it first, or put Micro Chip elsewhere. Nothing changed.",
+        );
+        expect(await refused("trade", "Ettore", "--with", "Optic Mount", "--gives", "Big Chip")).toContain("Optic Mount holds 3 slots, 1 free, and Big Chip takes 2:");
+        expect(page("Optic Mount")).toBe(mount);
+        await ok("trade", "Ettore", "--with", "Optic Mount", "--gives", "Big Chip", "--gets", "Chip A");
+        expect(page("Optic Mount")).not.toContain("Chip A");
+    });
+
+    it("refuses pieces added to a stack inside past the most, given by the container or by who carries it, and never a stack that goes down", async () => {
+        holds("Optic Mount", ["[[Micro Chip]] 2"]);
+        await ok("write", "Ettore", "--add", "inventory=[[Optic Mount]]");
+        expect(await refused("change", "Optic Mount", "Micro Chip", "--by=2")).toContain("Optic Mount holds 3 slots, 1 free, and Micro Chip takes 2:");
+        expect(await refused("change", "Ettore", "Micro Chip", "--to", "4")).toContain("Optic Mount holds 3 slots, 1 free, and Micro Chip takes 2:");
+        await ok("change", "Ettore", "Micro Chip", "--by=1");
+        // Past it by hand, it may still go down.
+        writeFileSync(join(folder, "world", "items", "Optic Mount.md"), page("Optic Mount").replace("[[Micro Chip]] 3", "[[Micro Chip]] 6"));
+        await ok("change", "Ettore", "Micro Chip", "--spend", "1");
+        expect(page("Optic Mount")).toContain("[[Micro Chip]] 5");
+    });
+});
+
 describe("LIM-3: validate", () => {
     it("flags a container written by hand past what it holds", async () => {
         holds("Optic Mount", ["[[Chip A]]", "[[Chip B]]", "[[Chip C]]", "[[Chip D]]"]);

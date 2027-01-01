@@ -25,9 +25,10 @@ export type { CardPage, FigureSize };
  * system's own pages (sheet-cards pages), whom a package's own page is asked for, by its address (who, choose), its widget's hook asked for them too, and
  * which members of the party keep the sheet (party's sheet); a group's drawing gets its things, their verbs and whose gender it is (items, act, gender),
  * 29 a counter whose points the player adds to a roll asked, before the dice (counters' boosts), 30 what a rest
- * brings back on the items carried (recipes' carried), 31 the decks of cards a package brings (decks/, an item's deck and card).
+ * brings back on the items carried (recipes' carried), 31 the decks of cards a package brings (decks/, an item's deck and card),
+ * 32 what a form takes from a creature's page (down's forms, with takes and best).
  */
-export const packageApi = 31;
+export const packageApi = 32;
 
 /**
  * Our game systems (D-513): the name a campaign gives each, which package install takes alone, its package, and what it is; the setup offers them even when

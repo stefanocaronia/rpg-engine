@@ -161,9 +161,11 @@ async function readPdf(path: string, options: ReadOptions): Promise<DocumentText
     const { extractText, getDocumentProxy } = await import("unpdf");
     // pdf.js says its warnings on the standard output, which is the MCP server's channel: errors only.
     const pdf = await getDocumentProxy(new Uint8Array(readFileSync(path)), { verbosity: 0 }).catch((error: unknown) => {
-        throw (error as Error | undefined)?.name === "PasswordException" ? new Error(`${basename(path)} asks for a password to open: the engine never opens a locked document.`) : error;
+        throw (error as Error | undefined)?.name === "PasswordException" ? new Error(`${basename(path)} asks for a password to open: the engine never opens a locked document.`) : damaged(basename(path));
     });
-    const { text } = await extractText(pdf, { mergePages: false });
+    const { text } = await extractText(pdf, { mergePages: false }).catch(() => {
+        throw damaged(basename(path));
+    });
     const parts = text.map((page, index) => ({ label: `p. ${index + 1}`, text: page.trim() }));
     const { unreadable, recognized } = await readUnreadable(path, parts, options);
     const pictures = options.pictures === false || options.signal?.aborted === true ? [] : await pdfPictures(pdf, parts);
@@ -279,7 +281,7 @@ function readText(kind: string, bytes: Uint8Array, file: string, name: string): 
         throw new Error(`${file} ${locked}: the engine never opens a locked document.`);
     }
 
-    const { text, files } = kind === ".docx" ? fromWord(bytes) : kind === ".odt" ? fromOpenDocument(bytes) : kind === ".epub" ? fromEpub(bytes) : fromPlain(kind, bytes);
+    const { text, files } = kind === ".docx" ? fromWord(bytes, file) : kind === ".odt" ? fromOpenDocument(bytes, file) : kind === ".epub" ? fromEpub(bytes, file) : fromPlain(kind, bytes);
     const pictures: DocumentPicture[] = [];
     const taken = new Set<string>();
     let blocks = text.split("\n\n");
@@ -420,13 +422,13 @@ function fromPlain(kind: string, bytes: Uint8Array): Unpacked
 }
 
 // A Word document: its text from word/document.xml, its pictures by the ids its relations give them.
-function fromWord(bytes: Uint8Array): Unpacked
+function fromWord(bytes: Uint8Array, file: string): Unpacked
 {
-    const zip = unpacked(bytes);
+    const zip = unpacked(bytes, file);
     const xml = textOf(zip, "word/document.xml");
 
     if (xml === undefined) {
-        throw new Error("This .docx has no word/document.xml: it is no Word document, or it is damaged. Save it again from the program that made it.");
+        throw new Error(`${file} has no word/document.xml: it is no Word document, or it is damaged. Save it again from the program that made it.`);
     }
 
     const relations = textOf(zip, "word/_rels/document.xml.rels") ?? "";
@@ -452,27 +454,27 @@ function fromWord(bytes: Uint8Array): Unpacked
     return { text, files };
 }
 
-function fromOpenDocument(bytes: Uint8Array): Unpacked
+function fromOpenDocument(bytes: Uint8Array, file: string): Unpacked
 {
-    const zip = unpacked(bytes);
+    const zip = unpacked(bytes, file);
     const xml = textOf(zip, "content.xml");
 
     if (xml === undefined) {
-        throw new Error("This .odt has no content.xml: it is no OpenDocument text, or it is damaged. Save it again from the program that made it.");
+        throw new Error(`${file} has no content.xml: it is no OpenDocument text, or it is damaged. Save it again from the program that made it.`);
     }
 
     return { text: openDocumentText(xml), files: zip };
 }
 
 // An EPUB: its chapters in the order of its spine, its pictures by their path in the book.
-function fromEpub(bytes: Uint8Array): Unpacked
+function fromEpub(bytes: Uint8Array, file: string): Unpacked
 {
-    const zip = unpacked(bytes);
+    const zip = unpacked(bytes, file);
     const root = /full-path="([^"]+)"/.exec(textOf(zip, "META-INF/container.xml") ?? "")?.[1];
     const opf = root === undefined ? undefined : textOf(zip, root);
 
     if (root === undefined || opf === undefined) {
-        throw new Error("This .epub has no table of its contents (META-INF/container.xml): it is damaged. Save it again from the program that made it.");
+        throw new Error(`${file} has no table of its contents (META-INF/container.xml): it is damaged. Download it again, or save it again from the program that made it.`);
     }
 
     const folder = posix.dirname(root);
@@ -490,11 +492,22 @@ function fromEpub(bytes: Uint8Array): Unpacked
     return { text, files: zip };
 }
 
-/** A packed document's files that the reader uses, unpacked up to a size; it throws, saying what to do, past it. */
-function unpacked(bytes: Uint8Array): Record<string, Uint8Array>
+/** A packed document's files that the reader uses, unpacked up to a size; it throws, saying what to do, past it, or where the file is damaged. */
+function unpacked(bytes: Uint8Array, file: string): Record<string, Uint8Array>
 {
-    const tooBig = (): Error => new Error(`This document unpacks to more than ${largestUnpacked / 1024 / 1024} MB of text and pictures: save it again without its largest pictures, or as a PDF.`);
-    return unzipUpTo(bytes, largestUnpacked, tooBig, (name) => unpackedKinds.test(name));
+    const tooBig = new Error(`${file} unpacks to more than ${largestUnpacked / 1024 / 1024} MB of text and pictures: save it again without its largest pictures, or as a PDF.`);
+
+    try {
+        return unzipUpTo(bytes, largestUnpacked, () => tooBig, (name) => unpackedKinds.test(name));
+    } catch (error) {
+        throw error === tooBig ? error : damaged(file);
+    }
+}
+
+/** What a file that does not open as its kind says: which, why and what to do. */
+function damaged(file: string): Error
+{
+    return new Error(`${file} is damaged or incomplete, as after a download that stopped halfway: download it again, or give another copy.`);
 }
 
 // A path an EPUB writes encoded, as it is when it is not: a % in a file's name.

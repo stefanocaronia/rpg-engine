@@ -15,7 +15,10 @@ export interface TrialShown
     started: string;
     ended?: string;
     end?: "closed" | "turns" | "stopped" | "failed";
+    /** Why it failed, in the engine's words, which the co-author reads; with a code and its values for the page's own. */
     why?: string;
+    code?: string;
+    values?: Record<string, string>;
     /** Its process still makes or plays it. */
     alive: boolean;
     /** The author asked to stop it: it stops once the master's turn under way ends. */

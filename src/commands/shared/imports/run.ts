@@ -3,13 +3,42 @@
 import { join } from "node:path";
 import { readAdventureFolder } from "../../../adventures/index.ts";
 import type { DocumentReader } from "../../../core/context.ts";
-import { claimImport, dropDocumentText, finishAdventure, importedPages, importStarts, type ImportState, pieceName, readImportState, releaseImport, writeImportState, writtenMark } from "../../../importer/index.ts";
+import {
+    claimImport,
+    dropDocumentText,
+    finishAdventure,
+    importedPages,
+    importStarts,
+    type ImportState,
+    isRunToStop,
+    pieceName,
+    readImportState,
+    releaseImport,
+    writeAdventurePages,
+    writeImportState,
+    writtenMark,
+} from "../../../importer/index.ts";
 import { coreSection } from "../../../instructions/index.ts";
+import { biomes, fabrics, placeKinds, townKinds } from "../../../map/index.ts";
 import type { GameSystem } from "../../../systems/index.ts";
 import { partText } from "../campaign/parts.ts";
 
+// The most problems of its pages the helper is told at once: enough for a whole adventure, never a page of text for each.
+const mostProblems = 40;
+// How often a run looks whether another process asked it to stop, in milliseconds.
+const stopLook = 250;
+
 // The imports running in this process, by their folder, each with what stops it: a second call never starts a second reader on the same files.
 const running = new Map<string, { work: Promise<void>; stop: AbortController; }>();
+
+/** What the engine's check finds in the adventure written: the things that name no page (CON-13), which an install refuses, and the problems validate would list. */
+export interface AdventureCheck
+{
+    strays: string[];
+    problems: string[];
+    /** The pages of the places put on the map, each file's text by its path in the adventure. */
+    placed: Record<string, string>;
+}
 
 /** Whether a run of this import's helper is going on now, in this process. */
 export function isImportRunning(folder: string): boolean
@@ -18,10 +47,10 @@ export function isImportRunning(folder: string): boolean
 }
 
 /**
- * The import's runs, one after the other, until it waits for the player, is done or stops; started once however often it is asked. `strays` says the entries of the
- * adventure's lists of things that name no page (CON-13), which its check refuses as an install would.
+ * The import's runs, one after the other, until it waits for the player, is done or stops; started once however often it is asked. `check` says what is wrong in the
+ * adventure once written.
  */
-export function runImport(folder: string, reader: DocumentReader, system: GameSystem | undefined, language: string, strays: (files: Record<string, Uint8Array>) => string[]): Promise<void>
+export function runImport(folder: string, reader: DocumentReader, system: GameSystem | undefined, language: string, check: (files: Record<string, Uint8Array>) => AdventureCheck): Promise<void>
 {
     const going = running.get(folder);
 
@@ -35,7 +64,10 @@ export function runImport(folder: string, reader: DocumentReader, system: GameSy
     }
 
     const stop = new AbortController();
-    const work = steps(folder, reader, system, language, stop.signal, strays).finally(() => {
+    // Dropped by a chat or the page while this process runs it apart: asked by a mark, it stops its helper gently, as one saving the player's sign-in (T-301).
+    const asked = setInterval(() => isRunToStop(folder) && stop.abort(), stopLook).unref();
+    const work = steps(folder, reader, system, language, stop.signal, check).finally(() => {
+        clearInterval(asked);
         running.delete(folder);
         releaseImport(folder);
     });
@@ -59,7 +91,7 @@ export function writingState(folder: string, state: ImportState, start: number, 
     return { ...kept, phase: "writing", done: 0, start, steps, ...(character === undefined ? {} : { character }) };
 }
 
-async function steps(folder: string, reader: DocumentReader, system: GameSystem | undefined, language: string, signal: AbortSignal, strays: (files: Record<string, Uint8Array>) => string[]): Promise<void>
+async function steps(folder: string, reader: DocumentReader, system: GameSystem | undefined, language: string, signal: AbortSignal, check: (files: Record<string, Uint8Array>) => AdventureCheck): Promise<void>
 {
     for (;;) {
         const state = readImportState(folder);
@@ -69,7 +101,7 @@ async function steps(folder: string, reader: DocumentReader, system: GameSystem 
         }
 
         if (state.phase === "writing" && state.done >= (state.steps?.length ?? 0)) {
-            finishImport(folder, state, language, strays);
+            finishImport(folder, state, language, check);
             continue;
         }
 
@@ -114,16 +146,24 @@ async function steps(folder: string, reader: DocumentReader, system: GameSystem 
  * The import done: the adventure finished and checked as an install checks it. One that fails the check has its opening written again once, told what was
  * wrong; failing again, it stops, for the master to say.
  */
-function finishImport(folder: string, state: ImportState, language: string, strays: (files: Record<string, Uint8Array>) => string[]): void
+function finishImport(folder: string, state: ImportState, language: string, check: (files: Record<string, Uint8Array>) => AdventureCheck): void
 {
     finishAdventure(folder, state.title, language);
 
     try {
-        const found = strays(readAdventureFolder(join(folder, "adventure")).files);
+        const { strays, problems, placed } = check(readAdventureFolder(join(folder, "adventure")).files);
+        writeAdventurePages(folder, placed);
 
         // As an install refuses it (CON-13): told to the helper, which writes the links or the pages.
-        if (found.length > 0) {
-            throw new Error(`what a character carries, or a place or an item holds, names no page: ${found.join("; ")}; write each as a link to a page that exists, of the adventure or of the game system, or write the page of a new thing.`);
+        if (strays.length > 0) {
+            throw new Error(
+                `what a character carries, or a place or an item holds, names no page: ${strays.join("; ")}; write each as a link to a page that exists, of the adventure or of the game system, or write the page of a new thing.`,
+            );
+        }
+
+        // What an install takes and validate then finds is the helper's to mend while it is there; what it leaves after that is the master's, and stops nothing.
+        if (problems.length > 0 && state.fix === undefined) {
+            throw new Error(`these pages have problems: ${problems.slice(0, mostProblems).join("; ")}`);
         }
     } catch (error) {
         const why = (error as Error).message.replace(/\.$/, "");
@@ -175,7 +215,14 @@ const helperFolder = "## This folder\n\n"
     + "on it, the file's name as the text marks it: look at the picture first if you are unsure.\n"
     + "- `notes/` is yours: `notes.md`, what the next run must know, under 600 words: what each piece held, what is uncertain or invented, the dates you chose.\n"
     + "- The pages go in `adventure/world/<type folder>/<Name>.md`, one file each, a markdown file with a YAML frontmatter; the type folders are `characters`, "
-    + "`places`, `factions`, `items`, `events`, `topics`, `quests`, `creatures`.";
+    + "`places`, `factions`, `items`, `events`, `topics`, `quests`, `creatures`.\n"
+    + '- A field that holds more than one thing is a YAML list, never a map: `environment: ["name: value", "name: value"]`. There `biome` is one of '
+    + `${biomes.join(", ")}, and \`fabric\` one of ${fabrics.join(", ")}, in these words whatever the language.\n`
+    + '- Where the document says how far or which way a place lies from another, its page has `position: "<distance> <direction> of [[<the other>]]"`, in km or m '
+    + "and by the compass, N, NNE, NE and so on; the engine works out the map. A journey told by its time is its distance: 4 km an hour on foot, 8 by cart or coach. "
+    + "Given only the distance or only the direction, choose the other as the land suggests, and list it among what you invented; given neither, no position: never "
+    + "invent one. The places with one are all inside one place, the story's area, with `map: own`, and each has a `kind`: "
+    + `${placeKinds.filter((kind) => !townKinds.includes(kind)).join(", ")}. What stands in a village or a town needs none.`;
 
 function task(folder: string, state: ImportState): string
 {
@@ -189,7 +236,8 @@ function task(folder: string, state: ImportState): string
                 ? "This is the last piece. Then write notes/starts.md. For a book, three or four starting points spread over the story, each just before a choice of it, "
                     + "never its end; for a module or notes, its own start alone. Each as `## 1. A short name`, then: who could be played there, the characters who act "
                     + "in the story first, and the part's label; "
-                    + "`Back cover:` two lines for a player who has not read it, telling nothing that comes after; `Reader:` one line by chapter and event. "
+                    + "`Back cover:` two lines for a player who has not read it, telling nothing that comes after, nor what the "
+                    + "story had its reader find out before it: only where they are, who they meet and what is at stake; `Reader:` one line by chapter and event. "
                     + "Last, for a novel or a story, notes/style.yaml with author, its author's name as readers know it, and story, one word of these four for how it "
                     + "is built: arcs, episodes, mystery or situations; for a module or notes, no such file."
                 : "",

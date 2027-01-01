@@ -8,7 +8,7 @@ import { chatNews, endedLog, endedWords, tableWords } from "../src/dashboard/cha
 import type { ChatSaid, MasterShown } from "../src/dashboard/data.ts";
 import { setWriting } from "../src/dashboard/kind.ts";
 import { openCampaign } from "../src/dashboard/launcher/api.ts";
-import { campaignWhy, failureText, installWhy, refusalText, signInWhy, tableLineText, updateWhy } from "../src/dashboard/parts/refusals.ts";
+import { campaignWhy, failureText, installWhy, refusalText, signInWhy, tableLineText, trialWhy, updateWhy } from "../src/dashboard/parts/refusals.ts";
 import { appRefusals } from "../src/dashboard/parts/refusals/apps.ts";
 import { chatRefusals } from "../src/dashboard/parts/refusals/chat.ts";
 import { gameRefusals } from "../src/dashboard/parts/refusals/game.ts";
@@ -209,6 +209,16 @@ const refusalCodes: Record<string, string> = {
     "listen": "address why",
 };
 
+/** Why an adventure's trial broke off, besides what its master's chat says. */
+const trialCodes: Record<string, string> = {
+    "trial-player-missing": "host",
+    "trial-player-silent": "host model",
+    "trial-table-runs": "url",
+    "trial-chat-ended": "",
+    "trial-turn-late": "minutes",
+    "trial-turn-unstopped": "",
+};
+
 /** The values of a code as its line names them, each filled with its own name: all of them, or without those that may be left out. */
 function valuesOf(names: string, whole: boolean): Record<string, string>
 {
@@ -260,6 +270,7 @@ describe("what the engine says by a code, in the page's words (T-267, T-325)", (
         expect(unsaid(tableLineCodes, (code, values) => tableLineText(code, values, "Claude Code"))).toEqual([]);
         expect(unsaid(refusalCodes, (code, values) => refusalText({ code, values }, ""))).toEqual([]);
         expect(unsaid(campaignCodes, campaignWhy)).toEqual([]);
+        expect(unsaid(trialCodes, (code, values) => trialWhy({ code, values }))).toEqual([]);
         // One under way in another window is no failure, and has no why: the app's row says it in its own line.
         expect(unsaid(signInCodes, (code, values) => signInWhy(code, values, "Codex"))).toEqual(["elsewhere"]);
         expect(unsaid(installCodes, installWhy)).toEqual(["elsewhere"]);
@@ -292,6 +303,41 @@ describe("what the engine says by a code, in the page's words (T-267, T-325)", (
         // A screen reader hears the line as the page says it.
         const turn = shown({ chat: { host: "claudeCode", model: "sonnet", state: "turn" } });
         expect(chatNews(turn, { ...turn, chat: { host: "claudeCode", model: "sonnet", state: "idle" }, messages: [line({ code: "turn-failed" })] })).toBe("Il turno del master non è andato a buon fine: scrivigli di nuovo.");
+    });
+
+    it("speaks of the co-author in a campaign for writing, in every word of the chat, the saves and the settings that names the master (T-649)", async () => {
+        await setLanguage("en");
+        const said = (): string[] => [
+            ...Object.entries(tableLineCodes).map(([code, names]) => tableLineText(code, valuesOf(names, true), "Codex") ?? ""),
+            ...Object.entries(endCodes).map(([code, names]) => failureText(code, valuesOf(names, true), "Codex") ?? ""),
+            ...[chatRefusals, gameRefusals].flatMap((part) => Object.keys(part).map((code) => refusalText({ code, values: valuesOf(refusalCodes[code] ?? "", true) }, ""))),
+        ];
+        // What only a campaign to play says: the page of one for writing has no characters.
+        const played = /There is no player character yet/;
+        expect(said().filter((words) => /\bmaster\b/.test(words)).length).toBeGreaterThan(20);
+        setWriting(true);
+
+        try {
+            expect(said().filter((words) => /\bmaster\b/.test(words) && !played.test(words))).toEqual([]);
+        } finally {
+            setWriting(false);
+        }
+    });
+
+    it("says why a trial broke off in the page's language, of the master who plays it even on the author's page (T-649)", () => {
+        setWriting(true);
+
+        try {
+            expect(trialWhy({ why: "the player's app, Codex with gpt-5, gave no answer", code: "trial-player-silent", values: { host: "Codex", model: "gpt-5" } })).toBe("Codex, che gioca il gruppo col modello gpt-5, non ha risposto.");
+            expect(trialWhy({ why: "the master's chat did not open: x", code: "app-missing", values: { host: "Codex" } })).toBe("Codex non è su questo computer: installala, poi riprova.");
+            expect(trialWhy({ why: "x", code: "answer-too-long", values: { host: "Codex" } })).toMatch(/^La risposta del master/);
+            // A trial of an older engine, or a code the page does not know: the engine's words.
+            expect([trialWhy({ why: "quota reached" }), trialWhy({ why: "quota reached", code: "tomorrow's" })]).toEqual(["quota reached", "quota reached"]);
+            // The page is still its author's after it.
+            expect(tableLineText("turn-failed", undefined, "Codex")).toBe("Il turno del coautore non è andato a buon fine: scrivigli di nuovo.");
+        } finally {
+            setWriting(false);
+        }
     });
 
     it("says that the free models are used up with when they come back where the app said it, and what to choose meanwhile, for the master or the co-author (T-457)", () => {

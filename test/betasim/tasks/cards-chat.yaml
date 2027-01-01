@@ -1,0 +1,6 @@
+goal: "You are writing to the master in the chat when a card is asked for: play it."
+flow: cards-chat
+audience: [newcomer, veteran-5e, screen-reader, keyboard]
+frequency: 4
+critical: true
+expected_seconds: 70

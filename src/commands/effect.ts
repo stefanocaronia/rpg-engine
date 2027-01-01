@@ -18,7 +18,9 @@ import { checkEffectsReadable, type EffectHolder, endEffects, keptBy, saveEffect
 import { stillToCome } from "./shared/scene/foes.ts";
 import { keepingConditionNote, secondKeptNote } from "./shared/scene/reminders.ts";
 import { checkNotSystemPage, pageOrCopy, readOpenScene } from "./shared/scene/scene.ts";
-import { effectGiving, effectiveFields, effectsOf, formField, isForm, valuesChanged, withEffects } from "./shared/sheet/effect-layer.ts";
+import { effectGiving, effectiveFields, effectsOf, formField, formOf, isForm, valuesChanged, withEffects } from "./shared/sheet/effect-layer.ts";
+import { formCreature, formLacks, formValues, listText, takesForms } from "./shared/sheet/form.ts";
+import { isUse } from "./shared/sheet/system-fields.ts";
 import { aloneNote, computedField, counterLimits, directBonuses, itemSource, maximumSources } from "./shared/sheet/worked-out.ts";
 import { newDatedLogEntry, presentDate } from "./shared/time/time.ts";
 import { burning, burnOne } from "./shared/time/upkeep.ts";
@@ -60,7 +62,7 @@ export const effect = defineCommand({
         by: z.string().optional().describe("add: who keeps it alive, if someone must (concentration), such as [[Lena]]; end: take away every effect they keep, on everyone"),
         set: fieldValues.optional().describe(
             "add: the values it gives while it lasts, field=value, repeatable, such as speed=20; for a field the game system declares a bonus, what it adds, such as {{bonus}}=2. "
-                + "What must outlive it, such as hit points it adds, change on the page instead",
+                + "Where the game has forms, a creature's: creature=[[Wolf]] gives what its page has. What must outlive it, such as hit points it adds, change on the page instead",
         ),
         why: z.string().optional().describe("what caused it, or ended it"),
     }),
@@ -138,12 +140,12 @@ export const effect = defineCommand({
             throw new Error(`Give the values with set, not in the name, such as name ${name.replace(/\s*\(.*$/, "")}, set ${values.join(", set ")}.`);
         }
 
-        const values = readValues(world, holder.page, input.set);
+        const { values, creature } = readValues(world, holder.page, input.set);
         checkPlaceValues(world, holder, values);
         const keeper = input.by === undefined ? undefined : keeperLink(world, open.scene, input.by);
         const system = campaignSystem(root, context);
         const words = world.words;
-        checkNotCounter(system, holder.page, name);
+        checkNotCounter(world, system, holder.page, name);
         checkNotImmune(world, system, holder.page, name, words);
         // Something that burns, as a torch, spends one of what the holder carries and lasts as long as it burns, unless told otherwise (UPK-3).
         const lit = holder.copy ? undefined : burning(system, world, holder.page, name);
@@ -155,7 +157,7 @@ export const effect = defineCommand({
         const changed = valuesChanged(world, holder.page, withEffects(holder.page, effects), added);
         // What the condition may break that the holder keeps alive, and what the keeper already keeps, read before the effect is written (EFF-14).
         const keeping = [keepingConditionNote(world, open.scene, system, holder.page.name, name, words), secondKeptNote(world, open.scene, system, added)].filter((note) => note !== "");
-        const notes = [...addNotes(world, holder.page, current, added, open.scene, system), ...conditionNote(root, system, name, words), ...roundsNote(input.for, added.end, system), ...keeping];
+        const notes = [...addNotes(world, holder.page, current, added, open.scene, system, creature), ...conditionNote(root, system, name, words), ...roundsNote(input.for, added.end, system), ...keeping];
         saveEffects(root, context, world, holder, effects);
         appendLogEntry(root, newDatedLogEntry(root, context, "effect-added", visibility, { page: holder.page.name, copy: holder.copy ? true : undefined, effect: formatEffect(added), why }));
         const burnt = lit === undefined ? [] : [burnOne(root, context, holder.page.name, lit.kind)].filter((note) => note !== "");
@@ -202,13 +204,20 @@ function checkPlaceValues(world: World, holder: EffectHolder, values: [string, s
     }
 }
 
-/** An effect never bears the name of a counter of the game system, such as exhaustion: the counter is kept on the page, with change (DAT-6). */
-function checkNotCounter(system: GameSystem | undefined, page: Page, name: string): void
+/**
+ * An effect never bears the name of a counter of the game system, such as exhaustion: the counter is kept on the page, with change (DAT-6); nor its word in the
+ * campaign's language, Indebolimento, or the name with its level, exhaustion 2 (T-675). The word of a use, as Forma Selvatica for wild-shape, is free: it is
+ * what the effect it pays for is called.
+ */
+function checkNotCounter(world: World, system: GameSystem | undefined, page: Page, name: string): void
 {
-    const field = sameName(Object.keys(system?.fields ?? {}), name);
+    const plain = name.replace(/\s+\d+$/, "");
+    const counters = Object.entries(system?.fields ?? {}).filter(([, kind]) => kind === "counter").map(([field]) => field);
+    const field = sameName(counters, plain) ?? systemNamed(counters.filter((counter) => !isUse(world, counter)), plain, world.words);
 
-    if (system !== undefined && field !== undefined && system.fields[field] === "counter") {
-        throw new Error(`${field} is a counter of the system ${system.name}, kept on the page: change it, such as page ${page.name}, field ${field}, by 1. Nothing changed.`);
+    if (system !== undefined && field !== undefined) {
+        const called = comparableText(field) === comparableText(plain) ? `${field} is` : `${plain} is ${field},`;
+        throw new Error(`${called} a counter of the system ${system.name}, kept on the page: change it, such as page ${page.name}, field ${field}, by 1. Nothing changed.`);
     }
 }
 
@@ -338,11 +347,11 @@ function keeperLink(world: World, scene: Scene | undefined, name: string): strin
 
 /**
  * The values an effect gives (EFF-3, EFF-4): counters and free fields, never a fixed field or a relation; one value for each field; a counter stays a counter.
- * As text, the way the line writes them.
+ * As text, the way the line writes them. Where the system says what a form takes, `creature` stands for all of it, but what is given beside it (DIE-9).
  */
-function readValues(world: World, page: Page, set: string[] | Record<string, unknown> | undefined): [string, string][]
+function readValues(world: World, page: Page, set: string[] | Record<string, unknown> | undefined): { values: [string, string][]; creature?: Page; }
 {
-    const pairs = Array.isArray(set)
+    const asked = Array.isArray(set)
         ? set.map((assignment): [string, unknown] => {
             const separator = assignment.indexOf("=");
 
@@ -354,10 +363,14 @@ function readValues(world: World, page: Page, set: string[] | Record<string, unk
         })
         : Object.entries(set ?? {});
     const fields = effectiveFields(world, page);
+    const named = takesForms(world) ? asked.find(([field]) => comparableText(field) === "creature") : undefined;
+    const creature = named === undefined ? undefined : formCreature(world, String(named[1]));
+    const taken = creature === undefined ? [] : formValues(world, page, creature).filter(([field]) => !asked.some(([other]) => comparableText(other) === comparableText(field)));
+    const pairs: [string, unknown][] = [...taken, ...asked.filter((pair) => pair !== named)];
     // A form gives its own maximum and what the system works out, as a beast's hit points and armor class (DIE-8).
     const form = isForm(world, pairs.map(([field, value]): [string, string] => [field, String(value)]));
 
-    return pairs.map(([field, value], index) => {
+    const values = pairs.map(([field, value], index): [string, string] => {
         if (isStandardField(page.type, field) || isNeverInherited(field) || comparableText(field) === "by") {
             throw new Error(`An effect gives values to counters and free fields, such as speed=20, not to ${field}.`);
         }
@@ -370,33 +383,50 @@ function readValues(world: World, page: Page, set: string[] | Record<string, unk
             throw new Error(`Give ${field} a value, such as ${field}=15.`);
         }
 
-        if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") {
-            throw new Error(`Give ${field} one value, such as ${field}=15: an effect does not hold lists.`);
+        if (Array.isArray(value) || typeof value === "object") {
+            checkFieldKnown(world, page, fields, field, Array.isArray(value));
+
+            if (!Array.isArray(value) || (declaredKind(world, field) !== "list" && !Array.isArray(valueNamed(fields, field)))) {
+                throw new Error(`Give ${field} one value, such as ${field}=15: it is no list.`);
+            }
         }
 
-        const text = String(value).trim();
+        const text = Array.isArray(value) ? listText(value.map(String)) : String(value).trim();
         checkValue(world, page, fields, field, text, form);
-        checkFieldKnown(world, page, fields, field);
+        checkFieldKnown(world, page, fields, field, text.startsWith("["));
         return [field, text];
     });
+    return { values, ...(creature === undefined ? {} : { creature }) };
 }
 
 /**
  * On a character or a creature of a system that declares bonuses, a value for a field neither the page nor the system has changes nothing: refused, with the
  * fields an effect adds to (D-518). A place, and a game without bonuses, keep any value.
  */
-function checkFieldKnown(world: World, page: Page, fields: Record<string, unknown>, field: string): void
+function checkFieldKnown(world: World, page: Page, fields: Record<string, unknown>, field: string, listed = false): void
 {
     const system = world.system;
     const bonuses = Object.keys(system?.fields ?? {}).filter((name) => declaredKind(world, name) === "bonus");
     const known = declaredKind(world, field) !== undefined || valueNamed(fields, field) !== undefined || computedField(world, field, fields) !== undefined;
 
     if (system !== undefined && bonuses.length > 0 && (page.type === "character" || page.type === "creature") && !known) {
+        const near = fieldsNamed(system.fields, field).filter((name) => (listed ? declaredKind(world, name) === "list" : declaredKind(world, name) !== "bonus"));
         throw new Error(
-            `${field} is no field of ${page.name} nor of the system ${system.name}, so the effect would change nothing. The fields an effect adds to in ${system.name}: ${bonuses.join(", ")}. `
+            `${field} is no field of ${page.name} nor of the system ${system.name}, so the effect would change nothing.${near.length === 0 ? "" : ` Give ${near.join(" or ")} instead.`} The fields an effect adds to in ${system.name}: ${
+                bonuses.join(", ")
+            }. `
                 + "A field of the story alone goes on the page first, with write. Nothing changed.",
         );
     }
+}
+
+/** The fields whose names hold all the words of this one, in the plural or not, as damage-resistances for resistances (T-687); none for more than three. */
+function fieldsNamed(fields: Record<string, unknown>, field: string): string[]
+{
+    const words = (name: string): string[] => comparableText(name).split(/[\s-]+/).map((word) => word.replace(/s$/, ""));
+    const wanted = words(field);
+    const found = Object.keys(fields).filter((name) => wanted.every((word) => words(name).includes(word)));
+    return found.length > 3 ? [] : found;
 }
 
 /** A value reads as a page would hold it, and a field the page reads as a counter gets a counter: the value it reads, not a bonus. */
@@ -510,22 +540,26 @@ function checkLine(added: Effect): void
  * What the master should know about an effect just added: a current/max counter in it changes there and is lost at its end; a value it gives over another
  * effect's; a duration in time in a scene whose turns do not move time (EFF-3, EFF-4).
  */
-function addNotes(world: World, page: Page, current: Effect[], added: Effect, scene: Scene | undefined, system: GameSystem | undefined): string[]
+function addNotes(world: World, page: Page, current: Effect[], added: Effect, scene: Scene | undefined, system: GameSystem | undefined, creature?: Page): string[]
 {
     const others = withEffects(page, current.filter((effect) => !sameWord(effect.name, added.name, world.words)));
     const fields = effectiveFields(world, others);
     const read = (field: string): string => String(valueNamed(fields, field) ?? "none");
     const counters = added.values.filter(([field, value]) => !isDeclaredUncounted(world, field) && readCounter(value)?.max !== undefined).map(([field]) => field);
+    // A form goes over another whole, said once.
+    const form = isForm(world, added.values);
+    const before = form ? formOf(world, others) : undefined;
     // A bonus field adds up the effects that give it, so none goes over another (FOR-5).
     const over = added.values.filter(([field]) => declaredKind(world, field) !== "bonus").flatMap(([field]) => {
         const other = effectGiving(others, field);
-        return other === undefined ? [] : [`${field} goes over ${other.name} (${field} ${read(field)})`];
+        return other === undefined || (form && isForm(world, other.values)) ? [] : [`${field} goes over ${other.name} (${field} ${read(field)})`];
     });
     // With a round, a short duration became rounds and a long one outlasts the scene on purpose (DAT-7): only a system without one needs the warning.
     const timed = scene?.order !== undefined && added.end !== undefined && "date" in added.end && system?.roundSeconds === undefined;
-    const form = isForm(world, added.values);
     return [
-        form ? formNote(world, page, fields, added) : "",
+        form ? formNote(world, page, fields, added, creature) : "",
+        before === undefined ? "" : `${before.name}, the form before, is still on ${page.name}: end it if this one takes its place.`,
+        added.values.length === 0 ? formMissingNote(world, page, added.name) : "",
         counters.length === 0 || form
             ? ""
             : `${counters.join(", ")} change${counters.length === 1 ? "s" : ""} on ${added.name} while it lasts, and at its end ${page.name} reads ${
@@ -540,12 +574,44 @@ function addNotes(world: World, page: Page, current: Effect[], added: Effect, sc
  * "Forma d'orso is a form: …" (DIE-8): its counter holds in place of the page's, and at 0 change ends it; with what raises the page's own maximum for a while
  * instead, as Aid does, which a master may have meant.
  */
-function formNote(world: World, page: Page, fields: Record<string, unknown>, added: Effect): string
+function formNote(world: World, page: Page, fields: Record<string, unknown>, added: Effect, creature: Page | undefined): string
 {
     const field = formField(world) ?? "";
     const from = maximumSources(world, field, fields).filter((name) => declaredKind(world, name) !== "list");
-    const instead = from.length === 0 ? "" : ` To raise ${page.name}'s own maximum for a while instead, give the effect ${from[0]} in place of ${field}.`;
+    const instead = creature !== undefined
+        ? ` Its attacks and traits are on its page: show ${creature.name}.${lackedNote(world, page, creature)}`
+        : from.length === 0
+        ? ""
+        : ` To raise ${page.name}'s own maximum for a while instead, give the effect ${from[0]} in place of ${field}.`;
     return `${added.name} is a form: its ${field} holds in place of ${page.name}'s own while it lasts; at 0 it ends, and what goes past comes off ${page.name}'s own ${field}.${instead}`;
+}
+
+/** What the creature has not and the page has, as a sense: no effect takes a value away, so the master says whether it holds (DIE-9). */
+function lackedNote(world: World, page: Page, creature: Page): string
+{
+    const lacked = formLacks(world, page, creature);
+    return lacked.length === 0 ? "" : ` ${creature.name} has no ${lacked.join(", ")}: ${page.name}'s own still reads on the sheet, and holds in this form only if the rule says so.`;
+}
+
+/** An effect that gives nothing and is called as a creature, on a character of a game with forms: most likely its form, and how to give it (DIE-9). */
+function formMissingNote(world: World, page: Page, name: string): string
+{
+    const creature = page.type === "character" && takesForms(world) ? pageNamedAs(world, name) : undefined;
+    return creature === undefined
+        ? ""
+        : `${creature.name} is a creature: if ${page.name} takes its form, add it again with set creature=[[${creature.name}]], which gives its ${
+            (world.system?.down?.takes ?? []).slice(0, 2).join(", ")
+        } and the rest; now ${page.name} keeps its own.`;
+}
+
+/** The creature with this name, in the campaign's language too; undefined for none, or for more than one. */
+function pageNamedAs(world: World, name: string): Page | undefined
+{
+    try {
+        return formCreature(world, name);
+    } catch {
+        return undefined;
+    }
 }
 
 /**

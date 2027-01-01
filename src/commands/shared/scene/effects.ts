@@ -10,7 +10,7 @@ import type { Scene } from "../../../scene/index.ts";
 import type { GameSystem } from "../../../systems/index.ts";
 import { type GameDate, minutesBetween, readGameDate } from "../../../time/index.ts";
 import { shortList } from "../notes.ts";
-import { effectiveFields, effectsField, effectsOf, valuesChanged, withEffects } from "../sheet/effect-layer.ts";
+import { effectiveFields, effectsField, effectsOf, formOf, valuesChanged, withEffects } from "../sheet/effect-layer.ts";
 import { computedField, directBonuses } from "../sheet/worked-out.ts";
 import { newDatedLogEntry } from "../time/time.ts";
 import { copyPage, updateScene } from "./scene.ts";
@@ -275,9 +275,13 @@ function currentsAsRead(world: World, page: Page, effects: Effect[]): Record<str
     );
 }
 
-/** A value an effect gives to a field the game system works out, as ac written before the system did: it does not count (FOR-7). */
+/** A value an effect gives to a field the game system works out, as ac written before the system did: it does not count (FOR-7), but the form's own (DIE-8). */
 function computedValueProblems(world: World, page: Page, path: string, effect: Effect, endIt: string): Problem[]
 {
+    if (formOf(world, page)?.name === effect.name) {
+        return [];
+    }
+
     const fields = effectiveFields(world, page);
     return effect.values.flatMap(([field]): Problem[] => {
         const computed = computedField(world, field, fields);

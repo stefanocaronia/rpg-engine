@@ -1,8 +1,9 @@
 // scene open and scene add: where, who enters, the creatures' copies, what the character sees of them
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
+import { files } from "../../core/store.ts";
 import { comparableText, sameName, valueNamed, withArticle } from "../../core/text.ts";
-import { findPage, isInParty, isPartyMember, locate, nearestPlace, type Page, pageCalled, pageNamed, pageWithPath, parsePageReference, type World } from "../../pages/index.ts";
+import { findPage, isInParty, isPartyMember, isPlayerCharacter, locate, nearestPlace, type Page, pageCalled, pageNamed, pageWithPath, parsePageReference, type World } from "../../pages/index.ts";
 import { copyNames, type Scene, type SceneCopy, sceneTypes } from "../../scene/index.ts";
 import { formatGameDate } from "../../time/index.ts";
 import { metPictureNote, picturesNote } from "../shared/campaign/images.ts";
@@ -11,6 +12,7 @@ import { situationPart } from "../shared/campaign/parts.ts";
 import { firstSceneUnsaved } from "../shared/campaign/saves.ts";
 import { challengeClocksNote } from "../shared/campaign/table-marks.ts";
 import { campaignSystem, missingSystemHint, systemPagesHint } from "../shared/campaign/world.ts";
+import { knowsPage, playerKnowledge } from "../shared/characters/knowledge.ts";
 import { quotedOrders, standingOrders } from "../shared/characters/orders.ts";
 import { ownSecretsNote } from "../shared/characters/voices.ts";
 import { movePages } from "../shared/moves.ts";
@@ -24,7 +26,17 @@ import type { Brought, Saved, SceneInput, SceneResult, SeenAs } from "./result.t
 // The most copies of one creature a scene takes.
 const mostCopies = 50;
 
+/** Opens a scene, all or nothing, then saves the game when it is the first (SAV-3): the save takes the files as the disk has them. */
 export function openNew(root: string, world: World, input: SceneInput, context: Context, current: Scene | undefined): SceneResult
+{
+    const opened = files().allOrNothing(() => writeOpened(root, world, input, context, current));
+    // A death in it goes back here, never to before what the master prepared (SAV-3, T-565).
+    const saved = firstSceneUnsaved(root) ? savedLine(endOfSceneSave(root, context, world, opened.title, "scene opened")) : [];
+    return { ...opened, notes: [...opened.notes, ...saved] };
+}
+
+/** Writes a scene that opens, with who goes to its place. */
+function writeOpened(root: string, world: World, input: SceneInput, context: Context, current: Scene | undefined): Extract<SceneResult, { action: "open"; }>
 {
     if (current !== undefined) {
         throw new Error(`A scene is open: ${current.title}. Close it first with scene close and a summary.`);
@@ -64,8 +76,6 @@ export function openNew(root: string, world: World, input: SceneInput, context: 
 
     logCopies(root, context, created.title, copies);
     const after = brought.world;
-    // The first scene of play is saved as it opens: a death in it goes back here, never to before what the master prepared (SAV-3, T-565).
-    const saved = firstSceneUnsaved(root) ? savedLine(endOfSceneSave(root, context, after, created.title, "scene opened")) : [];
     const system = campaignSystem(root, context);
     const members = [...characters.map((page) => characterMember(after, page, system)), ...copyMembers(after, copies)];
     const around = surroundingsText(surroundings(after, place === undefined ? undefined : pageWithPath(after, place.path)));
@@ -95,12 +105,26 @@ export function openNew(root: string, world: World, input: SceneInput, context: 
             ...(met === undefined ? [] : [met]),
             ...(offMap === undefined ? [] : [offMap]),
             ...(clocks === undefined ? [] : [clocks]),
+            ...strangersNote(root, after, characters, characters, seen),
             ...ordersNote(root, characters),
             ...ownSecretsNote(root, context, after, characters),
             ...shownAtOnce(copies),
-            ...saved,
         ],
     };
+}
+
+/**
+ * Who enters a scene with the player's character and whose name the player does not read, as one met before only by sight, when the call gives no words for
+ * them (T-623): asked once the scene is written, as knowledge reads it.
+ */
+function strangersNote(root: string, world: World, characters: Page[], present: Page[], seen: Record<string, string> | undefined): string[]
+{
+    const others = !present.some(isPlayerCharacter) ? [] : characters.filter((page) => !isPartyMember(page) && sameName(Object.keys(seen ?? {}), page.name) === undefined);
+    const knowledge = others.length === 0 ? undefined : playerKnowledge(root, world);
+    const strangers = knowledge === undefined ? [] : others.filter((page) => !knowsPage(knowledge, pageWithPath(world, page.path) ?? page)).map((page) => page.name);
+    return strangers.length === 0
+        ? []
+        : [`The player reads "someone" for ${strangers.join(", ")}, never named to their character: scene add, seen ${strangers[0]}=<what the character sees>, or reveal ${strangers[0]} once they know who it is.`];
 }
 
 /** The line of the save an opening made, or why none was made, as the close says it. */
@@ -170,6 +194,7 @@ export function addTo(root: string, world: World, input: SceneInput, context: Co
             ...brought.notes,
             ...(met === undefined ? [] : [met]),
             ...(offMap === undefined ? [] : [offMap]),
+            ...strangersNote(root, brought.world, characters, inScene, seen),
             ...(there.some(isCompanion) ? [] : ordersNote(root, characters)),
             ...ownSecretsNote(root, context, brought.world, characters),
         ],
@@ -393,7 +418,9 @@ function characterPage(world: World, name: string): Page
     }
 
     if (page.fields.status === "dead") {
-        throw new Error(`${page.name} is dead (status dead): set their status first, if they rise.`);
+        throw new Error(
+            `${page.name} is dead (status dead): leave them out and tell the body as part of the place, then reveal ${page.name}, status, once the character knows who it was. If they rise, set their status first.`,
+        );
     }
 
     return page;

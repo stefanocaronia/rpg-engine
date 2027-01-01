@@ -3,8 +3,10 @@
 import type { Context } from "../../../core/context.ts";
 import { appendLogEntry } from "../../../core/log.ts";
 import { comparableText } from "../../../core/text.ts";
-import { applyMove, carriesKind, concernsPlayer, containerFieldOf, entryPage, type HeldStack, heldStacks, links, locate, type MovePlan, MoveStopped, ownStack, type Page, type Stack, stackName, type World } from "../../../pages/index.ts";
+import { applyMove, carriesKind, concernsPlayer, containerFieldOf, entryPage, type HeldStack, heldStacks, links, locate, type MovePlan, ownStack, type Page, type Stack, stackName, type World } from "../../../pages/index.ts";
 import { newDatedLogEntry } from "../time/time.ts";
+import { checkEditsRoom } from "./capacity.ts";
+import { settleMaxima } from "./maxima.ts";
 
 /** A stack that changes: in which container, of which kind, from how many to how many, written with which label (STK-12). */
 export interface StackStep
@@ -122,7 +124,8 @@ export function writeStacks(root: string, context: Context, world: World, steps:
     const written = applyLogged(root, context, world, { edits: stackEdits(changed), moving: [] }, changed, why, asked);
     const gone = changed.filter((step) => step.after === 0).map((step) => step.kind);
     const unequipped = gone.length === 0 ? { world: written, notes: [] } : unequipKinds(written, gone);
-    return { world: unequipped.world, notes: [changed.map(stackStepText).join("; ") + ".", ...unequipped.notes] };
+    const settled = settleMaxima(root, context, world, unequipped.world);
+    return { world: settled.world, notes: [changed.map(stackStepText).join("; ") + ".", ...unequipped.notes, ...settled.notes] };
 }
 
 /** One line in the log for each stack that changed (STK-12): public when its container concerns the player, as a counter's (CNT-10); `asked` is how, as spend 1. */
@@ -241,9 +244,12 @@ export function changeStack(
     }
 
     const steps = [{ container: held.container, kind, before, after, ...(held.stack.label === undefined ? {} : { label: held.stack.label }) }];
-    const written = applyMove(world, { edits: stackEdits(steps), moving: [] });
+    const edits = stackEdits(steps);
+    checkEditsRoom(world, edits);
+    const written = applyMove(world, { edits, moving: [] });
     logStackSteps(root, context, world, steps, input.why?.trim() === "" ? undefined : input.why, { [parameter]: amount, ...(beyond === 0 ? {} : { beyond }) });
-    const unequipped = after === 0 ? unequipKinds(written, [kind]).notes : [];
+    const unequipped = after === 0 ? unequipKinds(written, [kind]) : { world: written, notes: [] };
+    const settled = settleMaxima(root, context, world, unequipped.world);
     const gone = after === 0 ? `gone from ${held.container.name}` : "";
     return {
         page: holder.name,
@@ -256,27 +262,16 @@ export function changeStack(
         followers: [],
         keepers: [],
         thresholds: [],
-        reminders: unequipped,
+        reminders: [...unequipped.notes, ...settled.notes],
     };
 }
 
-/**
- * Writes a plan with stack steps in it, and their lines in the log (STK-12): stopped halfway, the lines of the stacks already written are still logged, then the stop is
- * said (STK-9).
- */
+/** Writes a plan with stack steps in it, and their lines in the log (STK-12). */
 function applyLogged(root: string, context: Context, world: World, plan: MovePlan, steps: StackStep[], why?: string, asked: Record<string, unknown> = {}): World
 {
-    try {
-        const after = applyMove(world, plan);
-        logStackSteps(root, context, world, steps, why, asked);
-        return after;
-    } catch (error) {
-        if (error instanceof MoveStopped) {
-            logStackSteps(root, context, world, steps.filter((step) => error.written.includes(step.container.path)), why, asked);
-        }
-
-        throw error;
-    }
+    const after = applyMove(world, plan);
+    logStackSteps(root, context, world, steps, why, asked);
+    return after;
 }
 
 /** A number of pieces as change takes it: a whole number, above 0 to spend, from 0 up to set; by may be below 0. */

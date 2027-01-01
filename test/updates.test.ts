@@ -1,6 +1,7 @@
 // The version of each AI host's program, the newest its maker publishes, and its update at the player's click (T-663): the way it was installed read from
 // where its file is; the update run on fake programs, done only once they say a newer version; one at a time; never beside a chat; nothing said offline.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppProgram } from "../src/core/context.ts";
@@ -41,7 +42,7 @@ function fakeProgram(folder: string, version: string, updates: string): { progra
     const file = put(join(folder, ".opencode", "bin", "version.txt"), version);
     const script = put(
         join(folder, ".opencode", "bin", "opencode.cjs"),
-        `const { appendFileSync, readFileSync, writeFileSync } = require("node:fs"); const file = ${JSON.stringify(file)};
+        `const { appendFileSync, readFileSync, rmSync, writeFileSync } = require("node:fs"); const file = ${JSON.stringify(file)};
 if (process.argv[2] === "--version") { console.log("opencode v" + readFileSync(file, "utf8")); } else if (process.argv[2] === "upgrade") { ${updates} } else { process.exit(9); }`,
     );
     return { program: { command: process.execPath, args: [script] }, file };
@@ -149,6 +150,23 @@ describe("the version of a program, and its update", () => {
         expect(await helpers.updateApp?.("openCode", fakeProgram(makeTempFolder(), "2.3.0", slow).program)).toMatchObject({ code: "elsewhere" });
         put(join(folder, "marks", "update-openCode"), String(process.ppid));
         expect(helpers.updatingApp?.("openCode")).toBe(true);
+    });
+
+    it("goes on to its end where the engine closes half way, its marks with it: a program is never left half replaced (T-667)", async () => {
+        const folder = makeTempFolder();
+        // The program takes itself away, and comes back new a second later, as an update puts its files in place.
+        const { program, file } = fakeProgram(makeTempFolder(), "2.3.0", `rmSync(file); setTimeout(() => writeFileSync(file, "2.7.0"), 1000)`);
+        const engine = `const { computerHelpers } = await import(${JSON.stringify(new URL("../src/helpers/index.ts", import.meta.url).href)});
+            const { existsSync } = await import("node:fs");
+            void computerHelpers(${JSON.stringify(folder)}).updateApp("openCode", ${JSON.stringify(program)});
+            setInterval(() => existsSync(${JSON.stringify(file)}) || process.exit(0), 20);`;
+        const child = spawn(process.execPath, ["--no-warnings", "--input-type=module", "-e", engine], { stdio: "ignore" });
+        await new Promise((done) => child.on("exit", done));
+        const helpers = computerHelpers(folder);
+        expect(existsSync(file)).toBe(false);
+        expect(helpers.updatingApp?.("openCode")).toBe(true);
+        await vi.waitFor(() => expect(helpers.updatingApp?.("openCode")).toBe(false), { timeout: 15_000, interval: 50 });
+        expect(readFileSync(file, "utf8")).toBe("2.7.0");
     });
 
     it("quotes the last words of a program, without a terminal's colors and movements nor npm's pointer to its log", () => {

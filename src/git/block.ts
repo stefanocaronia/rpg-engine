@@ -1,10 +1,10 @@
-// The engine's block of a .gitignore: its lines between two marks, which it writes again whole; the lines around it are the player's and stay as they are.
+// The engine's block of a file of git's, a .gitignore or the attributes: its lines between two marks, which it writes again whole; the lines around it are the player's.
 
 const begin = "# rpg-engine: begin (written by rpg-engine; your own lines go outside this block)";
 const end = "# rpg-engine: end";
 
-/** The text of a .gitignore, or none, with the engine's block holding `lines`: in place of the block it had, else after its own lines. */
-export function withIgnoreBlock(text: string | undefined, lines: string[]): string
+/** The text of such a file, or none, with the engine's block holding `lines`: in place of the block it had, else after its own lines. */
+export function withEngineBlock(text: string | undefined, lines: string[]): string
 {
     const newline = text?.includes("\r\n") === true ? "\r\n" : "\n";
     const block = [begin, ...lines, end].join(newline);

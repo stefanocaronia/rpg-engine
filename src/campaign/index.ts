@@ -1,5 +1,5 @@
 // The campaign: a folder with campaign.yaml, its settings, the present, the sessions and the files an AI host reads.
-export { type ChoiceItem, type ChoiceSet, type PickRange, pickText, readChoices, readPick, writeChoices } from "./choices.ts";
+export { type ChoiceItem, type ChoiceSet, heardKey, type PickRange, pickText, readChoices, readPick, writeChoices } from "./choices.ts";
 export { releaseUnfenced } from "./codex.ts";
 export { createCampaign, updateHostFiles } from "./create-campaign.ts";
 export { bookFolderName, campaignFileName, findCampaign, houseRulesFolderName, inboxFolderName, osmFolderName, requireCampaign, sessionsFolderName } from "./find-campaign.ts";

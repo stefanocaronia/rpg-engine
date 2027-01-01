@@ -1,0 +1,10 @@
+name: Look closer at a card on the table while a hand goes on
+covers: [cards-table]
+setup: {cards: true}
+steps:
+  - tapOn: Decks
+  - tapOn: {css: ".deck-card.open", index: 0}
+    concept: {name: a card touched grows to be looked at, difficulty: 1}
+  - assertVisible: {css: ".card-large-name"}
+  - screenshot: closer
+  - tapOn: {css: ".card-large button"}
