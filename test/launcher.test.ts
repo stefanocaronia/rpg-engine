@@ -504,6 +504,10 @@ describe("the launcher's server", () => {
         writeFileSync(join(kept, "images", "ettore.png"), png);
         writeFileSync(join(kept, "world", "characters", "Ettore.md"), '---\nrole: pc\nimage: "[[ettore.png]]"\n---\n\n# Ettore\n');
         writeFileSync(join(bare, "world", "characters", "Mira.md"), "---\nrole: pc\n---\n\n# Mira\n");
+        // An adventure being written: its player character is the author's, for whoever will play it, and no one plays it yet.
+        const written = await campaignIn(join(campaignsFolder(userHome), "Bottega"), "Bottega");
+        writeFileSync(join(written, "campaign.yaml"), `${readFileSync(join(written, "campaign.yaml"), "utf8")}kind: writing\n`);
+        writeFileSync(join(written, "world", "characters", "Tu.md"), "---\nrole: pc\n---\n\n# Tu\n");
         const base = testContext(userHome);
         const launcher = await startLauncher({ context: { ...base, systemFolders: [systems, ...base.systemFolders], unpacked } });
         const read = await call(launcher.url, "GET", "/api/launcher");
@@ -515,6 +519,8 @@ describe("the launcher's server", () => {
             character: { name: "Ettore", portrait: expect.stringMatching(/^\/portraits\/[0-9a-f]{24}\?v=\d+$/) },
         });
         expect(campaigns.find((one) => one.name === "Abbazia")?.character).toEqual({ name: "Mira" });
+        expect(campaigns.find((one) => one.name === "Bottega")).toMatchObject({ kind: "writing" });
+        expect(campaigns.find((one) => one.name === "Bottega")?.character).toBeUndefined();
         const portrait = await call(launcher.url, "GET", rocca?.character?.portrait ?? "");
         expect(portrait).toMatchObject({ status: 200, type: "image/png" });
         expect((await call(launcher.url, "GET", "/portraits/000000000000000000000000")).status).toBe(404);

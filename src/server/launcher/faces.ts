@@ -3,6 +3,7 @@
 // address of its own, only that file. Read as the campaign's page reads them; loaded with the commands at the first list, so that the launcher starts
 // without them.
 import { createHash } from "node:crypto";
+import { campaignKind } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { findImage } from "../../images/index.ts";
 import { loadWorld } from "../../pages/index.ts";
@@ -53,6 +54,11 @@ function themeColours(read: CommandsRead, root: string, context: Context): Campa
 function character(read: CommandsRead, root: string, context: Context, portraits: Map<string, string>): CampaignFace
 {
     try {
+        // An adventure being written has no one playing it: a character of its pages is the author's, for whoever will play it.
+        if (campaignKind(root) === "writing") {
+            return {};
+        }
+
         const world = loadWorld(root, {});
         const pc = read.playerCharacter(world);
 
