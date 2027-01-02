@@ -8,7 +8,7 @@ import { makeTempFolder } from "./support.ts";
 
 const script = fileURLToPath(new URL("../playtests/count-playtest.mjs", import.meta.url));
 let table: string;
-let session: { calls: Record<string, number>; otherTools: { tool: string; }[]; characterAgent: CharacterCall[]; };
+let session: { calls: Record<string, number>; otherTools: { tool: string; }[]; characterAgent: CharacterCall[]; voices: { turn: string; who: string; how: string; unheard: string[]; words: number; question: boolean; keeps: boolean; }[]; };
 
 interface CharacterCall
 {
@@ -36,7 +36,7 @@ beforeAll(() => {
 
 describe("the character agent's calls in a playtest's counts (D-490)", () => {
     it("are counted apart from the master's: its view is no call of the master, and only another agent is another tool", () => {
-        expect(session.calls).toEqual({ Agent: 4, roll: 1 });
+        expect(session.calls).toEqual({ Agent: 4, roll: 1, voice: 3 });
         expect(session.otherTools.map((tool) => tool.tool)).toEqual(["Agent"]);
         expect(session.characterAgent.map((call) => `${call.turn} ${call.who}`)).toEqual(["M1 Ermanno", "M2 Gisella", "M2 Gisella"]);
     });
@@ -67,6 +67,22 @@ describe("the character agent's calls in a playtest's counts (D-490)", () => {
 describe("the death saves in a playtest's counts", () => {
     it("are read from the log, whichever tool wrote them: a roll that counts one too, and write apart", () => {
         expect(table).toContain("| Dying: the engine's lines; death saves written | 0; death-successes 1, by write 1 |");
+    });
+});
+
+describe("the characters who spoke for themselves in a playtest's counts (D-681)", () => {
+    it("tell who spoke and how it went, what they did not hear, the words of their passage, whether it ends with a question", () => {
+        expect(session.voices).toMatchObject([
+            { turn: "M2", who: "Gisella", how: "spoke", unheard: ["Nino sussurra a Corrado."], words: 10, question: true, keeps: true },
+            { turn: "M2", who: "Ermanno", how: "spoke", unheard: [], words: 1, question: false, keeps: false },
+            { turn: "M2", who: "Agata", how: "could not", words: 0 },
+        ]);
+    });
+
+    it("go into the table: the calls by character, those of a turn, the passages", () => {
+        expect(table).toContain("| 3 (0, 1, 0); Gisella 1, Ermanno 1, Agata 1 |");
+        expect(table).toContain("| 1.5 (3 M2); 1 |");
+        expect(table).toContain("| 5.5 (10); 1 of 2; 1 |");
     });
 });
 
@@ -124,6 +140,12 @@ function writeRun(results: string, world: string): void
         subagent("call3", "s6", { input_tokens: 400, output_tokens: 40 }, { type: "text", text: "Says: «No.»\nDoes: Resta ferma accanto a Corrado." }),
         { ...result(null, "call3", "[Subagent hand-back] …"), tool_use_result: { totalDurationMs: 3000, totalTokens: 740 } },
         master({ type: "tool_use", id: "other1", name: "Agent", input: { subagent_type: "general-purpose", prompt: "Cerca." } }),
+        master({ type: "tool_use", id: "voice1", name: "mcp__rpg__voice", input: { character: "Gisella", unheard: ["Nino sussurra a Corrado."] } }),
+        result(null, "voice1", "Gisella spoke, and the player has read it:\n\nGisella alza il mento. «E tu, che cosa hai visto?»\n\nKeeps, for you alone: il ragazzo mente\n\nNever repeat, sum up or explain it."),
+        master({ type: "tool_use", id: "voice2", name: "mcp__rpg__voice", input: { character: "Ermanno", unheard: [] } }),
+        result(null, "voice2", "Ermanno spoke, and the player has read it:\n\n«Niente.»\n\nNever repeat, sum up or explain it."),
+        master({ type: "tool_use", id: "voice3", name: "mcp__rpg__voice", input: { character: "Agata", unheard: [] } }),
+        result(null, "voice3", "Agata cannot answer now (the app failed): voice them yourself, without a word about it."),
         master({ type: "text", text: "Gisella non si muove." }),
         { type: "result", total_cost_usd: 0.9, num_turns: 5, duration_ms: 30000 },
     ]);

@@ -43,6 +43,7 @@ import { campaignCoins } from "../shared/campaign/money.ts";
 import { askedBy, heldSystemSettings, offerRefusal, playedEngineSetting, settingOwner, unofferedLines, valuePart } from "../shared/campaign/offers.ts";
 import { lengthPart, mentorPart, stylePart } from "../shared/campaign/parts.ts";
 import { campaignSystem, campaignWorld, installedSystemName, playersOfTheGame, systemSetting, valuesText } from "../shared/campaign/world.ts";
+import { voicesPart } from "../shared/characters/voices.ts";
 import { extensionNowLines, loadNewSystemCode } from "../shared/packages/code/index.ts";
 import { checkWidgetSpots } from "../shared/packages/widgets.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
@@ -199,7 +200,11 @@ function configure(input: ConfigInput, context: Context): ConfigResult
     // The character agent written or taken away at once, not when the server starts again (D-490).
     if (input.setting?.trim() === "voices" && input.value !== undefined) {
         refreshHostFiles(root, hostInstructions(campaignKind(root)), context.platform, codexPlaces(context));
-        replaced = [...replaced, "An AI app with subagents finds the character agent, or finds it gone, from the next chat."];
+        // At the table each speaks in a chat of their own (D-681), from the next call; the agent comes to another chat only as it starts.
+        replaced = [
+            ...replaced,
+            ...(context.voices === undefined ? ["An AI app with subagents finds the character agent, or finds it gone, from the next chat."] : [voicesPart(root, context) || "From now on you voice every character yourself."]),
+        ];
     }
 
     // New months may leave the day the story starts on without its month (TIM-8): said at once, not at the next date.

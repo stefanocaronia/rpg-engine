@@ -101,6 +101,10 @@ export function createMcpServer(context: Context = defaultContext(), environment
         const tool = server.registerTool(command.name, toolConfig(command, examples.shown, kind.shown), call(command));
         coreTools.set(command, tool);
 
+        if (command.needsVoices === true && context.voices === undefined) {
+            tool.disable();
+        }
+
         if (command.needsPlayer && context.player === undefined) {
             tool.disable();
             askingTools.push(tool);

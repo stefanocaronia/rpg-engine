@@ -3,6 +3,7 @@
 import { findCampaign } from "../campaign/index.ts";
 import { type ChatMessage, claudeCodeMessages, lastScenes } from "../chats/index.ts";
 import { userDataFolder } from "../core/context.ts";
+import { voicedText } from "./flow/index.ts";
 import { readFlow, readLastChat } from "./table/index.ts";
 
 /** Reads the hook's input and prints the scenes for Claude Code to add to the chat; nothing where there are none, or anything fails. */
@@ -59,5 +60,5 @@ function tableMessages(folder: string, home: string): ChatMessage[]
     }
 
     // The file keeps no time a message read back carries, which the scenes do not need.
-    return readFlow(root, flow, Number.MAX_SAFE_INTEGER).messages.flatMap((message) => (message.from === "player" || message.from === "master" ? [{ who: message.from, at: "", text: message.text }] : []));
+    return readFlow(root, flow, Number.MAX_SAFE_INTEGER).messages.flatMap((message) => (message.from === "player" || message.from === "master" ? [{ who: message.from, at: "", text: voicedText(message) }] : []));
 }

@@ -41,10 +41,12 @@ export function askModelAgain(state: State): void
     askModel(state);
 }
 
-/** Writes the player's words: the session is told first where it or the model changed. */
+/** Writes the player's words: the session is told first where it or the model changed; who a character is goes before the chat's first words, once. */
 export function writePrompt(state: State, turn: Turn, text: string): void
 {
     turn.held = undefined;
+    const words = state.role === undefined ? text : `${state.role}\n\n---\n\n${text}`;
+    state.role = undefined;
     const session = state.session ?? "";
     const model = state.model.confirmed ?? "";
 
@@ -53,7 +55,7 @@ export function writePrompt(state: State, turn: Turn, text: string): void
         tell(state, { type: "session", session, model, efforts: effortsOf(state.config) });
     }
 
-    state.requests.ask("session/prompt", { sessionId: session, prompt: [{ type: "text", text }] }, (answer) => promptAnswered(state, turn, answer));
+    state.requests.ask("session/prompt", { sessionId: session, prompt: [{ type: "text", text: words }] }, (answer) => promptAnswered(state, turn, answer));
 }
 
 function waitReady(state: State): void

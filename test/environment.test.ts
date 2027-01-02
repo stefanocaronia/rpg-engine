@@ -82,6 +82,13 @@ describe("the environment of a place (ENV-1–ENV-6)", () => {
         expect(await refused("write", "Cripta", "--remove", "environment=terrain")).toBe("Cripta has no environment entry terrain. Its entries: light.");
     });
 
+    it("POS-7: a biome the page does not know is said once by write, with those it knows, and stays as written", async () => {
+        const said = await ok("write", "Valico", "--type", "place", "--add", "environment=biome: mountain");
+        expect(said).toContain("biome: mountain is not one the page knows: it stays written, and the map draws it plain. It knows forest, swamp, moor, hills, mountains,");
+        expect(await ok("write", "Valico", "--add", "environment=light: dim")).not.toContain("is not one the page knows");
+        expect(await ok("write", "Valico", "--add", "environment=biome: mountains")).not.toContain("is not one the page knows");
+    });
+
     it("ENV-1: a line written without quotes, which YAML reads as a map of one key, is the line it was", async () => {
         writeFileSync(join(folder, "world", "places", "Mulino.md"), "---\nenvironment:\n  - light: dim\n  - encounters: [[Mulino#Topi]]\n---\n\n## Topi\n\nTanti.\n");
         expect(await ok("show", "Mulino")).toContain("Around: light: dim (Mulino) · encounters: [[Mulino#Topi]] (Mulino)");

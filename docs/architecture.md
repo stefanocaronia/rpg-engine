@@ -103,13 +103,13 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 | Towns | A region with a `fabric` is a town, its quarters regions in it. The engine places what is written there, `on` a way, `near` a place; journeys go by its gates. With `real`, streets and places come from OpenStreetMap, into `osm/`; the geocoder, unless chosen, from the site's `place-server.json` | [map/](../src/map/), [map/real/](../src/map/real/), [commands/shared/places/](../src/commands/shared/places/), [commands/write/spot/](../src/commands/write/spot/), [commands/travel/in-town.ts](../src/commands/travel/in-town.ts) |
 | Rules and library | House rules, the system's chapters, the player's books (indexed in their data folder, never written into a campaign), precedents | [rules/](../src/rules/), [library/](../src/library/) |
 | Problems and checks | What `validate` lists, mostly blocking nothing; contradictions in party and scene told to the master | [commands/shared/campaign/problems.ts](../src/commands/shared/campaign/problems.ts), [commands/shared/campaign/checks.ts](../src/commands/shared/campaign/checks.ts) |
-| Instructions | `core.md` at every chat, then parts per mode and situation, with the system's and extensions'; the character agent may call only `view` with `as` | [instructions/](../instructions/), [commands/shared/campaign/parts.ts](../src/commands/shared/campaign/parts.ts) |
+| Instructions | `core.md` at every chat, then parts per mode and situation, with the system's and extensions'; a character speaks for themselves at the table (below); out of it, the character agent may call only `view` with `as` | [instructions/](../instructions/), [commands/shared/campaign/parts.ts](../src/commands/shared/campaign/parts.ts) |
 | Extensions | The packages `campaign.yaml` lists: parts, calendar, additions to the system, commands, widgets, words | [extensions/](../src/extensions/), [packages/](../src/packages/), [commands/package/](../src/commands/package/) |
 | Languages and translation | Hand-made translations as packages; the rest translated outside the chat by a helper without tools | [languages/](../src/languages/), [commands/translate.ts](../src/commands/translate.ts) |
 | Consent | The player's yes, and the folder picker, in a window of the operating system | [confirm/](../src/confirm/) |
 | Last choices | The player's last setup choices, suggested to a new campaign | [campaign/last-choices.ts](../src/campaign/last-choices.ts) |
 
-**The character agent's fence.** Where a host gives the character agent every tool, the server refuses its calls but `view` ([server/subagent.ts](../src/server/subagent.ts)) and a hook refuses the host's tools ([server/approver.ts](../src/server/approver.ts)). Codex's hook must be trusted (by the table, or in `config.toml`) or the role goes ([campaign/codex.ts](../src/campaign/codex.ts)).
+**The character agent's fence**, for a chat without the table's own: the server refuses its calls but `view` ([server/subagent.ts](../src/server/subagent.ts)), and a hook the host's tools ([server/approver.ts](../src/server/approver.ts)); Codex's must be trusted.
 
 ### The dashboard
 
@@ -125,20 +125,25 @@ The MCP server serves it on `127.0.0.1` as the chat starts ([server/dashboard/in
 - **Print:** `/print` lays an adventure being written, from `view print`, as a book ([dashboard/print/](../src/dashboard/print/)).
 - **No game:** a game's cards and panels are its packages' widgets and page modules, mounted where the page keeps a place ([dashboard/packages/page-code.tsx](../src/dashboard/packages/page-code.tsx)).
 - **Preferences** are the player's on every device, in `page-prefs.json` in their data folder, never in a campaign ([server/dashboard/prefs.ts](../src/server/dashboard/prefs.ts)).
-- **The phone:** a second door on the home network ([server/dashboard/phone/](../src/server/dashboard/phone/)), opened only from the computer's page; a device pairs once by QR code and gets a key in a cookie. Plain HTTP, home network alone; a device never keeps the table alive.
+- **The phone:** a second door on the home network ([server/dashboard/phone/](../src/server/dashboard/phone/)), opened only from the computer's page; a device pairs once by QR code. Plain HTTP, home network alone.
 
 ### The table
 
-`rpg table` ([server/table/](../src/server/table/)) serves the campaign's page with no chat open, and can hold a chat of its own with the master.
+`rpg table` ([server/table/](../src/server/table/)) serves the campaign's page, and can hold a chat of its own with the master.
 
 - **Where:** a local socket (a named pipe on Windows) and a token, in the player's data folder (`tables/`, readable by them alone).
-- **Seating:** a campaign's `rpg mcp` knocks with the token; one chat at a time sits and only passes its lines to a server the table makes for it. Others only look, so one engine writes the campaign.
-- **Ending:** a few seconds after its last page went with no chat sitting, or once a loaded package's code changed on disk; `rpg table --stop` asks it with its token, never killing it from outside.
-- **Its own chat:** in the host's own program: Claude Code by its protocol, Codex by `codex app-server`, OpenCode and Antigravity by the Agent Client Protocol. Each message is appended whole as a JSON line to `sessions/table-chats/`, so a cut leaves at most one torn line.
-- **Hosts:** the page lists every host with its account, install state and models ([helpers/access.ts](../src/helpers/access.ts)); a host the player is signed out of is never started.
-- **The master's tools:** rpg commands, web search and page reading, the character subagent; tools that touch the computer are taken away where the host allows, and one run anyway stops the turn.
+- **Seating:** a campaign's `rpg mcp` knocks with the token; one chat at a time sits, served by the table, so one engine writes the campaign.
+- **Ending:** a few seconds after its last page went, or once a loaded package's code changed on disk; `rpg table --stop` asks it.
+- **Its own chat:** in the host's own program: Claude Code by its protocol, Codex by `codex app-server`, OpenCode and Antigravity by the Agent Client Protocol. Each message is a JSON line of `sessions/table-chats/`.
+- **Hosts:** each with its account, install state and models ([helpers/access.ts](../src/helpers/access.ts)).
+- **The characters:** one who matters speaks for themselves, in a chat of their own beside the master's: same app and model, no
+  campaign's folder, no tool ([server/table/chat/voices/](../src/server/table/chat/voices/)). The master calls `voice`
+  ([commands/voice/](../src/commands/voice/)); the character gets their own view and, word for word, what was said while they were in the scene, but what the
+  master marks `unheard`. Their words go to the page; what they keep, to the master alone. The chat, once closed, opens again
+  from the campaign. As a scene ends, who spoke writes their diary.
+- **The master's tools:** rpg commands, web search and page reading; tools that touch the computer are taken away where the host allows, and one run anyway stops the turn.
 - **Marks:** `[roll <id>]`, `[clock <page>]` and `[turns]` in the master's words become data once the message is complete ([server/table/marks.ts](../src/server/table/marks.ts)).
-- **Fight turns:** `scene next` passes only a turn the master told; the page shows each turn in its time, as the page stood then: the table keeps the player's view as each turn passes (`sight` on the next turn's first message, `passed` until it comes).
+- **Fight turns:** `scene next` passes only a turn the master told; the page shows each turn in its time, as the page stood then: the table keeps the player's view as each passes (`sight`).
 - **Context:** each driver tells the tokens in the master's context (a `context` event); the page reads them as `chat.memory` against 200,000, where Claude
   Code and Codex summarize the chat by themselves (`compactAt`). `{ renew: true }` gives the master a last turn the page never shows, to write what is open
   into the campaign (`chat.renewing`), then opens a new chat in the same host and model.
@@ -148,7 +153,7 @@ The MCP server serves it on `127.0.0.1` as the chat starts ([server/dashboard/in
 
 ### The launcher
 
-`rpg launcher` ([server/launcher/](../src/server/launcher/)) is the page of this computer's campaigns: it lists them, creates new ones and opens them.
+`rpg launcher` ([server/launcher/](../src/server/launcher/)) is the page of this computer's campaigns: it lists, creates and opens them.
 
 - **Where:** `127.0.0.1`, a free port of 5750–5759, else any, behind the dashboard's gate ([server/page/](../src/server/page/)); address and token in the data folder's `launcher.json`. It ends after its last page.
 - **Creating:** games in `~/RPG Engine`, adventures in its `Adventures`; a missing system of ours installs first.

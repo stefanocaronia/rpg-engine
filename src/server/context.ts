@@ -16,6 +16,7 @@ import { gitHub } from "../git/index.ts";
 import { computerHelpers, elevenLabsSignIn, hostPictures, hostReader, hostWriter, osKeychain } from "../helpers/index.ts";
 import { npmEngine, npmPackages } from "../packages/index.ts";
 import { loadSystemCode } from "../systems/index.ts";
+import { tableChats } from "./flow/index.ts";
 import { trialRunner } from "./trial/index.ts";
 
 /** The chat a server serves now, as its context reads it: the name its client gives itself, none before it says it, and the environment it started in. */
@@ -55,6 +56,7 @@ export async function servedContext(chat: ChatSide, folder = process.cwd()): Pro
         host: chat.host,
         chat: { calls: 0 },
         chatFolders: chatFolders(chat.environment(), homedir()),
+        tableChats,
     };
     // The systems' code, loaded once for the session, as the engine's own: a system changed since needs the server started again (D-448).
     context.systemCode = await loadSystemCode(context.systemFolders);

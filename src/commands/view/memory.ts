@@ -4,7 +4,7 @@ import { isPlayerCharacter, livingPlayers, locate, type Page, pagesWithNameOrAli
 import { formatGameDate } from "../../time/index.ts";
 import { discoveredSecrets, knownIntroduction, knowsPage, scenesLivedBy } from "../shared/characters/knowledge.ts";
 import { quotedOrders, standingOrders } from "../shared/characters/orders.ts";
-import { keepsDiary, thoughtsIn, thoughtsRule, thoughtsShown } from "../shared/characters/thoughts.ts";
+import { keepsDiary, mindOf, ownThoughtsShown, thoughtsIn, thoughtsRule } from "../shared/characters/thoughts.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
 import { sheetText } from "../shared/sheet/shown/index.ts";
 import { readPresent } from "../shared/time/time.ts";
@@ -36,6 +36,7 @@ export function memoryOf(sight: PlaceSight): Extract<ViewResult, { kind: "memory
         const introduction = firstSentence(knownIntroduction(world, knowledge, page).split("\n")[0]);
         return `${page.name} (${page.type ?? "page"})${introduction === "" ? "" : `: ${introduction}`}`;
     });
+    const mind = mindOf(root, world, self);
     return {
         kind: "memory",
         title: own.title,
@@ -50,10 +51,11 @@ export function memoryOf(sight: PlaceSight): Extract<ViewResult, { kind: "memory
         // Their own last lines, hidden or public alike (DIA-3).
         ...(keepsDiary(self)
             ? {
-                thoughts: thoughtsIn(root, world, self).slice(-thoughtsShown).map((one) => `${one.date === undefined ? "" : `${one.date} · `}${one.text}`),
+                thoughts: thoughtsIn(root, world, self).slice(-ownThoughtsShown).map((one) => `${one.date === undefined ? "" : `${one.date} · `}${one.text}`),
                 thoughtsRule: thoughtsRule(self.fields.role === "companion"),
             }
             : {}),
+        ...(mind === undefined ? {} : { mind }),
         ...(away ? { away: awayRule } : {}),
         ...(orders.length === 0 ? {} : { orders }),
     };
@@ -75,6 +77,9 @@ export function memoryText(result: Extract<ViewResult, { kind: "memory"; }>): st
         list("Discovered", result.discovered),
         list("Lived", result.lived),
         result.thoughts === undefined ? "" : thoughtsText(result.thoughts, result.thoughtsRule ?? thoughtsRule(true)),
+        result.mind === undefined
+            ? ""
+            : `On your mind${result.mind.date === undefined ? "" : `, as of ${result.mind.date}`}: ${result.mind.text} Your days went on since: where that stands now, you know, and it stays as you say it.`,
         result.away ?? "",
         // Last, where it is read just before the character speaks.
         result.orders === undefined

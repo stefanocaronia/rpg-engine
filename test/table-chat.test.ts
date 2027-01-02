@@ -221,7 +221,7 @@ describe("the table's chat with the master", () => {
             folder: root,
             program: { command: "claude-program", args: [] },
             model: "sonnet",
-            allowed: ["rpg", "web", "fetch", "agent", "image"],
+            allowed: ["rpg", "web", "fetch", "image"],
             // A host that reads without asking may read the player's files there alone (D-589 (2)).
             readable: [join(root, "inbox")],
             compactAt: 200_000,

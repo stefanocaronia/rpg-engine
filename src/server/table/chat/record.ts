@@ -17,7 +17,7 @@ const mostSights = 12;
  * Lines at the end of the chat's file in the campaign, in one write; what cannot be written is logged, and the chat goes on. The player's view a turn
  * kept is not written: a chat read back shows all it holds, and holds nothing.
  */
-export function write(state: ChatState, lines: (ChatMessage | typeof turnEnded | { session: string; })[]): void
+export function write(state: ChatState, lines: ((ChatMessage | typeof turnEnded | { session: string; }) & { at?: string; })[]): void
 {
     if (state.flow === undefined) {
         return;
@@ -32,10 +32,10 @@ export function write(state: ChatState, lines: (ChatMessage | typeof turnEnded |
     }
 }
 
-/** A message as it is now, at the end of the chat's file. */
-export function save(state: ChatState, message: ChatMessage): void
+/** A message as it is now, at the end of the chat's file; `began`, in milliseconds, when its first words came, for one written once complete. */
+export function save(state: ChatState, message: ChatMessage, began?: number): void
 {
-    write(state, [message]);
+    write(state, [began === undefined ? message : { ...message, at: new Date(began).toISOString() }]);
 }
 
 /** A message for the page, and in the campaign unless it is not complete yet, as the master's words of a turn. */

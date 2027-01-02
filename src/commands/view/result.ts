@@ -136,6 +136,8 @@ export type ViewResult =
         thoughts?: string[];
         /** What they write in their diary: a companion's rule or another character's (DIA-3). */
         thoughtsRule?: string;
+        /** What was on their mind the last time they said it, and when (D-681); none for who never did. */
+        mind?: { date?: string; text: string; };
         /** For a living player character played while their player is away (D-480 (4)), the prudence it is played with. */
         away?: string;
         /** For a living companion, or a player character played while its player is away, the player's standing orders to the companions (D-563). */

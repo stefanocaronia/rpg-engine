@@ -5,6 +5,7 @@ import { reopen } from "./renew.ts";
 import type { ChatState } from "./state.ts";
 import { say } from "./turn.ts";
 import type { Line, OpenChat } from "./types.ts";
+import { closeVoices } from "./voices/chats.ts";
 
 // The table's line at the head of the new chat, and the first turn it sends the master there, which the page never shows.
 const backLine = (save: string): Line => ({ text: `The game went back to save ${save}: the story goes on from there in a new chat.`, mark: { code: "went-back", values: { save } } });
@@ -23,6 +24,8 @@ export function wentBack(state: ChatState, save: string): boolean
     }
 
     const current = state.chat;
+    // What the characters lived after the save is gone: who is speaking stops, and each begins again from the campaign.
+    closeVoices(state);
 
     // No chat: the next the table opens begins from the save, as the campaign's mark says; so does the one a renewed chat opens.
     if (current === undefined || current.state === "ended") {

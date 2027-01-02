@@ -1,6 +1,6 @@
 # Extensions
 
-An npm package adding what a game system lacks: rules, master's instructions, a calendar, code. A campaign plays any number. Ours: [rpg-engine-weather](https://github.com/stefanocaronia/rpg-engine-weather), [rpg-engine-lockpicking](https://github.com/stefanocaronia/rpg-engine-lockpicking).
+An npm package adding what a game system lacks: rules, instructions, a calendar, code. Ours: [rpg-engine-weather](https://github.com/stefanocaronia/rpg-engine-weather), [rpg-engine-lockpicking](https://github.com/stefanocaronia/rpg-engine-lockpicking).
 
 - Read by [src/extensions/](../src/extensions/); run through [code/](../src/commands/shared/packages/code/) and [widgets.ts](../src/commands/shared/packages/widgets.ts).
 - Extensions and game systems share one code contract, [core/packages/api.ts](../src/core/packages/api.ts).
@@ -82,7 +82,7 @@ A widget has `title` (40 characters), `icon` (from `icons`), `place`, `page` (wi
 |---|---|
 | `top` | a chip in the top row; `where: top` puts it beside the campaign's name; hidden on a phone |
 | `side` | a card in the table's column |
-| `page` | a card at the end of `scene`, `sheet`, `world` or `journal`; in `scene` with `order` below 0, before the map, on a phone a `chip` or `says` row |
+| `page` | a card at the end of `scene`, `sheet`, `world` or `journal`; `order` below 0 puts it before the scene's map or the sheet's groups, on a phone a `chip` or `says` row |
 | `person` | on each party member |
 | `card` | only in a question's card its code asks |
 
@@ -130,7 +130,7 @@ export default weather;
 | `setting(name)`, `sameName(a, b)` | a campaign setting; names compared as the engine does |
 | `party()` | `{places, environment, members: {name, pc}[], earth?}`, `earth` a real city's `{name, lat, lon}` |
 | `page(name)` | by name or alias, a copy in the scene, else a system page by name: `name`, `pc`, `party`, `value(field)`, `counter(field)`, `has(effect)`, `carries(thing)`, `formula(text)`, `text()`: its public words; `inside()`: what holds it, nearest first; `holds()`: `{name, count?}[]` it holds; `known()`: whether the player knows it, a copy by its creature |
-| `scene()` | `{title, opened, round?, turn?, with, order?, hostile?}`: who is in it, takes turns, attacks, by name |
+| `scene()` | `{id, title, opened, round?, turn?, with, order?, hostile?}`: who is in it, takes turns, attacks, by name |
 | `state.read()`, `state.write(v)` | its state, `extensions/<name>/state.yaml` |
 | `log(text, visibility?)` | a `public` or `hidden` log line |
 | `roll(notation, by?)` | unlogged; with `{who, why, check?, values?, says?, tones?}` logged for `who`, `values` being physical dice. Gives `{notation, total, faces, dice, text, id?, hidden?}` |
@@ -198,7 +198,7 @@ A package may draw in the page with its code, in the dashboard's style.
 | `figures` | components drawing a `track` or `lead` with `figure`, or a `figure` part, declared in the yaml |
 | `bodies` | components drawing a roll card's inside, named by `body` |
 | `style` | a style sheet over the dashboard's layers, not its focus ring and tooltips; reading the tokens of [tokens.css](../src/dashboard/style/tokens.css) without a second default, but for one declared `initial` |
-| `cards` | `{page, title, icon, order, widget?, rail?}` cards at a page's end; `rail: true` on the sheet, at its rail's; `item`: a thing's page, `who` the thing |
+| `cards` | `{page, title, icon, order, widget?, rail?}` cards at a page's end; on the sheet, `order` below 0: first, `rail: true`: in its rail; `item`: a thing's page, `who` the thing |
 | `pages` | `{title, icon, nav?}` pages at `#/pkg/<package>/<name>/<who?>`; `nav: "tab"` for a tab |
 | `groups` | system only: components for its `sheet` groups, as `{Stats: StatsDial}` |
 | `squares` | by `square-kinds` name, SVG on its box in the map's, no shadow root, `style` or `<style>`; the nearest package's, never below the winning entry |

@@ -92,6 +92,6 @@ export function refuseWhileUntold(context: Context, told: string | undefined): v
     throw new Error(
         `Not asked. Nothing the player has read holds [roll ${untold.id}] yet. `
             + `If you already told ${what}, give in told one short sentence of the story that holds [roll ${untold.id}], without telling it again; `
-            + `else tell it in told, with [roll ${untold.id}] right after the moment it decides. Call ask again with it.`,
+            + `else tell it in told, with [roll ${untold.id}] right after the moment it decides. Then make this call again.`,
     );
 }

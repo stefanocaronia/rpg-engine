@@ -212,9 +212,13 @@ const kindWords: Record<string, () => string> = {
     image: () => t("The master is drawing…"),
 };
 
-/** The words of the tool the master uses now; none without one. A command or a tool not known is the master at work. */
+/** The words of the tool the master uses now, or of the character who speaks for themselves (D-681); none without one. A command or a tool not known is the master at work. */
 function toolWords(chat: NonNullable<MasterShown["chat"]>): string | undefined
 {
+    if (chat.speaks !== undefined) {
+        return chat.speaks.name === undefined ? t("Someone is answering…") : t("{name} is answering…", { name: chat.speaks.name });
+    }
+
     if (chat.tool === undefined) {
         return undefined;
     }

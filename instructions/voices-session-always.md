@@ -1,0 +1,1 @@
+The player chose to hear every character in their own voice: each speaks through `voice` at every line, greetings and small talk too, but not when you tell time passing in a line, nor for a shout or a quip in a fight.

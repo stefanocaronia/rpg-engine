@@ -31,7 +31,7 @@ import { admittedBy, answer } from "./routes.ts";
 import { keepTurn } from "./turns.ts";
 import type { PackageAction, PackagePhase } from "./writes/index.ts";
 
-export type { ChatQuestion, HostWish, LineMark, MarkedClock, MarkedTurns, ModelMark, PageChat, PageMaster, PageMessage, StoryMarks, TurnSight } from "./master.ts";
+export type { ChatQuestion, HostWish, LineMark, MarkedClock, MarkedTurns, ModelMark, PageChat, PageMaster, PageMessage, StoryMarks, TurnSight, Voiced } from "./master.ts";
 export { showPage } from "./opener.ts";
 export { campaignPorts, dashboardPorts } from "./ports.ts";
 export { pageRoutes } from "./routes.ts";

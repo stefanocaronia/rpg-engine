@@ -15,7 +15,7 @@ export interface PipeOptions
     version: string;
     /** The chat's environment, of which the table reads a few names for it. */
     environment: Record<string, string | undefined>;
-    /** How long the table may take to let the chat sit, in ms: about a second. */
+    /** How long the table may take to let the chat sit, in ms: about a second; longer for the chat it opened itself. */
     wait?: number;
     now?: () => number;
     /** What goes wrong, a line for the player who looks at the process's stderr. */
@@ -29,6 +29,11 @@ export const tableEnded = "The campaign's table ended: reconnect the rpg server 
 export const tableBusy = "Another chat plays this campaign at its table now, in the campaign's page or opened by hand, and this one may only look, with view as a character: "
     + "close the other chat, then reconnect the rpg server (/mcp in Claude Code) or open a new chat here.";
 
+/** What the player hears on stderr where the table that opened the chat does not let its server sit in time. */
+export const tableSlow = "The campaign's table does not answer: the computer may be very busy. Close the chat on the campaign's page and open it again.";
+
+// How long the server of the chat the table opened may wait for its seat: the table is there, and a busy computer makes it late; less than any host waits for a server.
+const ownWait = 8000;
 // The table's answer is one short line.
 const mostAnswer = 1024;
 // After the host's input ended, how long the table may take to close its side.
@@ -51,9 +56,9 @@ export async function pipeHere(input: Readable, output: Writable = process.stdou
 
 /**
  * Pipes a chat's input to the table of the campaign at `root` and its answers to `output`: the exit code once either side ended, as pipeHere gives it.
- * Undefined, at once, with `input` untouched, where there is no table, its place is stale (taken away then), or it refuses, is slow or fails: the caller then
+ * Undefined, with `input` untouched, where there is no table, its place is stale (taken away then), or it refuses, is slow or fails: the caller then
  * serves the chat itself; "busy", said in the log, where it refuses because another chat sits: the caller then serves it only looking, so that one engine
- * writes the campaign (D-588 (2)).
+ * writes the campaign (D-588 (2)). The chat the table opened itself never serves apart where the table is slow: it ends with 1.
  */
 export async function pipeToTable(root: string, input: Readable, output: Writable, options: PipeOptions): Promise<number | "busy" | undefined>
 {
@@ -63,7 +68,8 @@ export async function pipeToTable(root: string, input: Readable, output: Writabl
         return undefined;
     }
 
-    const wait = options.wait ?? 1000;
+    const own = options.environment.RPG_TABLE_MASTER !== undefined;
+    const wait = options.wait ?? (own ? ownWait : 1000);
     const now = options.now ?? Date.now;
     const started = now();
     const knocked = await knock(place.socket, wait);
@@ -74,7 +80,7 @@ export async function pipeToTable(root: string, input: Readable, output: Writabl
     }
 
     if (knocked === "slow") {
-        return undefined;
+        return own ? unseated(options) : undefined;
     }
 
     knocked.on("error", () => undefined);
@@ -91,10 +97,17 @@ export async function pipeToTable(root: string, input: Readable, output: Writabl
             return "busy";
         }
 
-        return undefined;
+        return own && answer === undefined ? unseated(options) : undefined;
     }
 
     return piped(knocked, answer.rest, input, output, log);
+}
+
+/** The chat the table opened, and the table gives it no seat in time: the chat hears that the game's server failed, and never plays apart from its page. */
+function unseated(options: PipeOptions): number
+{
+    options.log?.(`rpg mcp: ${tableSlow}`);
+    return 1;
 }
 
 /**

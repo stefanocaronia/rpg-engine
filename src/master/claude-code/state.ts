@@ -28,6 +28,8 @@ export interface State extends ChatState<Turn>
     effort?: string;
     /** The game's server as the chat opens: the request that asks how it stands, how many times it was asked, and the command the host starts it with. */
     server?: { request: string; asks: number; command?: string; };
+    /** A character's own chat, which has no server of the game's to wait for (D-681). */
+    serverless?: true;
     /** The request that asks how full the context is before the first word, once the game's server is there. */
     room?: string;
     /** The tokens at which the table asked the host to sum up the chat, where it did. */
@@ -92,7 +94,7 @@ export function modelReady(state: State): void
     state.model.before = undefined;
     state.effort = state.model.effort ?? state.effort;
 
-    if (changed || state.server !== undefined) {
+    if (changed || state.server !== undefined || state.serverless === true) {
         chatReady(state);
     } else {
         askServer(state);

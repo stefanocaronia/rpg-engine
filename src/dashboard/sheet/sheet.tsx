@@ -117,12 +117,15 @@ export function MemberSheet(
                     <Effects effects={besideWord(member.effects, status.person)} />
                 </header>
                 <div class="sheet-body">
-                    {/* After its groups, the packages' cards that ask for the rail (D-511); a rail with neither stays empty, and takes no room. */}
+                    {/* Around its groups, the packages' cards that ask for the rail (D-511), first those below 0 (API 34); a rail with neither stays empty, and takes no room. */}
                     <div class="rail">
+                        <PackageCards page="sheet" rail lead who={member.name} view={member} />
                         {rail.map(group)}
                         <PackageCards page="sheet" rail who={member.name} view={member} />
                     </div>
                     <div class="sheet-main">
+                        {/* The packages' cards below 0, as who works for the character: seen with no scroll (API 34). */}
+                        <WidgetCards place="page" page="sheet" who={member.name} view={member} lead />
                         <FixedColumns cards={others.map((shown) => ({ key: shown.name, node: group(shown) }))} />
                         <div class="wide-cards">
                             {story !== undefined && (
@@ -137,7 +140,7 @@ export function MemberSheet(
                                 </Card>
                             )}
                         </div>
-                        <WidgetCards place="page" page="sheet" who={member.name} view={member} />
+                        <WidgetCards place="page" page="sheet" who={member.name} view={member} lead={false} />
                     </div>
                 </div>
             </section>

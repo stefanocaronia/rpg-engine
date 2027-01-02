@@ -1,4 +1,7 @@
 {
+  "Someone is answering…": "Qualcuno risponde…",
+  "when you talk with them in earnest and at key moments, the character themselves, knowing only what they know": "quando ci parli davvero e nei momenti chiave, il personaggio in persona, che sa solo ciò che sa",
+  "{name} is answering…": "{name} risponde…",
   "“{title}” is read: the co-author asks you where to start": "Lettura di «{title}» finita: il coautore ti chiede da dove cominciare",
   "“{title}” is read: the master asks you where to start": "Lettura di «{title}» finita: il master ti chiede da dove cominciare",
   "(opens in a new tab)": "(si apre in una nuova scheda)",
@@ -378,7 +381,6 @@
   "Asked for a picture of {page}.": "Hai chiesto un'immagine di {page}.",
   "Asking npm and GitHub…": "Chiedo a npm e a GitHub…",
   "at {place}": "a {place}",
-  "at key moments, as the master chooses, the character themselves, knowing only what they know, where your AI app can": "nei momenti chiave, quando lo sceglie il master, parla il personaggio stesso, che sa solo ciò che sa lui, dove la tua app di IA lo permette",
   "at least {points} at level {level}": "almeno {points} al livello {level}",
   "at least {value}": "almeno {value}",
   "At most {count} files go with one message.": "Con un messaggio vanno al massimo {count} file.",

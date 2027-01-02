@@ -37,6 +37,7 @@ import { travel } from "./travel/travel.ts";
 import { trial } from "./trial/trial.ts";
 import { validate } from "./validate.ts";
 import { view } from "./view/view.ts";
+import { voice } from "./voice/voice.ts";
 import { write } from "./write/write.ts";
 
 /** Every command of rpg-engine; those of the game refused while the campaign's packages stop it (D-613), and those that play in a campaign for writing (D-627). */
@@ -68,6 +69,7 @@ export const commands: Command<any, any>[] = ([
     change,
     effect,
     mood,
+    voice,
     thoughts,
     advance,
     travel,

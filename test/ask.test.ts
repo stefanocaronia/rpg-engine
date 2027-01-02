@@ -521,7 +521,7 @@ describe("at the table's own chat, the player's roll told with its mark before t
         const untold = { ...atTable(), page: pageWith({ id: "3cbdb056", check: "Atletica" }) };
         const expected = "Not asked. Nothing the player has read holds [roll 3cbdb056] yet. "
             + "If you already told what Atletica decided, give in told one short sentence of the story that holds [roll 3cbdb056], without telling it again; "
-            + "else tell it in told, with [roll 3cbdb056] right after the moment it decides. Call ask again with it.";
+            + "else tell it in told, with [roll 3cbdb056] right after the moment it decides. Then make this call again.";
         await expect(ask.run(ask.input.parse(wall), untold)).rejects.toThrow(expected);
         await expect(ask.run(ask.input.parse({ question: "Apri la porta?", options: ["Sì", "No"] }), untold)).rejects.toThrow(expected);
         await expect(ask.run(ask.input.parse({ question: "La corda regge?", toss: 1 }), untold)).rejects.toThrow(expected);

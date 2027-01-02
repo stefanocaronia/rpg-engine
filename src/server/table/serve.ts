@@ -330,6 +330,7 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
         return await tableAfterAll(options, root) ?? await pageRefusal(root, options);
     }
 
+    context.voices = chat.voices;
     showPage(context, dashboard);
     seat = tableSeat(context, dashboard, tableChatFolders);
     return { root, context, session, dashboard, seat, chat };
@@ -439,7 +440,7 @@ async function atWork(options: TableOptions, parts: Parts): Promise<Opened>
             chatBusy = now();
             chat.stop();
             log(`The table stopped its chat's turn: its page went.`);
-        } else if (now() - chatBusy >= idleFor()) {
+        } else if (now() - chatBusy >= idleFor() && !chat.writing()) {
             chat.release();
             log(`The table closed its chat with the master: no turn and no page.`);
         }

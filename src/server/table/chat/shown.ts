@@ -2,6 +2,7 @@
 import type { HostId } from "../../../core/hosts.ts";
 import { programStamp } from "../../../helpers/index.ts";
 import { hostsOffered, masterHosts } from "../../../master/index.ts";
+import { forPage } from "../../flow/index.ts";
 import { programOf } from "./open.ts";
 import { chatIn, type ChatState, isOpen } from "./state.ts";
 import type { ChatShown, OpenChat, Words } from "./types.ts";
@@ -31,12 +32,18 @@ export function shown(state: ChatState): ChatShown
         ...(last === undefined
             ? {}
             : { last: { host: last.host, model: last.model, ...(last.effort === undefined ? {} : { effort: last.effort }), ...(last.window === undefined ? {} : { window: last.window }), resumable: last.session !== undefined } }),
-        ...(chat === undefined ? {} : { chat: { ...chatShown(chat, state.cutShort), ...(isOpen(state) && waiting?.answer !== undefined ? { answers: true as const } : {}) } }),
-        messages: state.messages.flatMap((message) => (message !== held?.message ? [{ ...message }] : held.before === "" ? [] : [{ ...message, text: held.before }])),
+        ...(chat === undefined ? {} : { chat: { ...chatShown(chat, state.cutShort), ...(isOpen(state) && waiting?.answer !== undefined ? { answers: true as const } : {}), ...speaking(state) } }),
+        messages: state.messages.flatMap((message) => (message !== held?.message ? [forPage(message)] : held.before === "" ? [] : [{ ...forPage(message), text: held.before }])),
         ...(passed === undefined ? {} : { passed }),
         elsewhere: options.elsewhere(),
         ...(options.logFile === undefined ? {} : { log: options.logFile }),
     };
+}
+
+/** The character who is speaking for themselves now, as the player knows them (D-681). */
+function speaking({ voices }: ChatState): { speaks?: { name?: string; }; }
+{
+    return voices.speaking === undefined ? {} : { speaks: voices.speaking.shown === undefined ? {} : { name: voices.speaking.shown } };
 }
 
 /** The hosts whose program is on this computer now, each with its file's stamp; empty for one that starts by a name alone. */

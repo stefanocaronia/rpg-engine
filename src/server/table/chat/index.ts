@@ -12,6 +12,7 @@ import { chatState, isOpen } from "./state.ts";
 import { askTold, turnTold } from "./told.ts";
 import { rolled, say, stop } from "./turn.ts";
 import type { TableChat, TableChatOptions } from "./types.ts";
+import { characterVoices } from "./voices/index.ts";
 
 export type { ChatChoice, ChatMessage, ChatShown, TableChat, TableChatOptions } from "./types.ts";
 
@@ -35,6 +36,7 @@ export function tableChat(options: TableChatOptions): TableChat
         listened: () => takeUpLast(state),
         active: () => isOpen(state),
         inTurn: () => state.chat?.state === "turn",
+        writing: () => state.voices.writing > 0,
         owns: (environment) => state.chat !== undefined && state.chat.state !== "ended" && environment.RPG_TABLE_MASTER === state.chat.token,
         gave: (environment) => environment.RPG_TABLE_MASTER !== undefined && state.tokens.has(environment.RPG_TABLE_MASTER),
         askBegins: (question, answer) => askBegins(state, question, answer),
@@ -48,5 +50,6 @@ export function tableChat(options: TableChatOptions): TableChat
         askTold: (told) => askTold(state, told),
         wentBack: (save) => wentBack(state, save),
         goesOnSince: () => (state.chat?.goesOn === true ? state.chat.since : undefined),
+        voices: characterVoices(state),
     };
 }

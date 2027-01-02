@@ -7,6 +7,7 @@ import { askModels, hostProgram, masterDriver, type ModelKeeper, modelKeeper, op
 import type { TurnSight } from "../../dashboard/index.ts";
 import { hostPlayedIn, type LastChat, readLastChat } from "../last-chat.ts";
 import type { AskedMessage, ChatMessage, OpenChat, TableChatOptions } from "./types.ts";
+import type { VoiceChats } from "./voices/chats.ts";
 
 /** The table's chat between two calls: what it takes from outside, and every value its parts read and change. */
 export interface ChatState
@@ -62,6 +63,8 @@ export interface ChatState
     made: { from: number; until?: number; } | undefined;
     /** The picture each page showed when the chat said it ready: never said twice. */
     picturesSaid: Map<string, string>;
+    /** The chats of the characters who speak for themselves (D-681). */
+    voices: VoiceChats;
 }
 
 // What keeps a chat from opening, or its model from changing, that names nothing.
@@ -108,6 +111,7 @@ export function chatState(options: TableChatOptions): ChatState
         pictures: new Map(),
         made: undefined,
         picturesSaid: new Map(),
+        voices: { open: new Map(), last: Promise.resolve(), asked: new Map(), count: 0, writing: 0, unsure: new Set() },
     };
     state.access = options.helpers === undefined ? undefined : accessKeeper({
         helpers: options.helpers,

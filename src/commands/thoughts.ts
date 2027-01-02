@@ -22,7 +22,7 @@ export const thoughts = defineCommand({
         + "never what happened, which the log keeps. "
         + "A companion's the player reads on the dashboard: nothing they hide from the others. Another's only you read: what they hide too, never a secret or a plan their page already holds. "
         + "A plan the story must keep goes on their page, as a secret: the diary gives back only its last lines. "
-        + "From their agent, its Writes line as it is. view as gives them their last lines back, and show gives them to you. "
+        + "view as gives them their last lines back, and show gives them to you. "
         + 'Example: Mira "Corrado smiled while he lied to Agata, the same smile he gives me. I keep seeing it. I sleep with my back to the wall now."',
     group: "game",
     playOnly: true,

@@ -49,17 +49,18 @@ export function approval(input: string, environment: NodeJS.ProcessEnv = process
     // The description of an rpg tool, which Antigravity reads before it calls one.
     const rpgDescription = call.name === "read_file" && typeof args.Path === "string" && /[\\/]antigravity-cli[\\/]mcp[\\/]rpg[\\/][\w-]+\.(?:json|md)$/i.test(args.Path);
 
-    if (isRpgTool(input) || rpgDescription) {
+    const agent = subagentType(input);
+    const limits = agent === undefined ? tableLimits(environment) : undefined;
+
+    // A character's own chat has none of the game's tools (D-681).
+    if ((isRpgTool(input) || rpgDescription) && (limits === undefined || limits.allowed.includes("rpg"))) {
         return { decision: "auto_approve" };
     }
-
-    const agent = subagentType(input);
 
     if (agent === "rpg-character" && call.name !== "send_message") {
         return { decision: "deny", reason: subagentRefusal };
     }
 
-    const limits = agent === undefined ? tableLimits(environment) : undefined;
     const { conversationId } = hookFields(input);
     const session = typeof conversationId === "string" ? conversationId : undefined;
     const reason = limits === undefined || typeof call.name !== "string" ? undefined : refusalBefore(call.name, args, session, limits);

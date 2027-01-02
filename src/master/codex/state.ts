@@ -16,6 +16,8 @@ export interface State extends ChatState<Turn>
     model: { asked: string; effort?: string; confirmed?: string; before?: { asked: string; effort?: string; confirmed?: string; }; };
     /** The tokens of context at which Codex summarizes the thread by itself, where the table gives them. */
     compactAt?: number;
+    /** A character's own chat: who it is, in place of Codex's own instructions (D-681). */
+    role?: string;
     /** The subagents' threads whose role the chat asked Codex, and those Codex could not read yet: asked again at their next line. */
     agents: Set<string>;
     unread: Set<string>;

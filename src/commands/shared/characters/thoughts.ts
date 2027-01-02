@@ -4,7 +4,7 @@ import { type LogEntry, readLog } from "../../../core/log.ts";
 import { isInParty, isPlayerCharacter, type Page, pagesWithNameOrAlias, parsePageReference, type World } from "../../../pages/index.ts";
 import { readOpenScene } from "../scene/scene.ts";
 import { textList } from "./knowledge.ts";
-import { agentVoices } from "./voices.ts";
+import { characterVoice } from "./voices.ts";
 
 /** The type of a diary's line in the log (DIA-1). */
 export const thoughtsType = "thoughts";
@@ -14,6 +14,9 @@ export const thoughtsLength = 350;
 
 /** How many of their last lines a character reads in view as, and the master in show (DIA-3). */
 export const thoughtsShown = 3;
+
+/** How many a character who reads their own view is given (VIEW-10): what stayed with them, as far back as they remember it. */
+export const ownThoughtsShown = 8;
 
 /** What a character writes of themselves, as the character agent and the master read it (DIA-3): a companion's the player reads too, another's no one but them. */
 export function thoughtsRule(companion: boolean): string
@@ -49,6 +52,13 @@ export function thoughtsIn(root: string, world: World, page?: Page): Thought[]
     });
 }
 
+/** What was on a character's mind the last time they said it, and when (D-681): theirs alone, never the player's to read. */
+export function mindOf(root: string, world: World, page: Page): { date?: string; text: string; } | undefined
+{
+    const entry = readLog(root).findLast((one) => one.type === thoughtsType && typeof one.data.mind === "string" && typeof one.data.page === "string" && pageOf(world, one.data.page) === page);
+    return entry === undefined ? undefined : { ...(entry.date === undefined ? {} : { date: entry.date }), text: String(entry.data.mind) };
+}
+
 /**
  * The line that says whose diary is due (DIA-2): one companion who lived a scene since their last line, the one whose last line is oldest; how, by the character
  * agent or by the master. Empty when it is no one's.
@@ -61,7 +71,12 @@ export function diaryDueLine(root: string, context: Context, world: World): stri
         return "";
     }
 
-    const how = agentVoices(root, context) ? `ask their agent "Write your diary" and keep its Writes line with thoughts` : "write it yourself in their voice, with thoughts";
+    const voice = characterVoice(root, context);
+    const how = voice === "table"
+        ? `voice, with character ${page.name}, unheard [] and diary true`
+        : voice === "agent"
+        ? `ask their agent "Write your diary" and keep its Writes line with thoughts`
+        : "write it yourself in their voice, with thoughts";
     const what = "an image that stayed with them and how they took what they lived, in the way their page says they keep a diary (none yet: add it there, one line)";
     return `Diary: ${page.name}'s is due: at this pause, before the story goes on, have them write a few lines, ${what}: ${how}.`;
 }

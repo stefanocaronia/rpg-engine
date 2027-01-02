@@ -4,7 +4,7 @@ import { type Failure, isHostName, type MasterChat, type MasterDriver, type Mast
 import { lackingServerFile } from "../program.ts";
 import { heldChat, startHost } from "../state.ts";
 import { claudeModels } from "./models.ts";
-import { chatSettings, claudeEnvironment, claudeProgram, serverConfig, serverFile, settingArguments, streamArguments } from "./program.ts";
+import { chatSettings, claudeEnvironment, claudeProgram, roleArguments, serverConfig, serverFile, settingArguments, streamArguments } from "./program.ts";
 import { builtInTools, subagentKinds, subagentTool, toolLoaders, webTools } from "./protocol.ts";
 import { readMessage } from "./read.ts";
 import { askModel, changeModel, newTurn, type State, writeStop, writeWords } from "./state.ts";
@@ -45,6 +45,7 @@ function openClaudeCode(options: MasterOptions): MasterChat
         ...(options.compactAt === undefined ? {} : { compactAt: options.compactAt }),
         model: { asked: options.model, request: "" },
         ...(options.effort === undefined ? {} : { effort: options.effort }),
+        ...(options.role === undefined ? {} : { serverless: true as const }),
         protocol: {
             newTurn,
             words: (turn, text) => writeWords(state, turn, text),
@@ -64,21 +65,22 @@ function compactingEnvironment(options: MasterOptions): NodeJS.ProcessEnv
 
 /**
  * The program's arguments after its own: the protocol, the model and effort, the campaign's settings and its MCP servers alone, the tools allowed with
- * ToolSearch, which loads a server's tools only when the master needs them, a subagent asked before it starts, the chat taken up.
+ * ToolSearch, which loads a server's tools only when the master needs them, a subagent asked before it starts, the chat taken up. A character's own chat
+ * has none of them: its role alone.
  */
 function programArguments(options: MasterOptions): string[]
 {
+    const spoken = [...streamArguments, "--include-partial-messages", "--permission-prompt-tool", "stdio", "--model", options.model, ...(options.effort === undefined ? [] : ["--effort", options.effort])];
+
+    if (options.role !== undefined) {
+        return [...spoken, ...roleArguments(options.folder, options.role), "--disable-slash-commands"];
+    }
+
     // The subagent tool serves a character played apart and a page of the web read: given where either is allowed, and each start asked of the table.
     const subagents = subagentKinds.some((kind) => options.allowed.includes(kind));
     const tools = builtInTools.filter((tool) => (tool.name === subagentTool ? subagents : options.allowed.includes(tool.kind))).map((tool) => tool.name);
     return [
-        ...streamArguments,
-        "--include-partial-messages",
-        "--permission-prompt-tool",
-        "stdio",
-        "--model",
-        options.model,
-        ...(options.effort === undefined ? [] : ["--effort", options.effort]),
+        ...spoken,
         ...settingArguments,
         "--mcp-config",
         serverConfig(options.folder),

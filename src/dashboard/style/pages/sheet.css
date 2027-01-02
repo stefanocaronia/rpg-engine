@@ -69,6 +69,15 @@
         margin-block-start: var(--gap);
     }
 
+    /* A package's cards before the sheet's groups (API 34); with none drawn, no room for them. */
+    .sheet-main > .widget-cards.lead {
+        margin-block: 0 var(--gap);
+    }
+
+    .sheet-main > .widget-cards.lead:empty {
+        display: none;
+    }
+
     /* The band: the hero of the sheet; the token and the name at the top left, with the system's headline (D-288), then the line in boxes of one height. */
     .band {
         display: flex;

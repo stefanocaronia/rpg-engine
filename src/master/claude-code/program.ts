@@ -2,6 +2,7 @@
 import { join } from "node:path";
 import { isObject } from "../lines.ts";
 import { fileOnPath, serverFileJson } from "../program.ts";
+import { writeRoleFile } from "../role.ts";
 
 /** The campaign's file that tells Claude Code how to start the game's server, and the server's name in it. */
 export const serverFile = ".mcp.json";
@@ -12,6 +13,16 @@ export const streamArguments = ["-p", "--input-format", "stream-json", "--output
 
 /** The arguments that keep the program to the campaign's own settings, with no MCP server but those given. */
 export const settingArguments = ["--setting-sources", "project,local", "--strict-mcp-config"];
+
+/**
+ * The arguments of a character's own chat (D-681): none of the player's settings nor of any folder's, no MCP server, no tool, no copy kept of it, and who it
+ * is in place of Claude Code's own instructions, from a file of the chat's folder, as a command line has no room for it.
+ */
+export function roleArguments(folder: string, role: string): string[]
+{
+    const path = writeRoleFile(folder, "role.md", role);
+    return ["--setting-sources", "", "--strict-mcp-config", "--mcp-config", JSON.stringify({ mcpServers: {} }), "--tools", "", "--no-session-persistence", "--system-prompt-file", path];
+}
 
 /**
  * The campaign's MCP servers as `--mcp-config` takes them, in one line: the rpg server's tools always in the master's context, as `alwaysLoad` says, and

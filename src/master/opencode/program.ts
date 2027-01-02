@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { playerServersOff } from "../../core/opencode.ts";
 import type { ToolKind } from "../chat.ts";
 import { fileOnPath, type FoundProgram, npmProgram } from "../program.ts";
+import { writeRoleFile } from "../role.ts";
 
 // The npm package of OpenCode's program, and the name its bin gives the program.
 const npmPackage = "@opencode/cli";
@@ -40,6 +41,18 @@ export function masterEnvironment(environment: NodeJS.ProcessEnv, allowed: ToolK
     const permissions = [{ action: "*", resource: "*", effect: "deny" }, ...allowed.flatMap((kind) => toolsOfKind[kind] ?? []).map((tool) => ({ resource: "*", ...tool, effect: "allow" }))];
     // For every agent, and again for the one that plays, OpenCode's own: an agent's rules come after everyone's, and the last that matches decides.
     const settings = { permissions, default_agent: playingAgent, agents: { [playingAgent]: { disabled: false, permissions } }, ...playerServersOff(folder, environment) };
+    return { ...environment, OPENCODE_CONFIG_CONTENT: JSON.stringify(settings) };
+}
+
+/**
+ * The environment of a character's own OpenCode in `folder` (D-681): every tool denied and every MCP server off, the game's too; and who the character is in
+ * place of OpenCode's own instructions, in the folder's opencode.json, as an environment has no room for it. No title is asked of the model for it.
+ */
+export function roleEnvironment(environment: NodeJS.ProcessEnv, folder: string, role: string): NodeJS.ProcessEnv
+{
+    writeRoleFile(folder, "opencode.json", JSON.stringify({ agents: { [playingAgent]: { system: role } } }));
+    const permissions = [{ action: "*", resource: "*", effect: "deny" }];
+    const settings = { permissions, default_agent: playingAgent, agents: { [playingAgent]: { disabled: false, permissions }, title: { disabled: true } }, ...playerServersOff(folder, environment, []) };
     return { ...environment, OPENCODE_CONFIG_CONTENT: JSON.stringify(settings) };
 }
 

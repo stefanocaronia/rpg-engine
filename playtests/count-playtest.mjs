@@ -47,6 +47,7 @@ function countSession(folder, before)
         toolSearch: [],
         otherTools: [],
         characterAgent: [],
+        voices: [],
         denials: [],
         errors: [],
         showWithSecret: 0,
@@ -101,6 +102,7 @@ function countSession(folder, before)
         const toolResults = new Map(turn.events.filter((event) => event.type === "user").flatMap(contentOf).filter((block) => block.type === "tool_result").map((block) => [block.tool_use_id, block]));
         const text = assistant.flatMap((event) => event.message.content).filter((block) => block.type === "text").map((block) => block.text.trim()).join("\n\n");
         counts.characterAgent.push(...characterCalls(turn, toolUses.filter(isCharacterCall), worldPages));
+        counts.voices.push(...toolUses.filter((use) => shortName(use.name) === "voice").map((use) => voiceCall(turn.label, use, toolResults.get(use.id))));
         counts.apiRounds += steps;
         counts.callsPerTurn.push({ turn: turn.label, calls: toolUses.length });
 
@@ -399,6 +401,16 @@ function characterCalls(turn, calls, worldPages)
     });
 }
 
+/** A character who spoke for themselves (D-681), by the master's call to voice: whom, what the master said they did not hear, and how it went, with their passage. */
+function voiceCall(turn, use, output)
+{
+    const result = resultText(output);
+    const [, passage = "", keeps] = /spoke, and the player has (?:not )?read it[^\n]*\n\n([\s\S]*?)\n\n(?:Keeps, for you alone: ([^\n]*)|Never repeat)/.exec(`${result}\n\nNever repeat`) ?? [];
+    const how = passage !== "" ? "spoke" : /did not answer/.test(result) ? "aside" : /cannot answer now/.test(result) ? "could not" : /wrote their diary/.test(result) ? "diary" : /says nothing and does nothing/.test(result) ? "silent" : "refused";
+    const unheard = [use.input?.unheard ?? []].flat().filter((one) => String(one).trim() !== "");
+    return { turn, who: String(use.input?.character ?? ""), how, unheard, words: words(passage), question: /[?？؟;][»”"’')\]*_\s]*$/.test(passage.trim()), keeps: keeps !== undefined, passage: passage.slice(0, 1200) };
+}
+
 /** Whether a tool use is the master calling the character agent (D-490). */
 function isCharacterCall(use)
 {
@@ -500,6 +512,9 @@ function markdown(details)
         ["Compactions (next two calls)", (s) => s.compactions.map((c) => `${c.turn}: ${c.nextCalls.join(" → ") || "none"}`).join("; ") || "0"],
         ["ToolSearch queries", (s) => s.toolSearch.map((search) => `${search.turn} ${String(search.query).replace(/mcp__rpg__/g, "")}`).join("; ")],
         ["Other tools (non-rpg)", (s) => s.otherTools.length],
+        ["Voices: calls of voice (refused, could not answer, out of the story); by character", (s) => voicesLine(s.voices)],
+        ["Voices: calls per turn, median (max); with something they did not hear", (s) => s.voices.length ? `${voicesPerTurn(s.voices, s.callsPerTurn.map((turn) => turn.turn))}; ${s.voices.filter((call) => call.unheard.length > 0).length}` : "0"],
+        ["Voices: words of a passage, median (max); passages that end with a question; with nothing kept", (s) => passagesLine(s.voices.filter((call) => call.how === "spoke"))],
         ["Character agent: calls (in the background, failed); its calls other than view", (s) => characterCallsLine(s.characterAgent)],
         ["Character agent: calls per turn, median (max); by character", (s) => characterTurnsLine(s.characterAgent, s.callsPerTurn.map((turn) => turn.turn))],
         ["Character agent: the same character more than once in a turn", (s) => repeatedCalls(s.characterAgent).join(", ") || "0"],
@@ -561,6 +576,24 @@ function speedLine(speed)
     const steps = sum(speed.map((turn) => turn.steps));
     const perStep = (value) => (steps === 0 ? 0 : round(sum(speed.map((turn) => turn[value])) / steps));
     return `${median(speed.map((turn) => turn.seconds))} s, ${median(speed.map((turn) => turn.steps))} steps; ${perStep("seconds")} s and ${perStep("calls")} calls a step`;
+}
+
+function voicesLine(calls)
+{
+    const how = (name) => calls.filter((call) => call.how === name).length;
+    return calls.length ? `${calls.length} (${how("refused")}, ${how("could not")}, ${how("aside")}); ${countBy(calls, (call) => call.who)}` : "0";
+}
+
+function voicesPerTurn(calls, turns)
+{
+    const perTurn = turns.map((turn) => ({ turn, calls: calls.filter((call) => call.turn === turn).length }));
+    return `${median(perTurn.map((turn) => turn.calls))} (${maxOf(perTurn, "calls")})`;
+}
+
+function passagesLine(spoken)
+{
+    const words = spoken.map((call) => call.words);
+    return spoken.length ? `${median(words)} (${Math.max(...words)}); ${spoken.filter((call) => call.question).length} of ${spoken.length}; ${spoken.filter((call) => !call.keeps).length}` : "-";
 }
 
 function characterCallsLine(calls)

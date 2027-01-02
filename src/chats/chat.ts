@@ -4,6 +4,8 @@ export interface Chat
     host: string;
     id: string;
     messages: ChatMessage[];
+    /** For a chat of the campaign's table, the ids its hosts keep their own copies of it under. */
+    sessions?: string[];
 }
 
 /** A message of the player or of the master, with when it was written, ISO 8601. */

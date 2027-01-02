@@ -31,7 +31,7 @@ export const chats = defineCommand({
     {
         const root = requireCampaign(context.folder);
         const undone = undoneStretches(root);
-        const all = campaignChats(root).flatMap((chat) => chat.messages).sort((one, other) => one.at.localeCompare(other.at));
+        const all = campaignChats(root, context).flatMap((chat) => chat.messages).sort((one, other) => one.at.localeCompare(other.at));
         const standing = all.filter((message) => undoneAt(message.at, undone) === undefined);
         const leftOut = all.length - standing.length;
 

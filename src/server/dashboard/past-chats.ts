@@ -7,7 +7,7 @@ import { type ChatMessage, undoneAt, type UndoneStretch } from "../../chats/inde
 import { campaignChats, undoneStretches } from "../../commands/shared/campaign/chats.ts";
 import { hostIds, hosts } from "../../core/hosts.ts";
 import { files, withFiles } from "../../core/store.ts";
-import { flowFolderName, flowSessions, flowTimes, readFlow, unseenWords } from "../flow/index.ts";
+import { flowFolderName, flowSessions, flowTimes, forPage, readFlow, unseenWords } from "../flow/index.ts";
 import { sendJson } from "../page/index.ts";
 import type { Served } from "./index.ts";
 import type { PageMessage } from "./master.ts";
@@ -118,7 +118,7 @@ function tableChats(root: string, undone: UndoneStretch[]): KeptChat[]
         const stamp = /^(\d{4}-\d{2}-\d{2}) (\d{2})-(\d{2})-(\d{2})/.exec(entry.name);
         const at = stamp === null ? new Date(files().modified(join(folder, entry.name)) ?? 0).toISOString() : `${stamp[1]}T${stamp[2]}:${stamp[3]}:${stamp[4]}.000Z`;
         const times = flowTimes(root, entry.name);
-        const messages = readFlow(root, entry.name, Number.MAX_SAFE_INTEGER).messages.map((message) => marked(message, times.get(message.id), undone));
+        const messages = readFlow(root, entry.name, Number.MAX_SAFE_INTEGER).messages.map((message) => marked(forPage(message), times.get(message.id), undone));
         return { key: `table:${entry.name.slice(0, -".jsonl".length)}`, at, table: true, messages, sessions: flowSessions(root, entry.name) };
     });
 }

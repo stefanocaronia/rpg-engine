@@ -51,8 +51,22 @@ function shownTold(state: ChatState, told: string, from: number, marks: Words["m
         return false;
     }
 
-    const words = withoutTurnsMarks(told);
+    const words = withoutVoices(state, from, withoutTurnsMarks(told));
+
+    // All a character said in a chat of their own, which the page shows already (D-681): the turn is told.
+    if (words === "") {
+        between(state);
+        return true;
+    }
+
     unsaid(state, from, words);
+    save(state, beginMessage(state, words, marks));
+    return true;
+}
+
+/** A message of the story apart from the master's in course, which closes first: in a fight, the first words of a turn under the line of whose turn it is. */
+export function beginMessage(state: ChatState, words: string, marks = marksOf(state, words)): Words
+{
     between(state);
     const message = add(state, "master", lined(words), false);
 
@@ -61,8 +75,15 @@ function shownTold(state: ChatState, told: string, from: number, marks: Words["m
     }
 
     lineOnce(state, message, words);
-    save(state, message);
-    return true;
+    return message;
+}
+
+/** What is told without the passages characters wrote themselves since `from` (D-681): those are on the page already, in their place. */
+function withoutVoices(state: ChatState, from: number, told: string): string
+{
+    const voiced = state.messages.filter((one): one is Words => one.id > from && one.from === "master" && one.voice !== undefined);
+    const passages = voiced.flatMap((message) => [message.text, ...message.text.split(/\n\s*\n/)]).filter((part) => storyWords(part) >= leastStoryWords);
+    return passages.reduce((rest, passage) => withoutTold(rest, passage), told).trim();
 }
 
 /** Whether words told show: some there are, in a turn of the master's that the player sees. */
@@ -104,7 +125,7 @@ function unsaid(state: ChatState, from: number, told: string): void
     const plain = normalized(told);
     const reply = state.chat?.reply;
 
-    for (const message of state.messages.filter((one): one is Words => one.id > from && one.from === "master")) {
+    for (const message of state.messages.filter((one): one is Words => one.id > from && one.from === "master" && one.voice === undefined)) {
         const text = normalized(message.text);
 
         if (text === "") {

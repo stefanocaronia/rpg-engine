@@ -3,8 +3,9 @@
 import { join } from "node:path";
 import { hosts } from "../../core/hosts.ts";
 import { type AcpHost, acpModels, openAcp, pathsOfCall } from "../acp/index.ts";
-import type { Failure, MasterDriver } from "../chat.ts";
+import type { Failure, MasterChat, MasterDriver, MasterOptions } from "../chat.ts";
 import { fileOnPath, type FoundProgram, lackingServerFile } from "../program.ts";
+import { writeRoleFile } from "../role.ts";
 import { withLimits } from "./hook.ts";
 import { toolOf, webTools } from "./tools.ts";
 
@@ -32,7 +33,7 @@ const antigravityAcp: AcpHost = {
 
 /** Antigravity as the table drives it, its hook told the table's limits: the model a new chat proposes is the first Antigravity lists. */
 export const antigravity: MasterDriver = {
-    open: (options) => openAcp({ ...options, environment: withLimits(options) }, antigravityAcp),
+    open: openAntigravity,
     missing: (folder) => lacking(folder)?.why,
     lacking,
     program: antigravityProgram,
@@ -43,6 +44,17 @@ export const antigravity: MasterDriver = {
     effortsOnceChosen: true,
     web: webTools,
 };
+
+/** Opens the master's chat in the campaign's folder; or a character's own (D-681), which has no tool: the hook that says so is written in its folder, as the campaign's is in the campaign. */
+function openAntigravity(options: MasterOptions): MasterChat
+{
+    if (options.role === undefined) {
+        return openAcp({ ...options, environment: withLimits(options) }, antigravityAcp);
+    }
+
+    writeRoleFile(options.folder, join(".agents", "hooks.json"), JSON.stringify({ rpg: { PreToolUse: [{ matcher: ".*", hooks: [{ type: "command", command: "rpg --approve", timeout: 10 }] }] } }));
+    return openAcp({ ...options, environment: withLimits({ ...options, allowed: [], readable: [] }) }, antigravityAcp);
+}
 
 /** What a campaign lacks for Antigravity: the file that names the game's server. */
 function lacking(folder: string): Failure | undefined

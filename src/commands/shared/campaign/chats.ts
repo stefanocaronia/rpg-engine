@@ -36,8 +36,13 @@ export function copyChatsFrom(root: string, folders: ChatFolders, platform: stri
     return keepChats(root, join(root, sessionsFolderName), folders, platform, undoneStretches(root), readLog(root).find((entry) => entry.type === "campaign-created")?.at);
 }
 
-/** The campaign's chats as it keeps them, as of the last turn that ended, the chat going on being the master's own. */
-export function campaignChats(root: string): Chat[]
+/**
+ * The campaign's chats as it keeps them, as of the last turn that ended, the chat going on being the master's own: the table's as the player read them, where
+ * the context has them, in place of their hosts' copies, which lack what was told in a call and what the characters said for themselves (D-681).
+ */
+export function campaignChats(root: string, context?: Context): Chat[]
 {
-    return keptChats(join(root, sessionsFolderName));
+    const table = context?.tableChats?.(root) ?? [];
+    const sessions = new Set(table.flatMap((chat) => chat.sessions));
+    return [...table, ...keptChats(join(root, sessionsFolderName)).filter((chat) => !sessions.has(chat.id))];
 }

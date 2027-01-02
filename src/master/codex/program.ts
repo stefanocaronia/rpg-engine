@@ -41,7 +41,7 @@ const playersOwn = [
  * The program's arguments after its own for a chat: the app-server on stdio, and the campaign's folder trusted for this process alone, so that Codex reads
  * the campaign's .codex/config.toml, which starts the rpg server. A key of -c is cut at its dots: a folder with a dot is named in the value instead, as a
  * table of projects holding this folder alone, which Codex adds to the player's. The player's own settings stay out of the game (playersOwn), and Codex's
- * shell, its look at a picture on the computer and its subagents where the kinds allowed hold none of them; without a shell, so do the rules of the
+ * shell, its look at a picture on the computer, its drawing and its subagents where the kinds allowed hold none of them; without a shell, so do the rules of the
  * player's commands, which Codex would list to the master with how to run a command outside its sandbox. The campaign's hooks in `hooks` are trusted the
  * same way, a table of their keys that Codex adds to the player's own (T-532).
  */
@@ -53,8 +53,9 @@ export function serverArguments(folder: string, allowed: ToolKind[], hooks: Reco
     const hookTrust = trustedHooks.length === 0 ? [] : [`hooks.state={${trustedHooks.join(",")}}`];
     const shell = allowed.includes("shell") ? [] : ["features.shell_tool=false", "include_permissions_instructions=false"];
     const pictures = allowed.includes("read") ? [] : ["features.view_image=false"];
+    const drawing = allowed.includes("image") ? [] : ["features.image_generation=false"];
     const agents = allowed.includes("agent") ? [] : ["agents.enabled=false"];
-    const settings = [trust, ...hookTrust, "check_for_update_on_startup=false", ...playersOwn, ...shell, ...pictures, ...agents];
+    const settings = [trust, ...hookTrust, "check_for_update_on_startup=false", ...playersOwn, ...shell, ...pictures, ...drawing, ...agents];
     return ["app-server", ...settings.flatMap((setting) => ["-c", setting])];
 }
 

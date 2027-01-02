@@ -240,7 +240,7 @@ Read-only: yes. Positional parameters: `page`.
 - `decks` (`boolean`, optional): for the dashboard: the decks of cards the player sees, with their table, hands, discards and back; cards plays them
 - `adventure` (`boolean`, optional): while an adventure is written: its chapters in order, their pages and what each still lacks
 - `print` (`boolean`, optional): for the dashboard, while an adventure is written: all it prints
-- `as` (`string`, optional): for a character agent: the character whose view this is, other than the player's; alone or with page
+- `as` (`string`, optional): the character whose view this is, other than the player's; alone or with page
 - `focus` (`string`, optional): for the dashboard: one of the party whose place, map and squares it gives; a player character also comes to the foreground; if left out, the place of whose turn it is, else of a player character in the open scene
 
 ### find
@@ -382,6 +382,18 @@ Read-only: no. Positional parameters: `who`, `mood`.
 - `who` (`string`, required): master for yours, or a character's page: the player character, a companion, anyone
 - `mood` (`"neutral" | "happy" | "delighted" | "curious" | "focused" | "determined" | "worried" | "surprised" | "afraid" | "sad" | "angry" | "disgusted" | "mischievous"`, required): the mood: neutral, happy, delighted, curious, focused, determined, worried, surprised, afraid, sad, angry, disgusted, mischievous
 - `moment` (`boolean`, optional): yours only: show it for a few seconds, then go back to your mood, which stays as it is
+
+### voice
+
+Have a character who matters speak for themselves: in a chat of their own, which knows only what they know and heard, they answer with what they say and do, and the player reads it on the page as it comes.
+
+Read-only: no. Positional parameters: `character`.
+
+- `character` (`string`, required): the character's page, such as Mira; a player's character only while their player is away
+- `unheard` (`string | string[]`, required): required, [] when they caught everything: the exact words, the player's or the story's, since they last spoke that their own eyes and ears could not catch, such as a thought, a low voice to another, what a pocket holds, what only the player's character noticed, what happened elsewhere; of a long passage, its first and last words with … between. What you leave out of this list, they know
+- `told` (`string`, optional): story the player has not read yet that leads to this moment: it shows before they speak, and they hear it too. Never their own words or gestures, nor how it ends. A roll it tells keeps its mark. What you write outside a call never reaches the player before they speak
+- `moment` (`string`, optional): what they see, hear or feel now that the story does not say, to them as you, in the campaign's language: how a roll landed, as they feel it, never its number; what is asked of them; who came into the scene after the player's last words, what of them reached them. The player does not read it. Never what to notice, what to answer or how much, another's secret or a plan of yours
+- `diary` (`boolean`, optional): true to have them write their diary instead of answering: the engine keeps it, and nothing shows in the chat
 
 ### thoughts
 

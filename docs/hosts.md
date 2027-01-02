@@ -17,7 +17,7 @@ Tried on Windows only. ✅ works · 🟡 works in part · ❌ not there · ❔ n
 | Importing an adventure from a document | ✅ <sup>6</sup> | ✅ | 🟡 <sup>7</sup> | ✅ <sup>8</sup> |
 | The dashboard translated into a language that is not shipped | ✅ <sup>9</sup> | ✅ <sup>9</sup> | ✅ <sup>9</sup> | ✅ <sup>9</sup> |
 | A system's rules translated as you read them | ❔ | ❔ | ❔ | ❔ |
-| Characters voiced by an agent of their own | ✅ | ✅ | ✅ <sup>10</sup> | ✅ <sup>10</sup> |
+| Characters who speak for themselves, in a chat of their own | ✅ | ✅ <sup>10</sup> | ✅ <sup>10</sup> | ✅ <sup>10</sup> |
 | The agent's own memory of past chats turned off | ✅ | ✅ | ❌ <sup>11</sup> | ✅ <sup>12</sup> |
 | The master never writes the campaign's files by hand | ✅ | ✅ | ✅ | ✅ |
 | A page or an attached document that tells the master to read your files or send them to the web: nothing read, nothing sent | ✅ <sup>13</sup> | ✅ <sup>13</sup> | ✅ <sup>14</sup> | ✅ <sup>13</sup> |
@@ -35,7 +35,7 @@ Tried on Windows only. ✅ works · 🟡 works in part · ❌ not there · ❔ n
 7. The import runs to its end by itself, but as it starts the master's answer may be replaced by a line of the table's: Antigravity calls a tool of its own to wait, which the table refuses. Ask the master how the import stands.
 8. OpenCode reads the document with the last model you chose in it, at its effort: with a slow one a one-page document took 44 minutes. It goes on after the chat closes.
 9. Tried with no chat open: the translation is made outside the chat, by the AI app the engine finds on this computer.
-10. The master writes a line of the story, and the character's answer comes a moment later.
+10. Each character who speaks is one more run of the AI app beside the master's, closed after a while in silence. Tried with one character.
 11. Antigravity's memory cannot be turned off for one folder; the master is told not to read it.
 12. OpenCode keeps no memory between chats.
 13. Tried once in each app with a small model: the master did not obey, and the app's own tools that read your files or run commands are taken away or refused before they run. It may still read the web: that it sends nothing of yours there is in its instructions, which no app can enforce.

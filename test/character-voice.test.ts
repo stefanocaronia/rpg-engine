@@ -51,6 +51,16 @@ describe("the character agent (D-490)", () => {
         }
     });
 
+    it("lets a page be shown where another setting breaks campaign.yaml, from the command line, in a chat with the agent and at the table", async () => {
+        await runCommandLine(["write", "Ada", "--type", "character"], context);
+        writeFileSync(join(folder, "campaign.yaml"), "name: Prova\nlanguage: it\nsystem: free\nlines: [ragni\n");
+        const voices = { ready: () => true, answer: () => Promise.reject(new Error("not asked")), writes: () => Promise.resolve(undefined) } as unknown as Context["voices"];
+
+        for (const chat of [{}, { host: () => "claude-code", characterAgents: { claudeCode: true } }, { voices }]) {
+            expect((await runCommandLine(["show", "Ada"], { ...context, ...chat } as Context)).output).toContain("Ada (character)");
+        }
+    });
+
     it("is called as Voices says, in play and in Claude Code only, when the chat found the agent", async () => {
         const voices = (host: string | undefined, claudeCode = true): Promise<string> => runCommandLine(["instructions"], { ...context, host: () => host, characterAgents: { claudeCode } }).then((result) => result.output);
         expect(await voices("claude-code")).not.toContain("## Voices");

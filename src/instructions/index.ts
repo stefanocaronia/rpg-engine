@@ -45,6 +45,19 @@ export function voicesInstructions(way: string, host: HostId): string
     return `${readInstructions("voices.md")}${own === undefined ? "" : `\n\n${readInstructions(own)}`}${more}`;
 }
 
+/** When and how the master has a character speak for themselves, at the table, where each has a chat of their own (D-681). */
+export function voicesSessionInstructions(way: string): string
+{
+    const more = way === "important" || way === "always" ? `\n\n${readInstructions(`voices-session-${way}.md`)}` : "";
+    return `${readInstructions("voices-session.md")}${more}`;
+}
+
+/** What a character who speaks for themselves reads before who they are (D-681). */
+export function characterSessionInstructions(): string
+{
+    return readInstructions("character-session.md");
+}
+
 /** The line that sends the master to the buttons, where the player sees them (D-148, D-279); for choices alone when the player rolls their own dice (ASK-8). */
 export function buttonsInstructions(physicalDice: boolean): string
 {

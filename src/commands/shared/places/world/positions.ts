@@ -217,8 +217,17 @@ export function mapLookNotes(before: World, existing: Page | undefined, after: W
         groundless
             ? `${page.name} has no radius, so nothing in it gets a point of its own. If the party will walk inside it, give it a radius and a fabric, as write ${page.name}, set radius=1 km, add environment="fabric: ${fabrics[0]}".`
             : "",
+        biomeNote(existing, page),
         ...fabricNotes(before, existing, after, page),
     ].filter((note) => note !== "");
+}
+
+/** What write says, once, of a biome the page has no name, colour or picture for (POS-7), with those it has: written as mountain, the player reads it in English. */
+function biomeNote(existing: Page | undefined, page: Page): string
+{
+    const [was, now] = [existing === undefined ? undefined : ownEntry(existing, "biome"), ownEntry(page, "biome")];
+    const unknown = now !== undefined && comparableText(now) !== comparableText(was ?? "") && !(biomes as readonly string[]).includes(comparableText(now));
+    return unknown ? `biome: ${now} is not one the page knows: it stays written, and the map draws it plain. It knows ${biomes.join(", ")}.` : "";
 }
 
 /**
@@ -243,9 +252,15 @@ function fabricNotes(before: World, existing: Page | undefined, after: World, pa
 /** A place's own fabric (CIT-1), as written; undefined without one. */
 export function ownFabric(page: Page): string | undefined
 {
+    return ownEntry(page, "fabric");
+}
+
+/** An entry of a place's own environment, as written; undefined without one. */
+function ownEntry(page: Page, name: string): string | undefined
+{
     const read = readEnvironment(page.fields.environment);
-    const fabric = "entries" in read ? read.entries.find((entry) => comparableText(entry.name) === "fabric")?.value : undefined;
-    return fabric === undefined || isEmptyField(fabric) ? undefined : String(fabric).trim();
+    const value = "entries" in read ? read.entries.find((entry) => comparableText(entry.name) === name)?.value : undefined;
+    return value === undefined || isEmptyField(value) ? undefined : String(value).trim();
 }
 
 /** The roads shorter than the straight line between two of their stops that have a position of their own (POS-5): a length or a position is wrong. */

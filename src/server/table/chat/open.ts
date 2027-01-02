@@ -14,9 +14,10 @@ import { mostMessages } from "./record.ts";
 import type { ChatState } from "./state.ts";
 import { heard, replyDone } from "./turn.ts";
 import type { ChatChoice, OpenChat, Program } from "./types.ts";
+import { closeVoices } from "./voices/chats.ts";
 
 // The kinds of tools the master may use at the table: the game's commands and the web, never a file read, written or run by the host's own tools (D-589).
-const allowed = ["rpg", "web", "fetch", "agent", "image"] as const;
+const allowed = ["rpg", "web", "fetch", "image"] as const;
 // What the page reads where the table was given no programs to ask, as a table a test started.
 const noAccess = refusalWords("This table cannot sign in to the AI apps or install them: start it again with rpg table in the campaign's folder, then try again.", "no-access-table");
 // What keeps a chat from opening that names nothing.
@@ -103,6 +104,7 @@ export function closeChat(state: ChatState, byPlayer: boolean): void
     }
 
     replyDone(state, closing);
+    closeVoices(state);
     // Whoever closes it, its host's program ends by itself, as one that may be saving the player's login: the page is free at once, the program let go.
     closing.master.close(true);
     state.chat = undefined;

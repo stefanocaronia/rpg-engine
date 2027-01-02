@@ -254,6 +254,8 @@ export interface ChatSaid
     speaker?: string;
     /** On a master's message, words with a call after them: their work, no story (T-511). */
     work?: true;
+    /** The character who wrote these words of the story in a chat of their own (D-681), by the name the player knows them by, where they do. */
+    voice?: { shown?: string; };
     /** The first message of a fight's turn the master passed to after telling the one before (T-402). */
     fightTurn?: true;
     /** Beside `fightTurn`, the player's view as the turn before passed, which the page shows while it holds this one back (T-408). */
@@ -347,6 +349,8 @@ export interface MasterShown
         toolKind?: string;
         action?: string;
         writes?: boolean;
+        /** A character speaks for themselves now (D-681), by the name the player knows them by, where they do. */
+        speaks?: { name?: string; };
         answers?: true;
         changes?: true;
         /** How much of the chat the master keeps in mind, in tokens, and the limit the host summarizes it at (D-618): none where the host says nothing. */

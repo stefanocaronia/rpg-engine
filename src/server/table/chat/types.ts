@@ -1,5 +1,5 @@
 // The types of the table's chat: what it offers the table and the page, what it takes from outside, and the chat it keeps open.
-import type { Helpers } from "../../../core/context.ts";
+import type { CharacterVoices, Helpers } from "../../../core/context.ts";
 import type { HostId } from "../../../core/hosts.ts";
 import type { RefusalBody } from "../../../core/refusal.ts";
 import type { HostAccess } from "../../../helpers/index.ts";
@@ -10,6 +10,8 @@ import type { ResolvedMarks } from "../marks.ts";
 /** The table's chat with the master, one at a time. */
 export interface TableChat extends PageMaster
 {
+    /** The characters who speak for themselves, each in a chat beside the master's (D-681). */
+    voices: CharacterVoices;
     /** What the page shows of the chat: the hosts, the last choice, the chat and its messages. */
     shown(): ChatShown;
     /** Opens a chat with a host, taking up the campaign's last one in that host unless `fresh`; a refusal when it cannot: its words, with their code and values. */
@@ -43,6 +45,8 @@ export interface TableChat extends PageMaster
     /** Whether a chat is open, and whether its turn runs. */
     active(): boolean;
     inTurn(): boolean;
+    /** Whether a character writes something for themselves now, as their diary after a scene (D-681): no turn, but the chat is not idle. */
+    writing(): boolean;
     /** Whether a chat's hello, by the environment it gave, is the open chat's own server. */
     owns(environment: Record<string, string>): boolean;
     /** Whether a chat's hello carries a token this table's chat gave a host, open or not: its server, never a chat opened by hand. */
@@ -87,6 +91,8 @@ export interface ChatShown extends PageChat
         toolKind?: ToolKind;
         action?: string;
         writes?: boolean;
+        /** The character who is speaking for themselves now, by the name the player knows them by, where they do (D-681). */
+        speaks?: { name?: string; };
         answers?: true;
         changes?: true;
         memory?: { used: number; limit: number; };
@@ -153,6 +159,8 @@ export interface TableChatOptions
     /** The save the game went back to, until a chat begun after it is confirmed, and that confirmation (D-361, T-512); none where not given. */
     wentBackTo?: () => string | undefined;
     newChatBegun?: () => void;
+    /** Runs `run` after `ms` and returns what cancels it, for the characters' chats; by default a timer that keeps no process alive. */
+    later?: (ms: number, run: () => void) => () => void;
     /** Whether the campaign is an adventure being written, where the co-author writes their proposals before the ask that offers them (T-511). */
     writing?: () => boolean;
 }
@@ -177,8 +185,9 @@ export interface OpenChat
     /** The tool's kind, and the action a command of the rpg server is called with: what the page says the master does. */
     toolKind?: ToolKind;
     toolAction?: string;
-    /** The master's message of this turn, and the block of text it ends with. */
+    /** The master's message of this turn, when its first words came, and the block of text it ends with. */
     reply?: Words;
+    replyAt?: number;
     block?: number;
     /** Where the words the master wrote in that message since their last call begin: what comes before it is the story (T-511). */
     storyAt?: number;

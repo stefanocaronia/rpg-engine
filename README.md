@@ -88,6 +88,8 @@ How it is made: [the architecture](https://stefanocaronia.github.io/rpg-engine/a
 
 The code is under the [MIT](https://github.com/stefanocaronia/rpg-engine/blob/main/LICENSE) license.
 
+The pictures of the card decks, in `decks/`, were generated with OpenAI's image models, through Codex, from our own prompts, and come with the code under its license.
+
 The 5e system is a package of its own, [5e](https://github.com/stefanocaronia/rpg-engine-5e) (`@rpgengine/system-5e`), installed only for a campaign that plays it: its material from the System Reference Document 5.1 by Wizards of the Coast LLC is under the Creative Commons Attribution 4.0 International License, its icons from game-icons.net under CC BY 3.0, its code under MIT, as [its license](https://github.com/stefanocaronia/rpg-engine-5e/blob/main/LICENSE.md) says with the full attribution. It is compatible with fifth edition.
 
 Our extensions are packages of their own, installed only when a campaign wants them: [weather](https://github.com/stefanocaronia/rpg-engine-weather) (`@rpgengine/weather`), Weather by the climate score, by Stefano Caronia, and [lockpicking](https://github.com/stefanocaronia/rpg-engine-lockpicking) (`@rpgengine/lockpicking`), Lockpicking by complexity, adapted by Stefano Caronia from Bob World Builder's lockpicking minigame: their rules and texts under CC BY 4.0, their code under MIT. Both can be played on paper too: [the weather's rules](https://github.com/stefanocaronia/rpg-engine-weather/blob/main/rules/en.md) and [lockpicking's](https://github.com/stefanocaronia/rpg-engine-lockpicking/blob/main/rules/en.md), in English and Italian.

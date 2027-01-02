@@ -341,15 +341,15 @@ export type LoadedModule = PageModule | Error | undefined;
 /**
  * A package's cards in a page of the dashboard (D-511), in their order, those of the sheet's rail apart from the others: none while its module comes; the
  * error of a module that did not load, which the page says in a card of the package's at the end of each of its pages, as a figure or a body says it in its
- * place (D-510 (5)). `rail` on a card of another page leaves it at its end.
+ * place (D-510 (5)). `rail` on a card of another page leaves it at its end. `lead` gives those of the sheet whose order is below 0, which stand before the groups, of the rail or beside it (API 34).
  */
-export function cardsIn(loaded: LoadedModule, page: CodeCardPage, rail = false): [string, PageCard][] | Error
+export function cardsIn(loaded: LoadedModule, page: CodeCardPage, rail = false, lead = false): [string, PageCard][] | Error
 {
     if (loaded instanceof Error) {
-        return rail ? [] : loaded;
+        return rail || lead ? [] : loaded;
     }
 
-    return Object.entries(loaded?.cards ?? {}).filter(([, card]) => card.page === page && inRail(card) === rail).sort(([, first], [, second]) => (first.order ?? 0) - (second.order ?? 0));
+    return Object.entries(loaded?.cards ?? {}).filter(([, card]) => card.page === page && inRail(card) === rail && leads(card) === lead).sort(([, first], [, second]) => (first.order ?? 0) - (second.order ?? 0));
 }
 
 /** Whether a card of a package is drawn now: one of a widget only once its hook gave data for who it shows, as it is its widget's; any other always. */
@@ -362,6 +362,12 @@ export function cardDrawn(card: Pick<PageCard, "widget">, data: unknown): boolea
 function inRail(card: PageCard): boolean
 {
     return card.page === "sheet" && card.rail === true;
+}
+
+/** Whether a card stands before the groups of its column: one of the sheet whose order is below 0. */
+function leads(card: PageCard): boolean
+{
+    return card.page === "sheet" && (card.order ?? 0) < 0;
 }
 
 /** A package's own page by its name (D-511): undefined while its module comes or when it has no such page; the error of a module that did not load. */

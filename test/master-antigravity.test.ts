@@ -1,7 +1,8 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { masterDriver, type MasterEvent, type MasterOptions, openMaster, refusalBefore, type TableLimits, tableLimits, type ToolKind } from "../src/master/index.ts";
+import { approval } from "../src/server/approver.ts";
 import { checklist, type Scenario } from "./master/checklist.ts";
 import { fakeAgent, type FakeAgentOptions, isModelSetting, isPrompt, joinedTexts, promptWords } from "./master/fake-agent.ts";
 import { type FakeHost, type FlowEntry, listen, loadFlow, manualClock, turnEnds } from "./master/fake-host.ts";
@@ -376,6 +377,17 @@ describe("Antigravity's hook at the table (T-306)", () => {
         expect(host.started?.options.env?.PATH).toBe("/bin");
         expect(tableLimits({ PATH: "/bin" })).toBeUndefined();
         expect(tableLimits({ RPG_TABLE_LIMITS: '{"folder":3}' })).toBeUndefined();
+    });
+
+    it("has a character's own chat use no tool, the game's neither, by a hook in the chat's own folder (D-681)", async () => {
+        const room = makeTempFolder();
+        const { host, until } = play(flows.prose(), { folder: room, role: "You are Mira.", allowed: limits.allowed, readable: limits.readable });
+        await until(() => host.written.length >= 2);
+        expect(tableLimits(host.started?.options.env ?? {})).toEqual({ folder: room, allowed: [], readable: [] });
+        expect(JSON.parse(readFileSync(join(room, ".agents", "hooks.json"), "utf8"))).toEqual({ rpg: { PreToolUse: [{ matcher: ".*", hooks: [{ type: "command", command: "rpg --approve", timeout: 10 }] }] } });
+        const call = JSON.stringify({ toolCall: { name: "call_mcp_tool", args: { ServerName: "rpg", ToolName: "show", Arguments: {} } } });
+        expect(approval(call, host.started?.options.env).decision).not.toBe("auto_approve");
+        expect(approval(call, {}).decision).toBe("auto_approve");
     });
 
     it("refuses before it runs what the table would refuse, saying what to use instead", () => {

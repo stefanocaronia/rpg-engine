@@ -11,6 +11,7 @@ import { renewed, reopen } from "./renew.ts";
 import { firstGoesOn, saidBefore } from "./repeated.ts";
 import { type ChatState, shownTurn } from "./state.ts";
 import type { Line, OpenChat, TableChat, Words } from "./types.ts";
+import { closeVoices, stopVoice } from "./voices/chats.ts";
 import { isWork } from "./work.ts";
 
 // What the page says of a turn the master ended without a word, alone or with the tool it was refused in it; and of a turn that failed with no word of why.
@@ -114,6 +115,7 @@ export function say(state: ChatState, words: string, shown?: string, files?: str
 export function stop(state: ChatState): void
 {
     if (state.chat?.state === "turn") {
+        stopVoice(state);
         state.chat.master.interrupt();
     }
 }
@@ -212,6 +214,7 @@ export function heard(state: ChatState, opened: OpenChat, event: MasterEvent): v
             state.access?.lookAgain(opened.host);
         }
 
+        closeVoices(state);
         forgetLostSession(state, opened);
         options.left?.(opened.token);
         options.switched?.();
@@ -246,7 +249,7 @@ export function replyDone(state: ChatState, opened: OpenChat): void
         }
     } else if (reply !== undefined) {
         resolveMarks(state, reply);
-        save(state, reply);
+        save(state, reply, opened.replyAt);
     }
 
     Object.assign(opened, { reply: undefined, block: undefined, storyAt: undefined });
@@ -388,6 +391,7 @@ function prose(state: ChatState, opened: OpenChat, block: number, text: string):
 
     if (opened.reply === undefined) {
         opened.reply = add(state, "master", text, false);
+        opened.replyAt = state.now();
         opened.storyAt = 0;
     } else {
         const joined = opened.block === block ? text : `\n\n${text}`;

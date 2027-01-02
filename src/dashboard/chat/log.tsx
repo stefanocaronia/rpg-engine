@@ -284,7 +284,7 @@ export function Said({ message, rolls, firstTold, turnsAgain, app, links, party 
 
         return (
             <li class="chat-message from-master">
-                <span class="visually-hidden">{speaker("master")}</span>
+                <span class="visually-hidden">{message.voice?.shown === undefined ? speaker("master") : `${message.voice.shown}:`}</span>
                 <div class="chat-prose" dir="auto">
                     {masterBlocks(turnsAgain ? withoutTurnsLine(message.text) : message.text).map((block, index) =>
                         block.kind === "text"

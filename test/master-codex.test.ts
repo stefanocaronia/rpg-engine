@@ -76,6 +76,8 @@ describe("the master in Codex", () => {
                 "-c",
                 "features.view_image=false",
                 "-c",
+                "features.image_generation=false",
+                "-c",
                 "agents.enabled=false",
             ]);
             expect(host.started?.options.cwd).toBe(folder);
@@ -100,21 +102,24 @@ describe("the master in Codex", () => {
                 "-c",
                 "features.view_image=false",
                 "-c",
+                "features.image_generation=false",
+                "-c",
                 "agents.enabled=false",
             ]);
         });
 
-        it("keeps its shell, its look at a picture and its subagents only where the kinds allowed hold them: at the table, which allows its subagents, neither of the others", () => {
+        it("keeps its shell, its look at a picture, its drawing and its subagents only where the kinds allowed hold them: at the table, which allows its subagents, neither of the others", () => {
             const started = (allowed: MasterOptions["allowed"]): string[] => {
                 const host = fakeCodex([]);
                 codex.open({ ...options(host), allowed });
-                return (host.started?.args ?? []).filter((arg) => /^(features\.shell_tool|features\.view_image|agents\.enabled)/.test(arg));
+                return (host.started?.args ?? []).filter((arg) => /^(features\.shell_tool|features\.view_image|features\.image_generation|agents\.enabled)/.test(arg));
             };
 
             expect(started(tableKinds)).toEqual(["features.shell_tool=false", "features.view_image=false"]);
-            expect(started(["rpg", "shell"])).toEqual(["features.view_image=false", "agents.enabled=false"]);
-            expect(started(["rpg", "read"])).toEqual(["features.shell_tool=false", "agents.enabled=false"]);
-            expect(started(["rpg"])).toEqual(["features.shell_tool=false", "features.view_image=false", "agents.enabled=false"]);
+            expect(started([])).toEqual(["features.shell_tool=false", "features.view_image=false", "features.image_generation=false", "agents.enabled=false"]);
+            expect(started(["rpg", "shell"])).toEqual(["features.view_image=false", "features.image_generation=false", "agents.enabled=false"]);
+            expect(started(["rpg", "read"])).toEqual(["features.shell_tool=false", "features.image_generation=false", "agents.enabled=false"]);
+            expect(started(["rpg"])).toEqual(["features.shell_tool=false", "features.view_image=false", "features.image_generation=false", "agents.enabled=false"]);
         });
 
         it("leaves the player's own settings out whatever the kinds allowed, and the rules of their commands with the shell, which they would go with (T-531)", () => {

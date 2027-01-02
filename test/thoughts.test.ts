@@ -188,36 +188,40 @@ describe("whose diary is due (DIA-2)", () => {
 });
 
 describe("what a character reads of their diary, and the master of theirs (DIA-3)", () => {
-    it("gives a companion their last three lines and the rule, and no one else's", async () => {
+    it("gives a companion their last eight lines and the rule, and no one else's", async () => {
         expect(await ok("view", "--as", "Bran")).toContain(
             "Your diary: nothing yet. When you write in it: first an image that stayed with you, then how you took what you lived; whom you trust or fear, what you mean to do, only if it weighs; "
                 + "in the way your page says you keep your diary (if you cannot write: what you would say, if you had words); never what happened (Lived keeps it), and nothing you hide from the others.",
         );
 
-        for (const text of ["Uno.", "Due.", "Tre.", "Quattro."]) {
+        for (const text of ["Uno.", "Due.", "Tre.", "Quattro.", "Cinque.", "Sei.", "Sette.", "Otto.", "Nove."]) {
             await ok("thoughts", "Bran", text);
         }
 
         await ok("thoughts", "Mira", "Di Mira.");
         const memory = await ok("view", "--as", "Bran");
-        expect(memory).toContain("Your diary, the last lines:\n- day 1, 18:00 · Due.\n- day 1, 18:00 · Tre.\n- day 1, 18:00 · Quattro.\nWhen you write in it:");
+        expect(memory).toContain(
+            "Your diary, the last lines:\n- day 1, 18:00 · Due.\n- day 1, 18:00 · Tre.\n- day 1, 18:00 · Quattro.\n- day 1, 18:00 · Cinque.\n- day 1, 18:00 · Sei.\n- day 1, 18:00 · Sette.\n- day 1, 18:00 · Otto.\n- day 1, 18:00 · Nove.\nWhen you write in it:",
+        );
         expect(memory).not.toContain("Uno.");
         expect(memory).not.toContain("Di Mira.");
         expect(await ok("view", "--as", "Varro")).not.toContain("Di Mira.");
     });
 
-    it("gives another character their last three lines, hidden ones, with their own rule; the player character none", async () => {
+    it("gives another character their last eight lines, hidden ones, with their own rule; the player character none", async () => {
         expect(await ok("view", "--as", "Varro")).toContain(
             "Your diary: nothing yet. When you write in it: first an image that stayed with you, then how you took what you lived, even what you would show no one: no one reads it but you; "
                 + "whom you trust or fear, what you mean to do, only if it weighs; never what happened (Lived keeps it), nor a secret or a plan your page already holds.",
         );
 
-        for (const text of ["Uno.", "Due.", "Tre.", "Quattro."]) {
+        for (const text of ["Uno.", "Due.", "Tre.", "Quattro.", "Cinque.", "Sei.", "Sette.", "Otto.", "Nove."]) {
             await ok("thoughts", "Varro", text);
         }
 
         const memory = await ok("view", "--as", "Varro");
-        expect(memory).toContain("Your diary, the last lines:\n- day 1, 18:00 · Due.\n- day 1, 18:00 · Tre.\n- day 1, 18:00 · Quattro.\nWhen you write in it: first an image that stayed with you");
+        expect(memory).toContain(
+            "Your diary, the last lines:\n- day 1, 18:00 · Due.\n- day 1, 18:00 · Tre.\n- day 1, 18:00 · Quattro.\n- day 1, 18:00 · Cinque.\n- day 1, 18:00 · Sei.\n- day 1, 18:00 · Sette.\n- day 1, 18:00 · Otto.\n- day 1, 18:00 · Nove.\nWhen you write in it: first an image that stayed with you",
+        );
         expect(memory).not.toContain("Uno.");
         expect(await ok("view", "--as", "Kira")).not.toContain("Your diary");
     });

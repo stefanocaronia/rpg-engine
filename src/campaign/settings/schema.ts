@@ -100,9 +100,9 @@ export const settingsSchema = z.object({
     ),
     units: z.enum(unitSystems).optional().describe("the units of measure of the story: metric or imperial"),
     voices: z.enum(voiceWays).optional().describe(
-        "who voices the characters, where the AI app has subagents, from the master to the characters: master (the master, always), auto (at key moments, as the master chooses, "
-            + "a character answers as a subagent of its own, knowing only what it knows), important (always a subagent for the companions and the characters with kind main), "
-            + "always (always a subagent, for everyone); unset, auto",
+        "who voices the characters, from the master to the characters: master (the master, always), auto (when the player talks with one in earnest and at key moments, "
+            + "the character speaks for themselves, knowing only what they know), important (always, for the companions and the characters with kind main), "
+            + "always (for everyone); unset, auto",
     ),
     character: z.enum(characterWays).optional().describe(
         "how the player character comes in session zero: made with the player, made by the master from a few words of theirs, or the player's own, a character they bring, at the level it has",

@@ -77,12 +77,13 @@ export function WidgetChips({ where }: { where: "row" | "top"; })
 /**
  * The cards of the widgets that stand in this place, or at the end of this page, in their order; in a page, then the cards its packages' page code puts there
  * (D-511), given whose sheet it is and what the page shows. Nothing where none does. `lead`, in the Scene: only the cards whose order is below 0, which stand
- * before its map, on a phone each a row of its chip or its says that opens it in a sheet (API 23); `lead` false, the others and the packages' own.
+ * before its map, on a phone each a row of its chip or its says that opens it in a sheet (API 23); `lead` false, the others and the packages' own. In the
+ * sheet, those and the packages' own below 0 stand before its groups (API 34).
  */
 export function WidgetCards({ place, page, who, view, lead }: { place: "side" | "page"; page?: WidgetPage; who?: string | undefined; view?: unknown; lead?: boolean; })
 {
     const widgets = inPlace(useContext(WidgetsContext), place, page).filter((widget) => (widget.shows?.parts !== undefined || widget.shows?.note !== undefined) && (lead === undefined || lead === widget.order < 0));
-    const own = place === "page" && page !== undefined && lead !== true ? <PackageCards page={page} who={who} view={view} /> : null;
+    const own = place === "page" && page !== undefined && (lead !== true || page === "sheet") ? <PackageCards page={page} who={who} view={view} lead={lead === true} /> : null;
     const rows = useMedia(phoneWidth) && lead === true;
     const [opened, setOpened] = useState<string | undefined>(undefined);
     // The row that opened the sheet, where the focus goes back once it closes.
@@ -129,21 +130,21 @@ export function WidgetCards({ place, page, who, view, lead }: { place: "side" | 
 
 /**
  * The cards the page code of the campaign's packages puts in a page (D-511), the system's first, each package's in their order; `rail`, those of the sheet's
- * rail, drawn among its groups with no box of their own, so that a rail without any stays empty.
+ * rail, drawn among its groups with no box of their own, so that a rail without any stays empty; `lead`, those that stand before the sheet's groups.
  */
-export function PackageCards({ page, who, view, rail = false }: { page: CodeCardPage; who?: string | undefined; view?: unknown; rail?: boolean; })
+export function PackageCards({ page, who, view, rail = false, lead = false }: { page: CodeCardPage; who?: string | undefined; view?: unknown; rail?: boolean; lead?: boolean; })
 {
     const modules = useContext(ModulesContext);
-    const cards = modules.map((module) => <ModuleCards key={module.package} module={module} page={page} who={who} view={view} rail={rail} />);
-    return modules.length === 0 ? null : rail ? <>{cards}</> : <div class="widget-cards on-page package-cards">{cards}</div>;
+    const cards = modules.map((module) => <ModuleCards key={module.package} module={module} page={page} who={who} view={view} rail={rail} lead={lead} />);
+    return modules.length === 0 ? null : rail ? <>{cards}</> : <div class={`widget-cards on-page package-cards${lead ? " lead" : ""}`}>{cards}</div>;
 }
 
 /** One package's cards in a page, once its module came; one that did not load says so in a card of its own, with its error, at the page's end. */
-function ModuleCards({ module, page, who, view, rail }: { module: ShownModule; page: CodeCardPage; who?: string | undefined; view?: unknown; rail: boolean; })
+function ModuleCards({ module, page, who, view, rail, lead }: { module: ShownModule; page: CodeCardPage; who?: string | undefined; view?: unknown; rail: boolean; lead: boolean; })
 {
     const owner = codeOfModule(module);
     const loaded = usePageModule(owner);
-    const cards = cardsIn(loaded, page, rail);
+    const cards = cardsIn(loaded, page, rail, lead);
 
     if (cards instanceof Error) {
         const id = titleId(`${module.package}.broken`);

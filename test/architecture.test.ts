@@ -101,6 +101,9 @@ describe("architecture", () => {
             "cli/open.ts",
             // The hosts' own programs, looked for in the folders of the PATH, the player's home and npm's packages, for the table's chat with the master.
             "master/program.ts",
+            // Who a character is, in the folder of the engine's data where their own chat runs, and those folders (D-681).
+            "master/role.ts",
+            "server/table/chat/voices/chats.ts",
             // OpenCode's settings files, the player's own and those above its folder, read for the MCP servers the engine's OpenCode turns off (T-279).
             "core/opencode.ts",
             // The trace of a chat's lines with its host, in a file the table's environment names, never the campaign's.

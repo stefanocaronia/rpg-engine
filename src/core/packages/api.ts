@@ -156,10 +156,10 @@ export interface GameView
      */
     page(name: string): GamePage | undefined;
     /**
-     * The open scene: its title, when it opened, and in a fight its round and whose turn it is (D-505); who is in it, characters and copies by name; with turns,
+     * The open scene: its id, the same while it is open and never another's (API 34), its title, when it opened, and in a fight its round and whose turn it is (D-505); who is in it, characters and copies by name; with turns,
      * who takes them in order; who attacks the party, when the master marked someone. Undefined when none is open.
      */
-    scene(): { title: string; opened?: string; round?: number; turn?: string; with: string[]; order?: string[]; hostile?: string[]; } | undefined;
+    scene(): { id?: string; title: string; opened?: string; round?: number; turn?: string; with: string[]; order?: string[]; hostile?: string[]; } | undefined;
     /** A setting of the campaign, as mentor, or one the package adds, with the value that holds until the player chooses (API 33); undefined when it has none. */
     setting(name: string): string | undefined;
     /** Whether two names are the same, as the engine compares them: case and accents aside. */

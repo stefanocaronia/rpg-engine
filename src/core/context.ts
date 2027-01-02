@@ -69,6 +69,8 @@ export interface Context
     told?: Set<string>;
     /** Whether the campaign had the character agent as the MCP server started, in each host that has agents (D-490, D-580): the chat of that host then gets Voices. */
     characterAgents?: Partial<Record<HostId, boolean>>;
+    /** The characters of the story, each with a chat of their own beside the master's (D-681): at a campaign's table alone. */
+    voices?: CharacterVoices;
     /** The link of the player's dashboard, when the MCP server serves one (D-270); status gives it. */
     dashboard?: string;
     /** Whether another chat of the campaign, still open, serves the dashboard at that link, which this chat takes over once it closes (D-577). */
@@ -113,6 +115,8 @@ export interface Context
     pageFolder?: string;
     /** Codex and Claude Code on this computer, installed and signed in with the player's yes (D-424); missing outside the MCP server, as in tests. */
     helpers?: Helpers;
+    /** The chats the campaign's table kept, as the player read them, the characters' own words too (D-681): what a host's copy of them lacks; missing elsewhere. */
+    tableChats?: (root: string) => TableChatKept[];
     /** Where the AI hosts keep their chats on this computer, which the MCP server copies into the campaign (T-225); missing elsewhere, as in tests. */
     chatFolders?: ChatFolders;
     /**
@@ -135,6 +139,68 @@ export function forgetChat(context: Context): void
     context.chat = { calls: 0 };
     context.characterAgents = undefined;
     context.chatFolders = undefined;
+}
+
+/**
+ * The characters of the story, each in a chat of their own that the table opens in the master's app (D-681): a character knows only what their page and the
+ * scene gave them, hears what is said while they are there, and answers in words the page shows as they come.
+ */
+export interface CharacterVoices
+{
+    /** Whether a character can answer: the table's own chat with the master is open. */
+    ready(): boolean;
+    /** A character's answer to the moment they are in, one character at a time, in the order asked; or why they could not give it, never thrown. */
+    answer(asked: VoiceAsked, signal?: AbortSignal): Promise<VoiceAnswer>;
+    /** Who spoke for themselves in the story since a moment, in milliseconds, by their pages' names, and when they last did. */
+    spoke(since: number): { name: string; at: number; }[];
+    /** What a character writes of a moment for themselves, asked where the story does not show it, as their diary; none where they could not. */
+    writes(asked: Omit<VoiceAsked, "told">, signal?: AbortSignal): Promise<string | undefined>;
+}
+
+/** The moment a character answers: who they are, what they heard, and what the master adds. */
+export interface VoiceAsked
+{
+    /** The character's page, and the name the player knows them by, where they do. */
+    name: string;
+    shown?: string;
+    /** The page's other names, one it had before among them, which older messages keep. */
+    aliases?: string[];
+    /** Who they are and how they answer, for a chat that opens; what they know now, a line of which that is new a chat already open is told. */
+    role: string;
+    knows: string;
+    /** When they were there to hear the story, in milliseconds of real time, and whether it `began` as the scene did, `after` one without them ended, or as they came into it; empty for who was not. */
+    there: { from: number; to?: number; began?: "scene" | "entry"; after?: number; }[];
+    /** How they call who said the player's words: the character who speaks, where more than one plays. */
+    caller: (speaker?: string) => string;
+    /** The story that leads to the moment, which the page shows first; what they see and hear that it has not told. */
+    told?: string;
+    moment?: string;
+    /** What was said of late that they did not hear or see, in its own words. */
+    unheard?: string[];
+}
+
+/**
+ * What a character answered: their words and gestures, which the page `shown` shows already, and what they keep to themselves; or that the words were not for
+ * them but for who is out of the story, `aside`; why they could not. Or, where nothing was asked, the passages given as not heard that no one said; or those
+ * `by` another did not hear, which these would, or the player's words `before` they came in, or an exchange
+ * in `earnest`, out of the story, of which the master said nothing: each asked once, as one is easily forgotten.
+ */
+export type VoiceAnswer =
+    | { passage: string; keeps?: string; shown: boolean; }
+    | { aside: true; }
+    | { failed: string; }
+    | { notSaid: string[]; }
+    | { unsure: { passage: string; by: string; }[]; }
+    | { before: string; }
+    | { earnest: string[]; };
+
+/** A chat of the campaign's table as it is read back: its name, its messages, each with when it was written, and the ids its hosts keep their copies of it under. */
+export interface TableChatKept
+{
+    host: string;
+    id: string;
+    messages: { who: "player" | "master"; at: string; text: string; }[];
+    sessions: string[];
 }
 
 /** A model an AI app of this computer offers, as its own list says it: its id, its name, its efforts lowest first, the app's own default, paid by the answer. */

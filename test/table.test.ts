@@ -729,7 +729,7 @@ describe("what the table keeps from going wrong", () => {
         const place = placeOf();
         const heard = await listenerAt(place, (socket) => socket.destroy());
         const environment = { SECRET_KEY: "hunter2", PATH: "/bin", CLAUDE_CODE_SESSION_ID: "chat-1", CLAUDE_CODE_ENTRYPOINT: "cli", CLAUDE_CONFIG_DIR: "/c", CODEX_HOME: "/x", RPG_TABLE_MASTER: "token" };
-        expect(await pipeToTable(folder, new PassThrough(), new PassThrough(), { home, version, environment })).toBeUndefined();
+        expect(await pipeToTable(folder, new PassThrough(), new PassThrough(), { home, version, environment })).toBe(1);
         await until(() => heard.length > 0, "the hello heard");
         const said = JSON.parse(heard[0]) as { environment: Record<string, string>; };
         expect(said.environment).toEqual({ CLAUDE_CODE_SESSION_ID: "chat-1", CLAUDE_CODE_ENTRYPOINT: "cli", CLAUDE_CONFIG_DIR: "/c", CODEX_HOME: "/x", RPG_TABLE_MASTER: "token" });
@@ -1411,6 +1411,17 @@ describe("rpg mcp at its campaign's table", () => {
         expect(await pipeToTable(table.place.root, new PassThrough(), new PassThrough(), { home, version, environment: {} })).toBeUndefined();
         expect(Date.now() - started).toBeLessThan(1000);
         expect(existsSync(placeFile)).toBe(false);
+    });
+
+    it("never has the chat the table opened play apart from it where the table is slow: it ends, and says why; a chat opened by hand serves itself", async () => {
+        const place = placeOf();
+        await listenerAt(place, () => undefined);
+        const said: string[] = [];
+        const piping = (environment: Record<string, string>): Promise<number | "busy" | undefined> => pipeToTable(folder, new PassThrough(), new PassThrough(), { home, version, environment, wait: 50, log: (line) => said.push(line) });
+        expect(await piping({})).toBeUndefined();
+        expect(said).toEqual([]);
+        expect(await piping(tableChat)).toBe(1);
+        expect(said.join("\n")).toContain("The campaign's table does not answer");
     });
 
     it("pipes the chat's lines to the table and its answers back, and leaves the input untouched where there is no table", async () => {

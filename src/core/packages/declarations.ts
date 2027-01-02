@@ -29,9 +29,9 @@ export type { CardPage, FigureSize };
  * 32 what a form takes from a creature's page (down's forms, with takes and best), 33 the settings
  * an extension adds to the player's (settings), a value that holds until another is chosen (default) and a setting of the player's own words (text), and
  * where on Earth the party is in a real city (party's earth), the player's own time (clock), the credit of a card's data (credit), and a
- * page a package's code creates (create).
+ * page a package's code creates (create), 34 which opening of a scene is open (scene's id), and a card of the sheet before its groups, in its rail too (order below 0).
  */
-export const packageApi = 33;
+export const packageApi = 34;
 
 /**
  * Our game systems (D-513): the name a campaign gives each, which package install takes alone, its package, and what it is; the setup offers them even when
@@ -113,7 +113,7 @@ export interface DeclaredWidget
     where?: ChipRow;
     /** The page of a card that stands in one. */
     page?: CardPage;
-    /** Its order among the cards of its place, the lowest first; a card of the Scene below 0 stands before its map, from 0 at its end. */
+    /** Its order among the cards of its place, the lowest first; one of the Scene below 0 stands before its map, one of the sheet before its groups, from 0 at the end. */
     order: number;
 }
 

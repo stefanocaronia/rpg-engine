@@ -18,6 +18,7 @@ import { openScene, sceneMembers, scenePlace, updateScene } from "../shared/scen
 import { playerName, refuseSeenNamed } from "../shared/scene/seen.ts";
 import { countersText } from "../shared/sheet/counters.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
+import { diariesAtEnd } from "../voice/diary.ts";
 import { close, closedText } from "./close.ts";
 import { memberNamed, membersText, namedMembers } from "./members.ts";
 import { addTo, openNew } from "./open.ts";
@@ -96,7 +97,10 @@ export const scene = defineCommand({
         const world = campaignWorld(root, context);
 
         if (input.action === "close") {
+            const diaries = diariesAtEnd(root, context, world);
             const closed = close(root, world, input.summary ?? "", context);
+            // Who spoke for themselves in it writes their diary, apart from the call (D-681).
+            diaries();
             // The save made at the end of the scene commits it already; a scene closed with no save is committed here (D-576).
             const firstLine = input.summary?.trim().split(/\r?\n/)[0] ?? "";
             void commitCampaign(root, firstLine === "" ? "rpg: scene closed" : `rpg: scene closed, ${firstLine}`);

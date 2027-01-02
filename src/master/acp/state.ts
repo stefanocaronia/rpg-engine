@@ -12,6 +12,8 @@ export interface State extends ChatState<Turn>
     /** The chat taken up, and the session the agent opened. */
     resumed?: string;
     session?: string;
+    /** A character's own chat (D-681): who it is, until it is written before the chat's first words. */
+    role?: string;
     /** What the agent can do, as it answered the first request. */
     capabilities: Message;
     /** The options of the session's configuration as the agent last told them. */

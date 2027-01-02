@@ -103,6 +103,8 @@ You say what you try; the master says what happens. It never decides for your ch
 
 Out of the story, press the dashed bubble beside the field before you write, or write `[OOC: …]` (out of character): *[OOC: How does grappling work?]* You can ask the master the rules, or how the dashboard works.
 
+**The characters who matter** speak for themselves. Each knows only what they know and what they heard while they were there; they may refuse you, lie or keep a secret. In **Settings** you choose whether it happens at the moments that count or at every line.
+
 When the master asks you something, answer with its buttons or in your own words. You can also act from your sheet: click a weapon, a spell or an item, and choose what to do.
 
 **Standing orders**: tell your companions something that should last, such as *From now on, always leave one alive*. The master keeps it until you lift it.

@@ -124,6 +124,8 @@ export interface PageChat
         toolKind?: ToolKind;
         action?: string;
         writes?: boolean;
+        /** A character is speaking for themselves (D-681), by the name the player knows them by, where they do. */
+        speaks?: { name?: string; };
         answers?: true;
         changes?: true;
         memory?: { used: number; limit: number; };
@@ -140,16 +142,28 @@ export interface PageChat
 /**
  * A message of the chat: words of the player's, the master's or the table's, a line of the table marked with what it says; a question of the master's and
  * how it ended; a roll the player may see. `work`, the master's words with a call after them, their work and no story (T-511). `speaker`, the player
- * character who said the player's words, where more than one plays (T-273). `fightTurn` marks the first message of a fight's turn the master passed to after telling the one before (T-402);
+ * character who said the player's words, where more than one plays (T-273). `voice`, the character whose own chat wrote these words of the story, and
+ * `unheard`, by a character's page, what of a message they did not hear (D-681): kept in the campaign, `unheard` and the page never sent. `fightTurn` marks the first message of a fight's turn the master passed to after telling the one before (T-402);
  * `sight`, beside it, the player's view as that one passed, which the page shows while it holds this one back (T-408).
  */
 export type PageMessage =
     & (
-        | ({ id: number; from: "player" | "master" | "table"; text: string; marks?: StoryMarks; files?: string[]; work?: true; speaker?: string; } & LineMark)
+        | ({ id: number; from: "player" | "master" | "table"; text: string; marks?: StoryMarks; files?: string[]; work?: true; speaker?: string; voice?: Voiced; unheard?: Record<string, string[]>; } & LineMark)
         | { id: number; from: "asked"; text: string; title?: string; options: string[]; state: "waiting" | "answered" | "left"; answer?: string; }
         | { id: number; from: "roll"; text: string; roll: ShownRoll; }
     )
     & { fightTurn?: true; sight?: TurnSight; };
+
+/**
+ * Who wrote a passage of the story in a chat of their own (D-681): the name the player knows them by, where they do; and for the campaign alone, never the
+ * page, their page's name and what they kept to themselves.
+ */
+export interface Voiced
+{
+    shown?: string;
+    page?: string;
+    keeps?: string;
+}
 
 /**
  * The player's view as a turn of a fight passed (T-408): the party, the open scene, the master's face, and of the place who is there, where they stand on

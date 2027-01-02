@@ -48,7 +48,7 @@ function readConfig(state: State, then: () => void): void
 
         heard = true;
         cancel();
-        state.others = isObject(servers) ? Object.keys(servers).filter((name) => name !== rpgServer) : [];
+        state.others = isObject(servers) ? Object.keys(servers).filter((name) => name !== rpgServer || state.role !== undefined) : [];
         then();
     };
 
@@ -133,7 +133,9 @@ function openThread(state: State): void
     // Codex summarizes the thread by itself past the point the table gives.
     const compact = state.compactAt === undefined ? {} : { model_auto_compact_token_limit: state.compactAt };
     const config = { ...(effort === undefined ? {} : { model_reasoning_effort: effort }), ...(state.allowed.includes("web") ? {} : { web_search: "disabled" }), ...compact, ...servers };
-    const options = { cwd: state.folder, model: state.model.asked, approvalPolicy: "on-request", sandbox: "read-only", config };
+    // A character's own chat is who it is in place of Codex's own instructions, and Codex keeps no copy of it (D-681).
+    const role = state.role === undefined ? {} : { baseInstructions: state.role, ephemeral: true };
+    const options = { cwd: state.folder, model: state.model.asked, approvalPolicy: "on-request", sandbox: "read-only", config, ...role };
     const resumed = state.resumed;
 
     if (resumed === undefined) {

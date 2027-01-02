@@ -23,7 +23,7 @@ export const diceWays = ["digital", "physical"] as const;
 export const masterRollWays = ["behind the screen", "in view"] as const;
 
 /**
- * Who voices the characters (D-490), where the AI app has subagents: a character as a subagent of its own at key moments, the master chooses (auto); the master
+ * Who voices the characters (D-490, D-681): a character for themselves, when the player talks with them in earnest and at key moments (auto); the master
  * always; always for the companions and the main characters; always for everyone.
  */
 export const voiceWays = ["master", "auto", "important", "always"] as const;

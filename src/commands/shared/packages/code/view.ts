@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { readTextSetting } from "../../../../campaign/index.ts";
 import type { Context } from "../../../../core/context.ts";
 import { type Formula, parseFormula } from "../../../../core/formula/index.ts";
+import { readLog } from "../../../../core/log.ts";
 import type { GameMoment, GamePage, GameView } from "../../../../core/packages/api.ts";
 import { files, isInside } from "../../../../core/store.ts";
 import { sameWord, valueNamed } from "../../../../core/text.ts";
@@ -82,6 +83,7 @@ export function gameViewOf(root: string, context: Context, code: CodePackage): G
         scene: () => {
             const scene = readOpenScene(root).scene;
             return scene === undefined ? undefined : {
+                ...sceneId(root, scene),
                 title: scene.title,
                 ...(scene.opened === undefined ? {} : { opened: scene.opened }),
                 ...(scene.round === undefined ? {} : { round: scene.round }),
@@ -99,6 +101,13 @@ export function gameViewOf(root: string, context: Context, code: CodePackage): G
         sameName: (one, other) => sameWord(one, other, campaignSystemWords(root, context)),
         state: { read: () => readPackageState(root, code) },
     };
+}
+
+/** Which opening of a scene is open, by its line of the log: two of one title, opened at the same time of the game, are two; none when written by hand. */
+function sceneId(root: string, scene: Scene): { id?: string; }
+{
+    const last = readLog(root).findLast((entry) => entry.type === "scene-opened" || entry.type === "scene-closed");
+    return last?.type === "scene-opened" && last.data.title === scene.title ? { id: last.id } : {};
 }
 
 /** The real city a character is in, by the name it was looked up by, with its centre; nothing elsewhere, or before the city was found. */

@@ -142,6 +142,11 @@ export interface MasterOptions
      * host's own settings. A host that does not key its hooks' trust leaves it out.
      */
     trustedHooks?: Record<string, string>;
+    /**
+     * For the chat of a character of the story, not the master's (D-681): who it is and how it answers, in place of the host's own instructions where the host
+     * can take them so. Such a chat has no MCP server and no tool, whatever `allowed` says, and the host keeps no copy of it where it can be told.
+     */
+    role?: string;
     /** The environment of the host's process. */
     environment: NodeJS.ProcessEnv;
     /** The tokens of context at which the host summarizes the chat by itself, where it can be told; the host's own point where not given. */

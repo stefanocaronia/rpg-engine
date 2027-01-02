@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { LineProcess } from "../src/core/process.ts";
@@ -144,6 +144,23 @@ describe("the master in OpenCode", () => {
             expect(host.written[0].params).toMatchObject({ protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false } });
             expect(host.written[1].params).toEqual({ cwd: folder, mcpServers: [] });
         });
+    });
+
+    it("holds a character's own chat with who they are in place of its instructions, no tool nor title, and deletes its copy of it as the chat closes, where it can (D-681)", async () => {
+        for (const can of [true, false]) {
+            const opening = begin();
+            (opening[1].msg.result as { agentCapabilities: Message; }).agentCapabilities = { sessionCapabilities: can ? { delete: {} } : {} };
+            const room = makeTempFolder();
+            const asked = { dir: "in" as const, msg: { jsonrpc: "2.0", id: 900, method: "session/delete", params: { sessionId: "ses_1" } } };
+            const { chat, host, events, until } = play([...opening, ...newSession(), ...turn("Hello", text("Fine")), ...(can ? [asked] : [])], { folder: room, role: "You are Mira.", allowed: tableKinds });
+            chat.send("Hello");
+            await until(() => turnEnds(events).length === 1);
+            expect(JSON.parse(readFileSync(join(room, "opencode.json"), "utf8"))).toEqual({ agents: { build: { system: "You are Mira." } } });
+            expect(JSON.parse(String(host.started?.options.env?.OPENCODE_CONFIG_CONTENT))).toEqual({ ...fence(), agents: { build: { disabled: false, permissions: [rule("*", "deny")] }, title: { disabled: true } } });
+            chat.close(true);
+            expect(host.written.filter((message) => message.method === "session/delete").map((message) => message.params)).toEqual(can ? [{ sessionId: "ses_1" }] : []);
+            expect(host.problems).toEqual([]);
+        }
     });
 
     describe("the model", () => {

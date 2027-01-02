@@ -55,7 +55,7 @@ export const view = defineCommand({
         + "Alone, it gives the player character and the companions, where they are and their numbers, the open quests, the open scene and the diary, without your reasons. "
         + "With a page, the page as the player character knows it: its introduction and public sections, of someone not of the party only those revealed, only the secrets they discovered, and the whole sheet of the character or a companion; "
         + "a page they do not know reads as one that does not exist. "
-        + "With as, the same for another character, for the character agent voicing them: alone, their page, now, the pages they know in a line, the secrets they discovered and the scenes they lived. "
+        + "With as, the same for another character, as they know it: alone, their page, now, the pages they know in a line, the secrets they discovered and the scenes they lived. "
         + "Example: page Varro; or diary 30.",
     writingDescription: "What the author sees on the dashboard: every page whole, secrets and numbers included, every quest, the map with every place; no character's view, "
         + "as nothing is played here. With adventure, its chapters in order, their pages and what each lacks; page gives a page's text. Use show to read a page as you write it. "
@@ -80,7 +80,7 @@ export const view = defineCommand({
         decks: z.boolean().optional().describe("for the dashboard: the decks of cards the player sees, with their table, hands, discards and back; cards plays them"),
         adventure: z.boolean().optional().describe("while an adventure is written: its chapters in order, their pages and what each still lacks"),
         print: z.boolean().optional().describe("for the dashboard, while an adventure is written: all it prints"),
-        as: z.string().optional().describe("for a character agent: the character whose view this is, other than the player's; alone or with page"),
+        as: z.string().optional().describe("the character whose view this is, other than the player's; alone or with page"),
         focus: z.string().optional().describe(
             "for the dashboard: one of the party whose place, map and squares it gives; a player character also comes to the foreground; if left out, the place of whose turn it is, else of a player character in the open scene",
         ),
