@@ -4,8 +4,9 @@ import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { homedir } from "node:os";
 import { chatFolders } from "../../chats/index.ts";
-import { chooseFolder, type ChosenFolder, type FolderAsked } from "../../confirm/index.ts";
+import { chooseFolder, type ChosenFolder, type FolderAsked, systemConfirm } from "../../confirm/index.ts";
 import { type ChatFolders, type Context, defaultContext, type Helpers, packagesFolder, userDataFolder } from "../../core/context.ts";
+import { downloadBytes } from "../../core/download.ts";
 import type { HostId } from "../../core/hosts.ts";
 import { childrenEnded, guardProcess } from "../../core/process.ts";
 import { refusalWords } from "../../core/refusal.ts";
@@ -23,6 +24,7 @@ import type { TableStarter } from "./open.ts";
 import { type LauncherPlace, readLauncher, removeLauncher, writeLauncher } from "./place.ts";
 import { answerLauncher, type LauncherServed } from "./routes.ts";
 import { findLauncher, type LauncherProbed, type LauncherThere } from "./start.ts";
+import { isUnfinished, removeUnfinished } from "./unfinished.ts";
 
 /** A launcher at work: its page's link, its place, its end, and what ends it. */
 export interface Launcher
@@ -117,8 +119,9 @@ export async function runLauncher(given: LauncherRunOptions = {}): Promise<numbe
     const log = (line: string): boolean => process.stderr.write(`${line}\n`);
     const userHome = given.userHome ?? homedir();
     // The programs whose accounts the page reads, signs in and installs are the caller's to give: `rpg launcher` gives this computer's.
-    // npm, which installs one of our game systems chosen for a new campaign where this computer lacks it.
-    const context: Context = { ...defaultContext(userHome), packages: npmPackages(packagesFolder()) };
+    // npm, which installs one of our game systems chosen for a new campaign where this computer lacks it; and what brings an adventure: the web, and the
+    // window that asks the player's yes to an extension it needs which is not ours.
+    const context: Context = { ...defaultContext(userHome), packages: npmPackages(packagesFolder()), download: downloadBytes, confirm: systemConfirm(process.platform, process.env) };
     const options: LauncherOptions = { home: userDataFolder(), userHome, platform: process.platform, version: getVersion(), context, log, chatFolders: chatFolders(process.env, userHome), ...given };
     const opened = await openLauncher(options);
 
@@ -196,11 +199,22 @@ export async function openLauncher(options: LauncherOptions): Promise<LauncherOp
         }
 
         settle();
+        clearOnStart(options);
         copyChatsOnStart(options);
         return launcher;
     }
 
     return { refused: "rpg launcher: no port is free on this computer for the launcher's page. Close the programs you do not need, or restart the computer, then try again." };
+}
+
+/** The campaign a launcher that is gone left halfway taken away; what keeps it on the disk leaves it to the next. */
+function clearOnStart(options: LauncherOptions): void
+{
+    try {
+        removeUnfinished(options.home);
+    } catch (error) {
+        options.log?.(`The launcher could not take away a campaign left halfway: ${error instanceof Error ? error.message : String(error)}`);
+    }
 }
 
 /**
@@ -321,6 +335,7 @@ function atWork(server: Server, port: number, options: LauncherOptions): Launche
 
     const end = (why: string): Promise<void> => {
         ending ??= (async () => {
+            served.stopMaking?.abort();
             clearInterval(looking);
             pages.forEach((page) => page.end());
             await new Promise((done) => {
@@ -345,13 +360,15 @@ function atWork(server: Server, port: number, options: LauncherOptions): Launche
         campaigns: async (): Promise<CampaignShown[]> => {
             const { faceReader } = await import("./faces.ts");
             const face = await faceReader(options.context, portraits);
-            return listCampaigns({
+            const listed = await listCampaigns({
                 home: options.home,
                 userHome: options.userHome,
                 answers: options.answers ?? (async (table) => typeof await probeTable(table, options.version, listProbeWait) === "object"),
                 ...(options.reach === undefined ? {} : { reach: options.reach }),
                 face,
             });
+            // One still being made is no campaign yet.
+            return listed.filter((campaign) => !isUnfinished(options.home, campaign.root));
         },
         portraits,
         hosts: () => offered().map((host) => (access === undefined ? host : { ...host, ...access.access(host.id) })),
@@ -360,6 +377,8 @@ function atWork(server: Server, port: number, options: LauncherOptions): Launche
         picking: false,
         settled: false,
         making: { userHome: options.userHome, context: options.context, now: () => new Date(now()), models: (host) => models.known(host), tables },
+        asking: false,
+        opening: false,
         openWindow: oneWindowAtATime(options.openWindow ?? campaignWindow(options.platform)),
         openFolder: options.openFolder ?? ((folder, app) => openFolder(folder, app, options.platform, environment)),
         vsCode: options.vsCode ?? (() => vsCodeProgram(options.platform, environment, realSystem.exists) !== undefined),
@@ -386,7 +405,7 @@ function atWork(server: Server, port: number, options: LauncherOptions): Launche
             paged = true;
             lastBusy = now();
             access?.followWork();
-        } else if (programsAtWork()) {
+        } else if (programsAtWork() || served.stopMaking !== undefined) {
             lastBusy = now();
         } else if (now() - lastBusy >= waitFor) {
             void end(paged ? "its last page went" : `no page and no request for ${Math.round(waitFor / 1000)} s`);

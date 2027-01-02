@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,84d4ba93,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,e81a60e7,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,1520e8a9,cb3f91d5 7157db71,74001149,ed123372,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,91b6a1c9,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
 # RPG Engine: heildarleiðbeiningar
 
 **RPG Engine** lætur þig spila borðhlutverkaleik með **gervigreind sem sögumann**. Þú spilar í **yfirlitinu**, glugga á tölvunni þinni með persónublaðinu þínu, teningunum, kortunum, dagbókinni og **spjallinu** við sögumanninn.
@@ -10,7 +10,7 @@
 1. Settu upp **Node.js** frá [nodejs.org](https://nodejs.org) (LTS-útgáfuna).
 2. Opnaðu nýjan skipanaglugga og skrifaðu `npm install -g rpg-engine`. Ef Windows segir að keyrsla skripta sé óvirk skaltu skrifa `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, svara já og reyna aftur.
 3. Skrifaðu `rpg open`: það setur tákn RPG Engine á skjáborðið ([2.2](#22-installing)). Eftir það ræsirðu RPG Engine með tákninu.
-4. Ýttu á **Ný herferð**, gefðu henni nafn og ýttu á **Búa til** ([2.3](#23-a-new-campaign)).
+4. Ýttu á **Ný herferð**, veldu **Ný saga**, gefðu henni nafn og ýttu á **Búa til** ([2.3](#23-a-new-campaign)).
 5. Veldu í spjallinu gervigreindarforritið þitt og líkan þess ([2.4](#24-connect-your-ai)): Claude Code krefst greiddrar Claude-áskriftar, Codex ChatGPT-reiknings, ókeypis eða greidds. Ýttu á **Opna spjallið** og svo á **Byrja**.
 
 Fyrsta svarið getur tekið nokkrar mínútur. Síðan spyr sögumaðurinn hvernig þú vilt spila og þið búið til persónuna saman.
@@ -59,7 +59,7 @@ Ef uppsetningin mistekst skaltu athuga að `node --version` segi 24 eða hærra.
 
 ### 2.3 Ný herferð
 
-Ýttu á **Ný herferð** og gefðu henni **Nafn**, **Tungumál** og **Leikjakerfi**. Sögumaðurinn býr til afganginn með þér. Ýttu á **Búa til**: herferðin opnast í sérstökum glugga.
+Ýttu á **Ný herferð** og veldu **Ný saga** eða **Tilbúið ævintýri** ([6](#6-your-own-adventure)). Gefðu herferðinni **Nafn**, **Tungumál** og **Leikjakerfi**. Sögumaðurinn býr til afganginn með þér. Ýttu á **Búa til**: herferðin opnast í sérstökum glugga.
 
 Sögumaðurinn og yfirlitið tala tungumál herferðarinnar. Reglutexti fimmtu útgáfu er á ensku, frönsku, þýsku, ítölsku og spænsku; á öðru tungumáli segir sögumaðurinn þér hann á þínu tungumáli.
 
@@ -210,13 +210,15 @@ Ef þema gerir síðuna erfiða aflestrar skaltu bæta `#/settings/page` aftan v
 
 **Húsreglur**: Biddu sögumanninn, *[House rule: a natural 1 on an attack means you drop your weapon.]* Hann man regluna. Úrskurður, sem hann gefur einu sinni, gildir líka næst.
 
-**Viðbætur** bæta einhverju við leikinn, til dæmis veðri. Bættu þeim við í **Pakkar** eða biddu sögumanninn um það.
+**Viðbætur** bæta einhverju við leikinn, til dæmis veðri. Veldu þær þegar þú býrð til herferð, undir **Bættu einhverju við leikinn**, eða síðar í **Pakkar**, eða biddu sögumanninn um þær.
 
 ---
 
 ## 6. Þitt eigið ævintýri <!-- icon: world -->
 
 Ef þú ert ekki með skrifaðan heim býr sögumaðurinn til heim út frá forsendunni þinni og heldur honum.
+
+Til að spila tilbúið ævintýri skaltu ýta á **Ný herferð** og svo á **Tilbúið ævintýri**: veldu eitt af þeim sem birt eru á GitHub, eða gefðu upp tengil á ævintýrið eða `.zip` skrá þess. Þú sérð hvað það er og hvað það setur upp. Ekki er spurt um það sem ævintýrið ákveður sjálft, eins og leikjakerfið. Þú getur spilað það á öðru tungumáli: sögumaðurinn talar þitt mál, en nöfnin í ævintýrinu haldast eins og þau eru skrifuð. Undir **Höfundur mælir með** geturðu kveikt á viðbótunum sem gera ævintýrið betra: hver þeirra segir hvað hún gerir og hvað þú þarft að vita fyrst, og kemur forstillt. Ef þú kveikir ekki á þeim finnurðu þær síðar í **Pakkar**.
 
 Til að spila ævintýri eða bók sem þú átt skaltu hengja skrána við í spjallinu með bréfaklemmunni og biðja um það: *[Fluttu þetta ævintýri inn sem herferðina okkar. Segðu mér ekkert af því sem í því stendur.]* Eða skrifaðu slóðina að henni, til dæmis `D:\Books\adventure.pdf`: skrá utan herferðarinnar er aðeins lesin eftir að þú hefur samþykkt það. Best er að hún sé á textaformi, EPUB, Word eða PDF þar sem hægt er að velja textann.
 
@@ -230,7 +232,7 @@ Hér er ekkert spilað: meðhöfundurinn þekkir öll leyndarmál og ræðir þa
 
 Síðan **Ævintýri** er skjalið fyrir þann sem stýrir ævintýrinu: kaflar þess, persónur og fylkingar, leyndarmál. Það stækkar eftir því sem þú skrifar og sýnir hvað er enn **Þarf fyrir útflutning**. Ýttu á **Spyrja meðhöfundinn** við hlið línu til að láta hann fylla í eyðuna.
 
-Þegar ekkert vantar skaltu biðja meðhöfundinn um að flytja ævintýrið út, eða ýta á **Flytja út…** í **Pakkar**: þá færðu `.zip` skrá til að geyma eða gefa öðrum. Til að spila það skaltu búa til nýja herferð og bæta `.zip` skránni við í **Pakkar** með **Bæta við**.
+Þegar ekkert vantar skaltu biðja meðhöfundinn um að flytja ævintýrið út, eða ýta á **Flytja út…** í **Pakkar**: þá færðu `.zip` skrá til að geyma eða gefa öðrum. Til að spila ævintýrið skaltu ýta á **Ný herferð** og velja `.zip` skrána.
 
 Til að fá ævintýrið á pappír ýtirðu á **Prenta…** við hlið **Flytja út…**: það opnast sem bók með efnisyfirliti, kortum, tölunum úr leikjakerfinu sem það notar og aftast með blöðunum sem á að gefa spilurum, einu korti eða bréfi hvert, án leyndarmála. Veldu pappírinn og blöðin og prentaðu það síðan eða vistaðu það sem PDF. Ævintýri sem er enn í vinnslu er líka hægt að prenta, með því sem komið er.
 

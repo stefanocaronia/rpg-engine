@@ -321,6 +321,32 @@ describe("rpg package install", () => {
         expect((await rpg("package", "install", "omens")).output).toContain("The campaign already uses omens");
     });
 
+    it("sets an extension that comes later as the campaign's adventure suggests, in play too, telling the player what it does, and never over their choice (ADV-11)", async () => {
+        const harbour = makeTempFolder();
+        const suggests = "suggests: {omens: {version: 0.0.1, why: Signs in the sky., settings: {omens-from: birds, omens-lost: yes}}}";
+        mkdirSync(join(harbour, "world", "places"), { recursive: true });
+        writeFileSync(join(harbour, "world", "places", "The Pier.md"), "---\n---\n\nA pier.\n");
+        writeFileSync(join(harbour, "adventure.yaml"), `title: The Pier\nabout: A pier.\nlanguage: en\nversion: 1.0.0\n${suggests}\n`);
+        context = { ...context, confirm: windowAnswering("yes") };
+        await rpg("package", "install", "omens");
+        await rpg("package", "remove", "omens");
+        appendFileSync(
+            join(modules, "@rpgengine", "omens", "extension.yaml"),
+            "\nsettings:\n  omens-from:\n    about: where they come from\n    dice: {means: the dice, player: by the dice, default: true}\n    birds: {means: the birds, player: a service sees your address}\n",
+        );
+        expect((await rpg("package", "install", harbour)).output).not.toContain("omens-from");
+
+        const came = (await rpg("package", "install", "omens")).output;
+        expect(came).toContain("Set as the adventure The Pier suggests, and the player changes it when they want: omens-from birds. Tell the player off-game: a service sees your address. Not taken: omens-lost yes (");
+        expect(readFileSync(join(folder, "campaign.yaml"), "utf8")).toContain("omens-from: birds");
+
+        await rpg("config", "omens-from", "dice");
+        await rpg("package", "remove", "omens");
+        expect((await rpg("package", "install", "omens")).output).not.toContain("Set as the adventure");
+        expect(readFileSync(join(folder, "campaign.yaml"), "utf8")).toContain("omens-from: dice");
+        removeFolder(harbour);
+    });
+
     it("never runs a stranger's code nor lets its part take the place of the core's (D-441)", async () => {
         context = { ...context, terminal: true, confirm: windowAnswering("yes") };
         await rpg("package", "install", "@test/rumors");

@@ -3,6 +3,7 @@
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { readAdventureZip } from "../src/adventures/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { type PlayerSetting, setupQuestions } from "../src/commands/config/dashboard.ts";
 import { missingWithSystems } from "../src/commands/shared/campaign/offers.ts";
@@ -125,5 +126,66 @@ describe("the settings an extension adds (DAT-19)", () => {
         expect((await runCommandLine(["validate"], context)).output).toContain("a setting of the player's own words has no values");
         extension("  tides-from: {a: {means: a, default: true}, b: {means: b, default: true}}\n");
         expect((await runCommandLine(["validate"], context)).output).toContain("give default to one value at most");
+    });
+
+    it("come with an adventure that suggests the extension, where the campaign has it, new enough, and the player has not chosen (ADV-11)", async () => {
+        const suggesting = (version: string, setup = ""): string => {
+            const own = join(makeTempFolder(), "harbour");
+            mkdirSync(join(own, "world", "places"), { recursive: true });
+            writeFileSync(join(own, "world", "places", "Molo.md"), "---\n---\n\nUn molo.\n");
+            writeFileSync(
+                join(own, "adventure.yaml"),
+                `title: Il molo\nabout: Un molo.\nlanguage: it\nversion: 1.0.0\nsuggests:\n  tides: {version: ${version}, why: Il mare entra in casa., note: Chiede il porto., settings: {tides-from: harbour, tides-harbour: Trieste, difficulty: brutal}}\n${setup}`,
+            );
+            return own;
+        };
+
+        const campaign = (): string => readFileSync(join(folder, "campaign.yaml"), "utf8");
+        const before = campaign();
+        context = { ...context, confirm: { ask: () => Promise.resolve("yes") } };
+
+        const again = (text: string): void => {
+            removeFolder(folder);
+            mkdirSync(folder);
+            writeFileSync(join(folder, "campaign.yaml"), text);
+        };
+
+        expect(await ok("package", "install", suggesting("1.0.0"))).toContain("Its author chose for the player, who changes them when they want: tides-from harbour, tides-harbour Trieste.");
+        expect(campaign()).toMatch(/tides-from: harbour[\s\S]*tides-harbour: Trieste/);
+        // Another setting than the extension's own is no suggestion of it.
+        expect(campaign()).not.toContain("brutal");
+
+        // What an extension does is told with what suggests it alone: the setup's answers never set it unseen.
+        again(before);
+        const unseen = await ok("package", "install", suggesting("2.0.0", "setup: {tides-from: harbour}\n"));
+        expect(unseen).toContain("Not taken: tides-from harbour (an extension's setting goes in suggests).");
+        expect(campaign()).not.toContain("tides-from");
+
+        for (const [text, version] of [[before, "1.1.0"], [before.replace(/extensions:[\s\S]*$/, ""), "1.0.0"]]) {
+            again(text);
+            expect(await ok("package", "install", suggesting(version))).not.toContain("tides");
+            expect(campaign()).not.toContain("tides-from");
+        }
+    });
+
+    it("go out with the adventure being written, its extension suggested and not needed (ADV-11)", async () => {
+        const root = makeTempFolder();
+        const own: Context = { ...context, folder: root };
+
+        const run = async (...args: string[]): Promise<void> => {
+            const ran = await runCommandLine(args, own);
+            expect(ran.exitCode, ran.output).toBe(0);
+        };
+
+        await run("init", "--name", "Il molo", "--kind", "writing", "--system", "fake", "--language", "it");
+        appendFileSync(join(root, "campaign.yaml"), 'extensions:\n  "@rpgengine/tides": 1.0.0\n');
+        await run("write", "Molo", "--type", "place", "--text", "Un molo.");
+        await run("write", "Apertura", "--type", "topic", "--add", "tags=opening", "--set", "start=[[Molo]]", "--text", "Leggi [[Molo]].");
+        await run("config", "adventure", "suggests: {tides: {version: 1.0.0, why: Il mare entra in casa., settings: {tides-from: harbour}}}");
+        await run("package", "export");
+        const { manifest } = readAdventureZip(readFileSync(join(root, "exports", "Il molo.adventure.zip")), "Il molo");
+        expect(manifest.needs.extensions).toEqual({});
+        expect(manifest.suggests).toEqual({ tides: { version: "1.0.0", why: "Il mare entra in casa.", settings: { "tides-from": "harbour" } } });
+        removeFolder(root);
     });
 });

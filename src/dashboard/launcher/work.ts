@@ -2,16 +2,44 @@
 // a time, with what went wrong.
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { HostWish } from "../api.ts";
+import type { Suggested } from "../packages/suggested.tsx";
 import { markedAddress } from "../shell/window.ts";
 import { t } from "../text.ts";
-import { addCampaign, type CampaignWish, changeHost, createCampaign, forgetCampaign, type LauncherNow, type ListedCampaign, openCampaign, pickFolder, readLauncher, showFolder } from "./api.ts";
+import {
+    addCampaign,
+    type AdventureShown,
+    type AdventuresOffered,
+    type CampaignWish,
+    changeHost,
+    createCampaign,
+    type ExtensionsOffered,
+    forgetCampaign,
+    type LauncherNow,
+    type ListedCampaign,
+    openCampaign,
+    pickFolder,
+    readAdventure,
+    readExtensions,
+    readLauncher,
+    readOffered,
+    readSuggested,
+    showFolder,
+    stopMaking,
+} from "./api.ts";
 import { type CampaignKind, folderName, listedAt } from "./campaigns.ts";
 
-/** What the page is doing: a campaign being opened, by its folder, or one being made or added; with the words that say so. */
+/**
+ * What the page shows beside the list: itself; a new campaign, its first question, the choice of an adventure someone wrote, then the form; or the form of a new
+ * adventure to write.
+ */
+export type View = "list" | "ask" | "choose" | CampaignKind;
+
+/** What the page is doing: a campaign being opened, by its folder, one being made or added, or an adventure being read, by its link; with the words that say so. */
 export interface Doing
 {
-    what: "opening" | "creating" | "adding";
+    what: "opening" | "creating" | "adding" | "reading";
     root?: string;
+    link?: string;
     words: string;
 }
 
@@ -24,8 +52,9 @@ export function useLauncherWork(asked: string | undefined)
     const [launcher, setLauncher] = useState<LauncherNow>();
     // The launcher does not answer: said in place of the list.
     const [away, setAway] = useState<string>();
-    // The list, or the form of a new campaign or of a new adventure.
-    const [view, setView] = useState<"list" | CampaignKind>("list");
+    const [view, setView] = useState<View>("list");
+    // The view the player came from, for the focus to go back where it was.
+    const [from, setFrom] = useState<View>("list");
     const [doing, setDoing] = useState<Doing>();
     // What went wrong: with a campaign of the list, by its folder; else with what the page was asked beside it. With the file of the table's log, where
     // a table did not start.
@@ -34,6 +63,18 @@ export function useLauncherWork(asked: string | undefined)
     const [told, setTold] = useState("");
     const reads = useRef(0);
     const askedOnce = useRef(asked);
+    // The catalog's adventures, once asked; the one read, which is told before it is played; and which reading is the last.
+    const [offered, setOffered] = useState<AdventuresOffered>();
+    // The extensions npm offers, once asked.
+    const [extensions, setExtensions] = useState<ExtensionsOffered>();
+    const [adventure, setAdventure] = useState<AdventureShown>();
+    // What that adventure suggests, once told.
+    const [suggested, setSuggested] = useState<Suggested[]>();
+    // The player stopped the campaign being made: being undone, then that nothing is left of it.
+    const [stopping, setStopping] = useState(false);
+    const [stopped, setStopped] = useState(false);
+    const isStopped = useRef(false);
+    const readings = useRef(0);
 
     const read = (): void => {
         const reading = ++reads.current;
@@ -70,6 +111,7 @@ export function useLauncherWork(asked: string | undefined)
     }, []);
 
     const start = (next: Doing): void => {
+        setStopped(false);
         setProblem(undefined);
         setDoing(next);
         setTold(next.words);
@@ -89,7 +131,7 @@ export function useLauncherWork(asked: string | undefined)
         window.close();
         window.setTimeout(() => {
             setDoing(undefined);
-            setView("list");
+            show("list");
             read();
         }, closeWait);
     };
@@ -137,7 +179,7 @@ export function useLauncherWork(asked: string | undefined)
     /** A folder that holds a campaign: chosen, listed, then opened. */
     const openFolder = async (): Promise<void> => {
         start({ what: "adding", words: "" });
-        const folder = await pick(t("Open a folder…"));
+        const folder = await pick(t("Add an existing campaign…"));
         const added = folder === undefined ? undefined : await addCampaign(folder);
 
         if (folder === undefined || added === undefined) {
@@ -152,9 +194,14 @@ export function useLauncherWork(asked: string | undefined)
         }
     };
 
+    /** Makes a campaign, then leaves for its page; one that downloads what it needs says it takes longer. */
     const create = async (wish: CampaignWish): Promise<void> => {
-        start({ what: "creating", words: t("Creating {name}: it can take a few seconds…", { name: wish.name }) });
+        const downloads = launcher?.systems.find((system) => system.name === wish.system)?.install === true || (wish.extensions ?? []).length + (wish.adventure === undefined ? 0 : adventure?.extensions.length ?? 0) > 0;
+        const { name } = wish;
+        start({ what: "creating", words: downloads ? t("Creating {name} and downloading what it needs: it can take a minute…", { name }) : t("Creating {name}: it can take a few seconds…", { name }) });
+        isStopped.current = false;
         const made = await createCampaign(wish);
+        setStopping(false);
 
         if ("url" in made) {
             leave(made, true);
@@ -162,12 +209,89 @@ export function useLauncherWork(asked: string | undefined)
         }
 
         setDoing(undefined);
+
+        // As the player asked: nothing went wrong.
+        if (isStopped.current && made.root === undefined) {
+            setStopped(true);
+            return;
+        }
+
         setProblem({ ...(made.root === undefined ? {} : { root: made.root }), text: made.error, ...(made.log === undefined ? {} : { log: made.log }) });
 
         // Made, but its page did not open: it is in the list now, where what went wrong is said under it.
         if (made.root !== undefined) {
             read();
-            setView("list");
+            show("list", false);
+        }
+    };
+
+    /** The catalog's adventures, asked once, or anew. */
+    const look = async (fresh: boolean): Promise<void> => {
+        if (offered === undefined || fresh) {
+            setOffered(undefined);
+            setOffered(await readOffered(fresh));
+        }
+    };
+
+    /** The extensions a new campaign may start with, asked as its form opens, once; again where npm did not answer. */
+    const lookExtensions = async (): Promise<void> => {
+        if (extensions === undefined || extensions.away === true) {
+            setExtensions(undefined);
+            setExtensions(await readExtensions());
+        }
+    };
+
+    /** What an adventure suggests, told once it is read, or again. */
+    const lookSuggested = (shown: AdventureShown): void => {
+        const reading = readings.current;
+        setSuggested(shown.suggests.length === 0 ? [] : undefined);
+
+        if (shown.suggests.length > 0) {
+            void readSuggested(shown).then((told) => reading === readings.current && setSuggested(told));
+        }
+    };
+
+    /** Stops the campaign being made: what asked for it says so, once nothing of it is left. */
+    const stop = (): void => {
+        isStopped.current = true;
+        setStopping(true);
+        setTold(t("Stopping…"));
+        void stopMaking();
+    };
+
+    /** An adventure read, by its link or from a file, then told; one left meanwhile is forgotten. */
+    const give = async (given: string | File): Promise<void> => {
+        const reading = ++readings.current;
+        start({ what: "reading", ...(typeof given === "string" ? { link: given } : {}), words: t("Reading the adventure…") });
+        const shown = await readAdventure(given);
+
+        if (reading !== readings.current) {
+            return;
+        }
+
+        setDoing(undefined);
+
+        if ("error" in shown) {
+            setProblem({ text: shown.error });
+        } else {
+            setAdventure(shown);
+            lookSuggested(shown);
+            setFrom("choose");
+            setView("game");
+        }
+    };
+
+    /** Goes to a view, what was going on in the one before forgotten, and what went wrong too unless it is `settled`, said there. */
+    const show = (next: View, settled = true): void => {
+        readings.current++;
+        setDoing(undefined);
+        setStopped(false);
+        setAdventure(undefined);
+        setFrom(view);
+        setView(next);
+
+        if (settled) {
+            setProblem(undefined);
         }
     };
 
@@ -186,7 +310,7 @@ export function useLauncherWork(asked: string | undefined)
     };
 
     /** Opens a campaign's folder outside the game: what went wrong said under it. */
-    const show = async (campaign: ListedCampaign, app: "files" | "code"): Promise<void> => {
+    const openOutside = async (campaign: ListedCampaign, app: "files" | "code"): Promise<void> => {
         const shown = await showFolder(campaign.root, app);
         setProblem("error" in shown ? { root: campaign.root, text: shown.error } : undefined);
     };
@@ -205,5 +329,5 @@ export function useLauncherWork(asked: string | undefined)
         }
     };
 
-    return { launcher, away, view, setView, doing, problem, setProblem, told, open, openFolder, create, forget, show, wish, pick };
+    return { launcher, away, view, from, show, doing, problem, told, open, openFolder, create, offered, look, extensions, lookExtensions, adventure, suggested, lookSuggested, stopping, stopped, stop, give, forget, openOutside, wish, pick };
 }

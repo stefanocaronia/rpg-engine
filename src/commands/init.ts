@@ -97,7 +97,7 @@ export const init = defineCommand({
 });
 
 // How a campaign to play is played: in its page's chat, never in a chat opened by hand (D-658).
-const playLine = "To play, run rpg open, or click RPG Engine's icon: in its window choose Open a folder… and this campaign's folder, then press Open the chat.";
+const playLine = "To play, run rpg open, or click RPG Engine's icon: in its window choose Add an existing campaign… and this campaign's folder, then press Open the chat.";
 
 // What init tells of a campaign for writing (D-627): how the author starts, and, to the AI that made it, that the author writes in a new chat.
 const writingLines = {

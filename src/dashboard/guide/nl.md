@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,84d4ba93,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,e81a60e7,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,1520e8a9,cb3f91d5 7157db71,74001149,ed123372,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,91b6a1c9,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
 # RPG Engine: de complete handleiding
 
 **RPG Engine** laat je een tafelrollenspel spelen met een **AI als spelleider**. Je speelt in het **dashboard**, een venster op je computer met je karakterblad, de dobbelstenen, de kaarten, je dagboek en de **chat** met de spelleider.
@@ -10,7 +10,7 @@ Deze handleiding vertelt je hoe je speelt. De pagina legt haar eigen knoppen uit
 1. Installeer **Node.js** vanaf [nodejs.org](https://nodejs.org) (de LTS-versie).
 2. Open een nieuwe terminal en schrijf `npm install -g rpg-engine`. Als Windows meldt dat het uitvoeren van scripts is uitgeschakeld, schrijf dan `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, antwoord ja en probeer het opnieuw.
 3. Schrijf `rpg open`: dat zet het pictogram van RPG Engine op je bureaublad ([2.2](#22-installing)). Vanaf dan start je RPG Engine met het pictogram.
-4. Druk op **Nieuwe campagne**, geef de campagne een naam en druk op **Aanmaken** ([2.3](#23-a-new-campaign)).
+4. Druk op **Nieuwe campagne**, kies **Een nieuw verhaal**, geef de campagne een naam en druk op **Aanmaken** ([2.3](#23-a-new-campaign)).
 5. Kies in de chat je AI-app en het model ([2.4](#24-connect-your-ai)): Claude Code heeft een betaald Claude-abonnement nodig, Codex een ChatGPT-account, gratis of betaald. Druk op **Chat openen** en dan op **Beginnen**.
 
 Het eerste antwoord kan een paar minuten duren. Daarna vraagt de spelleider hoe je wilt spelen, en maken jullie samen je personage.
@@ -59,7 +59,7 @@ Mislukt de installatie? Controleer dan of `node --version` 24 of hoger zegt. Als
 
 ### 2.3 Een nieuwe campagne
 
-Druk op **Nieuwe campagne** en geef een **Naam**, een **Taal** en een **Spelsysteem** op. De rest maakt de spelleider samen met je. Druk op **Aanmaken**: de campagne opent in een eigen venster.
+Druk op **Nieuwe campagne** en kies **Een nieuw verhaal**, of **Een kant-en-klaar avontuur** ([6](#6-your-own-adventure)). Geef een **Naam**, een **Taal** en een **Spelsysteem** op. De rest maakt de spelleider samen met je. Druk op **Aanmaken**: de campagne opent in een eigen venster.
 
 De spelleider en het dashboard spreken de taal van de campagne. De regeltekst van de vijfde editie is beschikbaar in het Engels, Frans, Duits, Italiaans en Spaans; in een andere taal vertelt de spelleider die in jouw taal.
 
@@ -210,13 +210,15 @@ Een **Spelsysteem** bevat de gegevens van één spel: het karakterblad, wezens, 
 
 **Huisregels**: vraag het de spelleider, *[House rule: a natural 1 on an attack means you drop your weapon.]* De spelleider onthoudt de regel. Een uitspraak die de spelleider eenmaal doet, geldt de volgende keer ook.
 
-**Extensies** voegen iets toe aan het spel, zoals het weer. Voeg ze toe bij **Pakketten**, of vraag het de spelleider.
+**Extensies** voegen iets toe aan het spel, zoals het weer. Kies ze wanneer je een campagne aanmaakt, onder **Voeg iets toe aan het spel**, of later bij **Pakketten**, of vraag het de spelleider.
 
 ---
 
 ## 6. Je eigen avontuur <!-- icon: world -->
 
 Als er geen uitgewerkte wereld is, bouwt de spelleider er een uit jouw uitgangspunt en onthoudt die.
+
+Wil je een kant-en-klaar avontuur spelen? Druk op **Nieuwe campagne** en dan op **Een kant-en-klaar avontuur**: kies een van de avonturen die op GitHub zijn gepubliceerd, of geef de link of het `.zip`-bestand ervan. Je ziet wat het is en wat het installeert. Wat het avontuur zelf bepaalt, zoals het spelsysteem, wordt niet gevraagd. Je kunt het in een andere taal spelen: de spelleider spreekt jouw taal, de namen blijven zoals ze geschreven zijn. Onder **Aanbevolen door de auteur** kun je de extensies aanzetten waarmee het beter werkt: elke extensie vertelt wat ze doet en wat je eerst moet weten, en is al ingesteld. Laat je ze uit, dan vind je ze later bij **Pakketten**.
 
 Wil je een avontuur of een boek spelen dat je zelf hebt? Voeg het bestand in de chat toe met de paperclip en vraag: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* Of schrijf het pad op, zoals `D:\Books\adventure.pdf`: een bestand buiten de campagne wordt pas gelezen na jouw ja. Het leest het best als tekst, EPUB, Word of een pdf waarvan je de tekst kunt selecteren.
 
@@ -230,7 +232,7 @@ Hier wordt niets gespeeld: de co-auteur kent elk geheim en praat er openlijk ove
 
 De pagina **Avontuur** is het document voor wie het avontuur gaat leiden: de hoofdstukken, de personages en facties, de geheimen. Het groeit mee terwijl je schrijft en laat zien wat nog **Nodig voor de export** is. Druk op **Vraag het de co-auteur** naast een regel om die leemte te laten invullen.
 
-Als er niets meer ontbreekt, vraag je de co-auteur om het te exporteren. Of je drukt op **Exporteren…** bij **Pakketten**: dan krijg je een `.zip` om te bewaren of aan anderen te geven. Wil je het spelen? Maak dan een nieuwe campagne en voeg de `.zip` toe bij **Pakketten**, onder **Toevoegen**.
+Als er niets meer ontbreekt, vraag je de co-auteur om het te exporteren. Of je drukt op **Exporteren…** bij **Pakketten**: dan krijg je een `.zip` om te bewaren of aan anderen te geven. Wil je het spelen? Start er dan een **Nieuwe campagne** mee en kies het `.zip`-bestand.
 
 Wil je het op papier hebben? Druk dan op **Afdrukken…** naast **Exporteren…**. Het opent als een boek, met inhoudsopgave, kaarten, de getallen van het spelsysteem dat het gebruikt en achteraan de bladen om aan de spelers te geven, elk een kaart of een brief, zonder geheimen. Kies het papier en de bladen en druk het dan af of sla het op als pdf. Een avontuur dat nog niet af is, kun je ook afdrukken, met wat er al in staat.
 

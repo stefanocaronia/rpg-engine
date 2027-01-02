@@ -4,6 +4,8 @@ import type { Phrases } from "./phrases.ts";
 
 export const packageRefusals: Phrases = {
     "not-on-computer": (values) => t("There is no {name} on this computer: give its full path.", values),
+    "link-missing": (values) => t("There is nothing at {name}: check the link.", values),
+    "link-away": (values) => t("{name} does not answer: check the link, and that this computer is online, then try again.", values),
     "not-found": (values) => t("npm has no package {name}: check its name.", values),
     "npm-failed": (values) => t("npm did not answer about {name}: {why}", values),
     "not-ours": (values) => t("{name} is not a package for RPG Engine.", values),

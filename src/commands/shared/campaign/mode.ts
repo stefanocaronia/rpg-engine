@@ -200,12 +200,20 @@ export function checklistLine(mode: Mode, root: string, context: Context, world:
     const name = unnamed ? ` The campaign is still named after its folder, ${settings.name}: propose a name that fits the premise, and set it with config name once the player likes it.` : "";
     // With the dashboard open, the setup's closed choices are made there, one at a time (D-370).
     const page = mode === "setup" && context.dashboard !== undefined
-        ? " The player can make the setup's choices on the dashboard, one at a time: offer it, and meanwhile ask in the chat only the game system, the premise, the language and when the story starts. "
+        ? ` The player can make the setup's choices on the dashboard, one at a time: offer it, and meanwhile ask in the chat only ${askedInChat(root, context, world)}. `
             + "Ask the rest only when they leave it to you, or once they say they are ready."
         : "";
     // The player's last choices once, with the whole checklist, as the setup begins: never with config's brief one (T-134, T-168).
     const last = mode === "setup" && !brief ? lastChoicesNote(root, context, world) : "";
     return `${missing.charAt(0).toUpperCase()}${missing.slice(1)}.${last} When ${blocked === undefined ? "" : "none is left and "}the player confirms: ${modeCall(next)}.${name}${page}`;
+}
+
+/** What the master asks in the chat while the player answers the rest on the page: of these, those still missing, as the launcher asks some before. */
+function askedInChat(root: string, context: Context, world: World): string
+{
+    const missing = setupMissingNames(root, context, world);
+    const asked = ([["system", "the game system"], ["premise", "the premise"], ["language", "the language"], ["calendar-start", "the day the story starts"]] as const).filter(([name]) => missing.includes(name)).map(([, words]) => words);
+    return asked.length === 0 ? "what they bring up" : asked.length === 1 ? asked[0] : `${asked.slice(0, -1).join(", ")} and ${asked.at(-1) ?? ""}`;
 }
 
 /** The part of the instructions of a mode, the core's with the system's (MOD-5): the file setup, session-zero or play. */

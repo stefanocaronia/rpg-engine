@@ -314,6 +314,11 @@ export interface PackageManager
      * answer in time, or has none. Missing where npm is not asked, as in most tests.
      */
     newest?(name: string): Promise<string | undefined>;
+    /**
+     * The texts of the files wanted of a package on npm, by their paths, at the version given, read without installing it or keeping it (D-682): within some
+     * seconds and some megabytes, its bytes checked as npm checks them; why not where they cannot be read. Missing where npm is not asked.
+     */
+    texts?(name: string, version: string, wanted: (path: string) => boolean): Promise<{ texts: Record<string, string>; } | { failed: string; }>;
 }
 
 /** How this rpg-engine is installed (D-515 (3)): globally by npm, which updates it; as npm link of a folder in development; or any other way, from that folder. */

@@ -12,7 +12,8 @@ import { installedExtensions, readExtension, shortName } from "../../extensions/
 import { isVerified, packageOrigin } from "../../packages/index.ts";
 import type { KindsInstalled, KindsRemoved } from "../shared/books/adventure-kinds.ts";
 import type { LayeredPage, LayerLeftOut, LayersInstalled } from "../shared/books/adventure-layers.ts";
-import { type AdventureExported, type AdventureInstalled, type AdventureRemoved, exportAdventure, installedAdventures, removeAdventure, storyTouching } from "../shared/books/adventures.ts";
+import { beginsAtOnce, contentLine, writtenFor } from "../shared/books/adventure-play.ts";
+import { type AdventureExported, type AdventureInstalled, type AdventureRemoved, exportAdventure, installedAdventures, levelsText, removeAdventure, storyTouching } from "../shared/books/adventures.ts";
 import { readChosen } from "../shared/campaign/chosen.ts";
 import { listedExtensions } from "../shared/packages/extensions.ts";
 import { avatarInstalledText, avatarLinked, avatarsListed, isAvatarFolder } from "./avatar.ts";
@@ -21,7 +22,7 @@ import { type InstalledSystem, issuesOf, languagesHere, npmOrigin, systemsHere, 
 import { installed, systemThemeText } from "./install.ts";
 import { madeText, newKinds, packageMade } from "./new.ts";
 import type { Available, Installed, ListedAvatar, ListedTheme, NeutralKind, PackageResult } from "./result.ts";
-import type { SetupAnswered } from "./setup.ts";
+import type { SetupAnswered, SuggestedAnswers } from "./setup.ts";
 import { isThemeFolder, themeLinked, themesListed } from "./theme.ts";
 import { removed, uninstalled } from "./uninstall.ts";
 
@@ -203,6 +204,7 @@ export const packageCommand = defineCommand({
                 result.codeLeftOut ? "Its code is not used: the player's yes holds for another version or other files; install it again for their yes." : "",
                 result.commands.length === 0 ? "" : `Its commands: ${result.commands.join(", ")}.${result.tools === "" ? "" : ` ${result.tools}`}`,
                 Object.keys(extension.parts).length === 0 ? "" : `Its parts of your instructions are given when they apply: ${Object.keys(extension.parts).join(", ")}.`,
+                suggestedText(result.suggested),
                 ...(result.begins ?? []),
             ].filter((line) => line !== "").join(" ");
             return result.part === undefined ? said : `${said}\n\nIts part for now:\n\n${result.part}`;
@@ -245,7 +247,6 @@ export function adventureText(result: AdventureInstalled & { setup?: SetupAnswer
     const by = manifest.author === undefined ? "" : ` by ${manifest.author}`;
     const rights = manifest.license ?? "all rights reserved";
     const counts = Object.entries(result.counts).map(([kind, count]) => `${count} ${kind}`).join(", ");
-    const levels = manifest.levels === undefined ? undefined : manifest.levels.from === manifest.levels.to ? `level ${manifest.levels.from}` : `levels ${manifest.levels.from}-${manifest.levels.to}`;
     const start = result.start === undefined
         ? ""
         : result.start.placed
@@ -254,8 +255,8 @@ export function adventureText(result: AdventureInstalled & { setup?: SetupAnswer
     const read = manifest.opening === undefined ? "Read its places and quests" : `Show [[${manifest.opening}]] and the pages it says to read first`;
     return [
         `${result.already ? "The campaign already has" : "Installed"} the adventure ${manifest.title} ${manifest.version}${by} (${rights}): ${manifest.about.replace(/\.$/, "")}. ${counts}.`,
-        levels === undefined ? "" : `It is written for ${levels}: adapt it to the party's.`,
-        manifest.content.length === 0 ? "" : `Its content: ${manifest.content.join(", ")}; keep to the player's lines and veils.`,
+        writtenFor(manifest.levels === undefined ? undefined : levelsText(manifest.levels)),
+        contentLine(manifest.content.join(", ")),
         result.firstDate === undefined
             ? ""
             : result.shift === 0
@@ -270,8 +271,18 @@ export function adventureText(result: AdventureInstalled & { setup?: SetupAnswer
         ...setupText(result.setup),
         // One that answers the whole setup is what the campaign is for: it begins at once.
         result.setup !== undefined && result.setup.missing === undefined
-            ? `${read}: it is all this campaign plays.${start} Nothing is left to ask: call mode, to play, at once, never asking the player, then open the first scene.`
+            ? `${read}: it is all this campaign plays.${start} ${beginsAtOnce}`
             : `${read} before you narrate.${start} Bring a hook into the story: the adventure begins when the player takes it.`,
+    ].filter((line) => line !== "").join(" ");
+}
+
+/** What the master hears of an extension set as the campaign's adventure suggests (ADV-11), with what the player is to know of it. */
+function suggestedText(suggested: SuggestedAnswers | undefined): string
+{
+    return suggested === undefined ? "" : [
+        suggested.set.length === 0 ? "" : `Set as the adventure ${suggested.by} suggests, and the player changes it when they want: ${suggested.set.join(", ")}.`,
+        suggested.set.length === 0 || suggested.says.length === 0 ? "" : `Tell the player off-game: ${suggested.says.join("; ")}.`,
+        suggested.refused.length === 0 ? "" : `Not taken: ${suggested.refused.join("; ")}.`,
     ].filter((line) => line !== "").join(" ");
 }
 

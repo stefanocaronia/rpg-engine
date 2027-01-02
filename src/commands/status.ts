@@ -7,6 +7,7 @@ import { type Scene, sceneTypes } from "../scene/index.ts";
 import { type GameSystem, rulesetSetting } from "../systems/index.ts";
 import type { GameDate } from "../time/index.ts";
 import { choicesNotes } from "./choices.ts";
+import { adventuresBegun, adventureToBuild } from "./shared/books/adventure-play.ts";
 import { houseRulesLine } from "./shared/books/rules.ts";
 import { bookBehind } from "./shared/campaign/book.ts";
 import { allStateChecks, type Contradiction, markStateChecksTold } from "./shared/campaign/checks.ts";
@@ -17,7 +18,7 @@ import { campaignCoins } from "./shared/campaign/money.ts";
 import { heldSystemSettings, isFixedSetting, playedEngineSetting, playedRigor } from "./shared/campaign/offers.ts";
 import { adventurePart, firstInChat, situationPart } from "./shared/campaign/parts.ts";
 import { campaignProblems, problemsLine } from "./shared/campaign/problems.ts";
-import { adventureUnderWay, isTickedOpenQuest, openQuestText } from "./shared/campaign/quests.ts";
+import { isTickedOpenQuest, openQuestText } from "./shared/campaign/quests.ts";
 import { interruptedLoad } from "./shared/campaign/saves.ts";
 import { campaignSystem, campaignWorld, countedByGame, playedSettingValue, systemInStatus } from "./shared/campaign/world.ts";
 import { writingStatus } from "./shared/campaign/writing.ts";
@@ -114,6 +115,7 @@ export const status = defineCommand({
             result.campaign.join(" · "),
             ...result.meanings,
             result.note,
+            ...result.adventures,
             result.systems ?? "",
             result.premise === undefined ? "" : `Premise: ${result.premise}`,
             result.writing.length === 0 ? "" : `Your writing: ${result.writing.join(" · ")}`,
@@ -231,6 +233,8 @@ async function campaignStatus(root: string, context: Context)
     const goesOn = opening && mode === "play" && sessionGoesOn(root, context);
     // At the start of a session, the campaign's packages npm has newer (D-569): once in a chat, at every status on the command line.
     const updates = opening || context.told === undefined ? await packageUpdates(root, context) : undefined;
+    // An adventure that answered the whole setup begins at once: its line takes the place of the setup's (ADV-10).
+    const begun = adventuresBegun(root, context, world);
     return {
         campaign: [
             settings.name,
@@ -257,7 +261,8 @@ async function campaignStatus(root: string, context: Context)
             return meaning === undefined ? [] : [`${name.charAt(0).toUpperCase()}${name.slice(1)} ${value}: ${meaning}.`];
         }),
         // Before play, what the next mode needs and how to enter it; in play, the settings still missing (MOD-7).
-        note: campaignNote(root, context),
+        note: begun.atOnce ? "" : campaignNote(root, context),
+        adventures: begun.lines,
         systems,
         premise: settings.premise === undefined ? undefined : `${settings.premise}${premiseWays(settings.preparation, settings.length)}`,
         // How the master writes, as the player chose it, under the eyes at every start (D-395).
@@ -312,7 +317,7 @@ async function campaignStatus(root: string, context: Context)
         opening,
         goesOn,
         // In play, how the session opens, and the adventure to build or to prepare (D-530 (8)); none where the one under way goes on.
-        sessionParts: opening && mode === "play" && !goesOn ? sessionParts(context, system, world, settings.preparation) : [],
+        sessionParts: opening && mode === "play" && !goesOn ? sessionParts(root, context, system, world, settings.preparation) : [],
         // A load that stopped halfway leaves the campaign between two times (SAV-5).
         halfLoaded: interruptedLoad(root)?.number,
         sheet: system === undefined ? undefined : sheetSummary(system),
@@ -332,9 +337,9 @@ async function campaignStatus(root: string, context: Context)
  * The parts of a session that opens in play (D-530 (8)): how to open it; how to build an adventure when no quest is open or planned, or, with the preparation
  * on the fly, what the session needs of the one under way.
  */
-function sessionParts(context: Context, system: GameSystem | undefined, world: World, preparation: string | undefined): string[]
+function sessionParts(root: string, context: Context, system: GameSystem | undefined, world: World, preparation: string | undefined): string[]
 {
-    const lead = !adventureUnderWay(world)
+    const lead = adventureToBuild(root, world)
         ? "No quest is open or planned: before this session opens, build the next adventure."
         : preparation === "on the fly"
         ? "The preparation is on the fly: before this session opens, build what it needs of the adventure under way."

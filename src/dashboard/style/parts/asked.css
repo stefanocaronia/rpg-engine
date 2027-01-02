@@ -1,6 +1,6 @@
 /* The master's question, and the cards of a package's question. */
 @layer parts {
-    [dir="rtl"] :is(.asked-hand, .package-use) input:checked::after {
+    [dir="rtl"] :is(.asked-hand, .package-use, .launcher-suggested) input:checked::after {
         translate: -14px;
     }
 
@@ -992,7 +992,7 @@
         min-height: 44px;
     }
 
-    :is(.asked-hand, .package-use) input {
+    :is(.asked-hand, .package-use, .launcher-suggested) input {
         position: relative;
         flex: none;
         width: 32px;
@@ -1004,7 +1004,7 @@
         cursor: pointer;
     }
 
-    :is(.asked-hand, .package-use) input::after {
+    :is(.asked-hand, .package-use, .launcher-suggested) input::after {
         content: "";
         position: absolute;
         top: 2px;
@@ -1017,21 +1017,21 @@
     }
 
     /* Off, the knob is dark on the light track and light on the dark one: the state reads at a glance, never only by the gold of on. */
-    :is(.asked-hand, .package-use) input:not(:checked)::after {
+    :is(.asked-hand, .package-use, .launcher-suggested) input:not(:checked)::after {
         background: var(--muted);
         box-shadow: none;
     }
 
-    :is(.asked-hand, .package-use) input:checked {
+    :is(.asked-hand, .package-use, .launcher-suggested) input:checked {
         background: var(--gold);
     }
 
-    :is(.asked-hand, .package-use) input:checked::after {
+    :is(.asked-hand, .package-use, .launcher-suggested) input:checked::after {
         translate: 14px;
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        :is(.asked-hand, .package-use) input::after {
+        :is(.asked-hand, .package-use, .launcher-suggested) input::after {
             transition: translate var(--short) var(--ease);
         }
     }

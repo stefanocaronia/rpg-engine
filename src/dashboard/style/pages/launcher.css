@@ -492,13 +492,9 @@
 
     .launcher-actions {
         display: grid;
-        gap: 6px;
+        gap: 12px;
         width: 100%;
         margin-top: 20px;
-    }
-
-    .launcher-actions .launcher-hint {
-        margin-bottom: 10px;
     }
 
     .launcher-hint {
@@ -557,8 +553,100 @@
         padding-top: 8px;
     }
 
-    .launcher-choice > .segmented + .launcher-hint {
+    .launcher-choice > :is(.segmented, .launcher-field) + .launcher-hint {
         padding-top: 0;
+    }
+
+    /* The extensions to tick, a line each: its box, its name with whose it is, what it does under them. */
+    .launcher-extras {
+        justify-items: stretch;
+    }
+
+    .launcher-extras > ul {
+        display: grid;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .launcher-extras > [role="status"]:empty {
+        display: none;
+    }
+
+    .launcher-extras > [role="status"]:first-child {
+        padding-top: 8px;
+    }
+
+    /* A game's form, the longest: its lines closer, so that with an adventure its buttons stay in the window. */
+    .filling .launcher-fields {
+        gap: 8px 16px;
+    }
+
+    /* What opens the list: a quiet button of words, its chevron after them. */
+    .launcher-more {
+        display: inline-flex;
+        align-items: center;
+        justify-self: start;
+        gap: 6px;
+        min-height: 36px;
+        margin-inline-start: -8px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: var(--radius-m);
+        background: transparent;
+        color: var(--accent);
+        font: inherit;
+        font-weight: 650;
+        text-align: start;
+        cursor: pointer;
+    }
+
+    .launcher-more[aria-expanded="true"] .chevron {
+        rotate: 180deg;
+    }
+
+    .launcher-extra {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0 10px;
+        padding: 6px 8px;
+        border-radius: var(--radius-m);
+        cursor: pointer;
+    }
+
+    .launcher-extra input:not([role="switch"]) {
+        width: 18px;
+        height: 18px;
+        margin: 1px 0 0;
+        accent-color: var(--accent);
+    }
+
+    .launcher-extra:has(input:checked) {
+        background: var(--chosen-ground);
+    }
+
+    .launcher-extra:is(.needed, :has(input[aria-disabled="true"])) {
+        cursor: default;
+    }
+
+    .launcher-extra-name {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 8px;
+    }
+
+    .launcher-extras .launcher-hint {
+        padding-top: 0;
+    }
+
+    .launcher-extra > .launcher-hint {
+        grid-column: 2;
+    }
+
+    .launcher-extra > .launcher-hint > span {
+        display: block;
     }
 
     .launcher-folder-buttons {
@@ -570,6 +658,204 @@
 
     .launcher-form .launcher-busy {
         padding: 0;
+    }
+
+    /* The first question of a new campaign: its answers as the setup's, each with its drawing at the start. */
+    .launcher-asks {
+        margin: 0;
+        font-size: var(--text-lead);
+    }
+
+    .launcher-answer {
+        grid-template-columns: 32px minmax(0, 1fr);
+        gap: 2px 14px;
+        padding: 16px;
+    }
+
+    .launcher-answer > :not(.launcher-drawing) {
+        grid-column: 2;
+    }
+
+    .launcher-drawing {
+        grid-area: 1 / 1 / span 2;
+        width: 32px;
+        height: 32px;
+    }
+
+    .launcher-drawing svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    /* At the pane's top, whatever it finds: the search never moves under who writes in it. */
+    .launcher-side > .launcher-form.choosing {
+        margin-block: 0 auto;
+    }
+
+    /* A game's form, the longest: its heading at the pane's top and its buttons at its foot, always in sight, what it asks scrolling between them. */
+    .launcher-side:has(> .filling) {
+        overflow: hidden;
+    }
+
+    .launcher-side > .launcher-form.filling {
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        height: 100%;
+        margin-block: 0;
+    }
+
+    /* Wider than its words by what a focus ring takes, which its edge would cut. */
+    .launcher-body {
+        display: grid;
+        align-content: start;
+        gap: 14px;
+        margin-inline: -6px;
+        padding: 4px 6px;
+        overflow-y: auto;
+    }
+
+    .launcher-foot {
+        display: grid;
+        gap: 10px;
+    }
+
+    /* What the adventure's author suggests, in sight over the form: each a switch beside its name, its why in ink, what to know of it under it. */
+    .launcher-suggested {
+        display: grid;
+        gap: 4px;
+        padding: 12px 4px 8px;
+        border: 1px solid var(--tinted-edge);
+        border-radius: var(--radius-l);
+        background: var(--panel);
+    }
+
+    .launcher-suggested h3 {
+        margin: 0;
+        padding-inline: 8px;
+    }
+
+    .launcher-suggested ul {
+        display: grid;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .launcher-suggested > .button {
+        justify-self: start;
+    }
+
+    /* One that cannot be turned: an empty track. */
+    .launcher-extra.needed input[role="switch"] {
+        border: 1px dashed var(--muted);
+        background: transparent;
+    }
+
+    .suggested-why {
+        color: var(--ink);
+    }
+
+    .suggested-line {
+        margin-top: 2px;
+    }
+
+    /* The choice of an adventure: those on GitHub, then the player's own, each part under its eyebrow; the search beside the first. */
+    .launcher-choose {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: start;
+        gap: 8px;
+    }
+
+    .launcher-choose > :is(.launcher-rows, .package-add-line, .package-offline) {
+        width: 100%;
+    }
+
+    .launcher-choose h3 {
+        margin: 0;
+    }
+
+    .launcher-offered {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px 12px;
+        width: 100%;
+    }
+
+    .launcher-row.offered {
+        padding-inline-end: 12px;
+    }
+
+    /* The adventure chosen, a card over the form of its campaign: its book, its title in the serif of a campaign's name, what it is and who wrote it; then for
+       whom it is and what it installs, a line each. */
+    .launcher-chosen {
+        display: grid;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid var(--card-edge);
+        border-radius: var(--radius-l);
+        background: var(--panel);
+        box-shadow: var(--lift), var(--raise);
+    }
+
+    .launcher-adventure {
+        display: grid;
+        grid-template-columns: 32px minmax(0, 1fr);
+        gap: 2px 12px;
+    }
+
+    .launcher-adventure > .launcher-die {
+        grid-area: 1 / 1 / span 3;
+    }
+
+    .launcher-adventure > :not(.launcher-die) {
+        grid-column: 2;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .launcher-adventure h3 {
+        font-family: var(--serif);
+        font-size: var(--text-title);
+    }
+
+    .launcher-facts {
+        display: grid;
+        gap: 4px;
+        margin: 0;
+        padding-inline-start: 44px;
+        font-size: var(--text-secondary);
+    }
+
+    .launcher-facts > div {
+        display: grid;
+        grid-template-columns: min(7rem, 40%) minmax(0, 1fr);
+        gap: 2px 12px;
+    }
+
+    .launcher-facts dt {
+        color: var(--muted);
+    }
+
+    .launcher-facts dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* What the adventure decides, in the place of its control. */
+    .launcher-decided {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 8px;
+        margin: 0;
+        padding-top: 8px;
+    }
+
+    .launcher-decided + .launcher-hint {
+        padding-top: 0;
     }
 
     .launcher-buttons {
@@ -584,8 +870,13 @@
             height: var(--target);
         }
 
-        .launcher-fold {
+        .launcher-fold,
+        .launcher-more {
             min-height: var(--target);
+        }
+
+        .launcher-extra {
+            padding-block: 10px;
         }
 
         .launcher-row {
@@ -614,14 +905,31 @@
             overflow-y: visible;
         }
 
+        .launcher-side:has(> .filling) {
+            overflow: visible;
+        }
+
+        .launcher-side > .launcher-form.filling {
+            height: auto;
+        }
+
+        .launcher-body {
+            overflow: visible;
+        }
+
         .launcher-robot .master {
             width: 72px;
             height: 72px;
         }
 
-        .launcher-fields {
+        .launcher-fields,
+        .filling .launcher-fields {
             grid-template-columns: minmax(0, 1fr);
             gap: 4px;
+        }
+
+        .launcher-facts {
+            padding-inline-start: 0;
         }
 
         .launcher-label:not(:first-child) {

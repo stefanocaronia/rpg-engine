@@ -1,6 +1,7 @@
 // A launcher of the demo's own, for its page (D-582) with no process started, no folder made and no window of the system's opened: it serves the built
 // launcher's page with a list of campaigns kept in memory, and answers what the page asks after a moment, as the real one (src/server/launcher/routes.ts):
 //   open     the demo's campaign and Le Isole del Sale open the demo's own page, after a second and a half; La Torre Rotta never opens, and says why
+//   the adventures, one on GitHub's list, read by any link or file but one with "none" in it, its campaign made as create makes any
 //   create   a campaign of any name opens the demo's page; a name with "fail" is refused, one with "half" is made but its page does not open
 //   pick     in turn: a folder that holds a campaign, no folder chosen, a folder that holds none
 //   add      a folder whose name starts with a capital B is a campaign; another is refused
@@ -111,7 +112,7 @@ export async function serveDemoLauncher(campaign: string, empty = false, page = 
         campaigns,
         hosts: hosts.list(),
         vsCode: true,
-        systems: [{ name: "free", title: "Free play, without a game system" }, { name: "5e", title: "The fifth edition, from the SRD 5.1" }],
+        systems: [{ name: "free", title: "Free play, without a game system", levelless: true }, { name: "5e", title: "The fifth edition, from the SRD 5.1" }],
         languages: ["en", "ar", "de", "es", "fr", "he", "it", "ja", "pt", "zh"],
     });
 
@@ -186,6 +187,31 @@ export async function serveDemoLauncher(campaign: string, empty = false, page = 
         }
     };
 
+    const adventure = { title: "Il mulino sommerso", language: "it", version: "1.0.0", author: "Ada", length: "2 sessioni", levels: "1-3" };
+
+    // The adventure given, read after a moment: a link or a file with "none" in its name holds none.
+    const give = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
+        const file = request.headers["x-file-name"];
+        const name = file === undefined ? (await readBody(request) as { link?: string; }).link ?? "" : decodeURIComponent(String(file));
+        request.resume();
+        await later(pickTime);
+
+        if (/none/i.test(name)) {
+            sendJson(response, 409, refusalWords(`${name} is not an adventure.`, "no-adventure", { name }));
+        } else {
+            sendJson(response, 200, {
+                id: "mill",
+                ...adventure,
+                about: "Un mulino allagato nasconde che cosa è successo al mugnaio.",
+                party: "1-4",
+                content: ["annegamento"],
+                system: { name: "5e", title: "", install: true },
+                extensions: [{ name: "weather", asks: false }, { name: "tides", asks: true }],
+                suggests: [{ name: "meteo", why: "Se piove davvero, piove anche al mulino." }],
+            });
+        }
+    };
+
     const server = createServer((request, response) => {
         const path = (URL.parse(request.url ?? "/", `http://127.0.0.1:${port}`) ?? new URL(`http://127.0.0.1:${port}/404`)).pathname;
 
@@ -193,6 +219,45 @@ export async function serveDemoLauncher(campaign: string, empty = false, page = 
             send(response, 403, "text/plain; charset=utf-8", "The demo's launcher answers only its own page.");
         } else if (path === "/api/launcher" && pageWrites(request)) {
             change(request, response).catch((error: unknown) => send(response, 500, "text/plain; charset=utf-8", String(error)));
+        } else if (path === "/api/adventures" && pageWrites(request)) {
+            give(request, response).catch((error: unknown) => send(response, 500, "text/plain; charset=utf-8", String(error)));
+        } else if (path === "/api/suggested") {
+            sendJson(response, 200, {
+                suggested: [{
+                    name: "meteo",
+                    title: "meteo",
+                    why: "Se piove davvero, piove anche al mulino.",
+                    source: "meteo@1.0.0",
+                    from: "engine",
+                    about: "il cielo cambia a ogni alba con un tiro, con le stagioni",
+                    sets: [{ setting: "meteo-source", value: "real town", shown: "Città vera" }],
+                    says: ["il tempo che fa adesso nella città: chi lo dà vede il tuo indirizzo IP"],
+                }],
+            });
+        } else if (path === "/api/extensions") {
+            const extension = { kind: "extension", code: true, update: false };
+            sendJson(response, 200, {
+                entries: [
+                    { ...extension, title: "scasso", description: "una serratura si apre con i d6 secondo la sua complessità", from: "engine", source: "lockpicking", system: "5e" },
+                    { ...extension, title: "meteo", description: "il cielo cambia a ogni alba con un tiro, con le stagioni", from: "engine", source: "weather" },
+                    { ...extension, title: "maree", description: "l'acqua sale e scende due volte al giorno", from: "community", author: "Ada", source: "npm:tides" },
+                ],
+                failed: {},
+            });
+        } else if (path === "/api/adventures") {
+            sendJson(response, 200, {
+                entries: [{
+                    kind: "adventure",
+                    ...adventure,
+                    system: "5e",
+                    description: "Un mulino allagato nasconde che cosa è successo al mugnaio.",
+                    from: "community",
+                    code: false,
+                    source: "https://github.com/ada/mulino",
+                    update: false,
+                }],
+                failed: {},
+            });
         } else if (path === "/api/launcher") {
             sendJson(response, 200, now());
         } else if (path === "/") {

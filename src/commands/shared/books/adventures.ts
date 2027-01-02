@@ -2,7 +2,7 @@
 // they were at the start (ADV-1–ADV-7), with the campaign's layers over its game system as they are now (ADV-8).
 import { basename, dirname, join, relative, sep } from "node:path";
 import { parse, parseDocument, Scalar, stringify, visit } from "yaml";
-import { type AdventureFiles, adventureFolderName, adventureFolders, type AdventureManifest, adventureTarget, manifestLine, packAdventure, readAdventureData } from "../../../adventures/index.ts";
+import { type AdventureFiles, adventureFolderName, adventureFolders, type AdventureManifest, adventureTarget, manifestLine, packAdventure, readAdventureData, readSuggests, type SuggestedExtension } from "../../../adventures/index.ts";
 import { campaignFileName, campaignKind, houseRulesFolderName, readOneSetting, readSettings } from "../../../campaign/index.ts";
 import { deckKindIds } from "../../../cards/index.ts";
 import type { Context } from "../../../core/context.ts";
@@ -63,6 +63,11 @@ export interface InstalledAdventure
     license?: string;
     /** The credit its material asks for, as its adventure.yaml gives it. */
     attribution?: string;
+    /** The levels it is written for, and its content, as its adventure.yaml says them. */
+    levels?: string;
+    content?: string;
+    /** The extensions it suggests, with how it sets each (ADV-11), for one that comes later. */
+    suggests?: Record<string, SuggestedExtension>;
     /** The game date it came in on, when the game had one. */
     since?: string;
     /** The files it wrote, from the campaign's folder. */
@@ -232,6 +237,9 @@ export function installAdventure(root: string, context: Context, adventure: Adve
         ...(manifest.author === undefined ? {} : { author: manifest.author }),
         ...(manifest.license === undefined ? {} : { license: manifest.license }),
         ...(manifest.attribution === undefined ? {} : { attribution: manifest.attribution }),
+        ...(manifest.levels === undefined ? {} : { levels: levelsText(manifest.levels) }),
+        ...(manifest.content.length === 0 ? {} : { content: manifest.content.join(", ") }),
+        ...(manifest.suggests === undefined ? {} : { suggests: manifest.suggests }),
         ...(Object.keys(layers.prints).length === 0 ? {} : { layers: layers.prints }),
         ...(Object.keys(kinds.prints).length === 0 ? {} : { kinds: kinds.prints }),
     };
@@ -446,7 +454,8 @@ export function exportAdventureTo(root: string, context: Context, credits: { aut
         ...(author === undefined ? {} : { author }),
         ...(license === undefined ? {} : { license }),
         ...(attribution === "" ? {} : { attribution }),
-        needs: { ...(usesSystem ? { system: settings.system } : {}), extensions: listedExtensions(root) },
+        needs: { ...(usesSystem ? { system: settings.system } : {}), extensions: neededExtensions(root, data.suggests ?? {}) },
+        ...(data.suggests === undefined ? {} : { suggests: data.suggests }),
         ...(levels === undefined ? {} : { levels }),
         content: data.content ?? [],
         ...(data.length === undefined ? {} : { length: data.length }),
@@ -469,6 +478,12 @@ export function exportAdventureTo(root: string, context: Context, credits: { aut
         ...(sourced.length > 0 && credits.license === undefined && data.license === undefined ? { sourced } : {}),
         ...(opening === undefined ? {} : { opening: basename(opening.path, ".md") }),
     };
+}
+
+/** The campaign's extensions an export needs: one its author only suggests is no need (ADV-11). */
+function neededExtensions(root: string, suggests: Record<string, unknown>): Record<string, string>
+{
+    return Object.fromEntries(Object.entries(listedExtensions(root)).filter(([name]) => !Object.keys(suggests).some((one) => sameExtension(one, name))));
 }
 
 /** Refuses the export of an adventure being written that cannot be played yet (D-629), saying what it waits for and how to write it. */
@@ -521,10 +536,22 @@ function adventuresOfLog(log: LogEntry[]): InstalledAdventure[]
         const title = String(data.title ?? "");
 
         if (entry.type === "adventure-installed") {
-            const { shift, layers, kinds, ...told } = entry.data as Partial<Record<"shift" | "layers" | "kinds" | "from" | "author" | "license" | "attribution", unknown>>;
-            const came = Object.fromEntries((["from", "author", "license", "attribution"] as const).flatMap((key) => (typeof told[key] === "string" ? [[key, told[key]]] : [])));
+            const { shift, layers, kinds, ...told } = entry.data as Partial<Record<"shift" | "layers" | "kinds" | "from" | "author" | "license" | "attribution" | "levels" | "content" | "suggests", unknown>>;
+            const came = Object.fromEntries((["from", "author", "license", "attribution", "levels", "content"] as const).flatMap((key) => (typeof told[key] === "string" ? [[key, told[key]]] : [])));
+            const suggests = readSuggests(told.suggests);
             const since = entry.date === undefined ? {} : { since: entry.date };
-            found.push({ title, version: String(data.version ?? ""), ...came, ...since, files: textsIn(data.files), layers: layerPrints(layers), kinds: layerPrints(kinds), shift: Number(shift ?? 0), entry: entry.id });
+            found.push({
+                title,
+                version: String(data.version ?? ""),
+                ...came,
+                ...(suggests === undefined ? {} : { suggests }),
+                ...since,
+                files: textsIn(data.files),
+                layers: layerPrints(layers),
+                kinds: layerPrints(kinds),
+                shift: Number(shift ?? 0),
+                entry: entry.id,
+            });
         } else if (entry.type === "adventure-removed") {
             const removed = found.findIndex((one) => comparableText(one.title) === comparableText(title));
 
@@ -543,6 +570,12 @@ function adventuresOfLog(log: LogEntry[]): InstalledAdventure[]
     return found;
 }
 
+/** "level 3" or "levels 3-5": the levels an adventure is written for, as the master reads them. */
+export function levelsText({ from, to }: { from: number; to: number; }): string
+{
+    return from === to ? `level ${from}` : `levels ${from}-${to}`;
+}
+
 /** What the adventure needs (D-163): the campaign's game system and its extensions, at their lowest versions; it throws, saying what to install. */
 function checkNeeds(root: string, context: Context, manifest: AdventureManifest): void
 {
@@ -559,7 +592,7 @@ function checkNeeds(root: string, context: Context, manifest: AdventureManifest)
     const listed = listedExtensions(root);
 
     for (const [name, lowest] of Object.entries(manifest.needs.extensions)) {
-        const found = Object.keys(listed).find((one) => one === name || comparableText(shortName(one)) === comparableText(shortName(name)));
+        const found = Object.keys(listed).find((one) => sameExtension(one, name));
 
         if (found === undefined) {
             throw new Refusal(`${manifest.title} needs the extension ${name}: install it with package install ${shortName(name)} first. Nothing changed.`, "adventure-needs", {
@@ -580,6 +613,12 @@ function checkNeeds(root: string, context: Context, manifest: AdventureManifest)
     if (manifest.levels !== undefined && campaignSystem(root, context)?.progression?.level === undefined) {
         throw new Error(`${manifest.title} says the levels it is for, and the game system ${settings.system ?? "of the campaign"} has no levels: take levels out of its adventure.yaml. Nothing changed.`);
     }
+}
+
+/** Whether two names are one extension's: whole as npm has it, or short. */
+export function sameExtension(first: string, second: string): boolean
+{
+    return first === second || comparableText(shortName(first)) === comparableText(shortName(second));
 }
 
 /** The pages of an adventure's world, by the files it holds. */

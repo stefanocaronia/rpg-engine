@@ -6,9 +6,10 @@ import type { Coin } from "../../money/index.ts";
 import { equippedNotes, type FieldChange, findPage, goodsFieldProblems, hidesSections, isPartyMember, isPlayerCharacter, type Page, parsePageReference, partContent, type World } from "../../pages/index.ts";
 import type { Scene } from "../../scene/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
+import { adventureToBuild } from "../shared/books/adventure-play.ts";
 import { questPictureNote } from "../shared/campaign/images.ts";
 import { adventurePart, nextAdventureLead, partyPart, situationPart } from "../shared/campaign/parts.ts";
-import { adventureUnderWay, logQuestChange, newQuestNotes, tickedQuestNotes } from "../shared/campaign/quests.ts";
+import { logQuestChange, newQuestNotes, tickedQuestNotes } from "../shared/campaign/quests.ts";
 import { deathNotes, isPlayerDead, partyDeathNotes } from "../shared/campaign/saves.ts";
 import { clockMarkNote, clockOnTable, isClockField } from "../shared/campaign/table-marks.ts";
 import { leftOutNote } from "../shared/campaign/world.ts";
@@ -124,7 +125,7 @@ function questNotes({ root, context, now, existing, page, system }: PageWrite): 
     // A quest that ends is a time to write a diary (DIA-2).
     const diary = ends ? diaryDueLine(root, context, now) : "";
     // The last quest ended: the next adventure is to build (D-530 (8)).
-    const next = ends && !adventureUnderWay(now) ? adventurePart(nextAdventureLead(root), context, system) : "";
+    const next = ends && adventureToBuild(root, now) ? adventurePart(nextAdventureLead(root), context, system) : "";
     const notes = [...questEndNotes(context, system, existing, page), ...noted(diary), ...noted(next), ...tickedQuestNotes(existing, page), ...opened, ...(picture === undefined ? [] : [picture])];
     logQuestChange(root, context, existing, page);
     return notes;

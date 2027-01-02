@@ -153,10 +153,10 @@ The MCP server serves it on `127.0.0.1` as the chat starts ([server/dashboard/in
 
 ### The launcher
 
-`rpg launcher` ([server/launcher/](../src/server/launcher/)) is the page of this computer's campaigns: it lists, creates and opens them.
+`rpg launcher` ([server/launcher/](../src/server/launcher/)) lists, creates and opens this computer's campaigns.
 
 - **Where:** `127.0.0.1`, a free port of 5750–5759, else any, behind the dashboard's gate ([server/page/](../src/server/page/)); address and token in the data folder's `launcher.json`. It ends after its last page.
-- **Creating:** games in `~/RPG Engine`, adventures in its `Adventures`; a missing system of ours installs first.
+- **Creating:** games in `~/RPG Engine`, adventures in its `Adventures`; with its system, extensions and adventure, whole or nothing ([make.ts](../src/server/launcher/make.ts)).
 - **The list:** campaigns it remembers, in both folders or with a table's place; with the system's colours and the character's portrait. One it cannot read stays, with why.
 - **Opening:** it starts the campaign's table apart and opens its page in an app window ([desktop/window/](../src/desktop/window/)); another engine's table is never ended.
 - **Its folder:** opens in the file manager or VS Code ([desktop/folder.ts](../src/desktop/folder.ts)).

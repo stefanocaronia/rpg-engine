@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,84d4ba93,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,e81a60e7,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,1520e8a9,cb3f91d5 7157db71,74001149,ed123372,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,91b6a1c9,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
 # RPG Engine: eksiksiz kılavuz
 
 **RPG Engine**, masa başı rol yapma oyununu **yapay zekâ oyun yöneticisiyle** oynamanı sağlar. Oyunu **gösterge panelinde** oynarsın: bilgisayarındaki bu pencerede karakter kağıdın, zarlar, haritalar, günlüğün ve oyun yöneticisiyle **sohbetin** bulunur.
@@ -10,7 +10,7 @@ Bu kılavuz nasıl oynayacağını anlatır. Sayfa kendi düğmelerini kendisi a
 1. [nodejs.org](https://nodejs.org) adresinden **Node.js** kur (LTS sürümü).
 2. Yeni bir terminal aç ve `npm install -g rpg-engine` yaz. Windows betiklerin çalıştırılmasının devre dışı olduğunu söylerse `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` yaz, evet de ve yeniden dene.
 3. `rpg open` yaz: RPG Engine'in simgesi masaüstüne eklenir ([2.2](#22-installing)). Bundan sonra RPG Engine'i simgesinden başlatırsın.
-4. **Yeni kampanya**'ya bas, bir ad ver ve **Oluştur**'a bas ([2.3](#23-a-new-campaign)).
+4. **Yeni kampanya**'ya bas, **Yeni bir hikâye**'yi seç, bir ad ver ve **Oluştur**'a bas ([2.3](#23-a-new-campaign)).
 5. Sohbette yapay zekâ uygulamanı ve modelini seç ([2.4](#24-connect-your-ai)): Claude Code için ücretli bir Claude planı, Codex için ücretsiz ya da ücretli bir ChatGPT hesabı gerekir. **Sohbeti aç**'a, sonra **Başla**'ya bas.
 
 İlk yanıt birkaç dakika sürebilir. Sonra oyun yöneticisi nasıl oynamak istediğini sorar ve karakterini birlikte yaparsınız.
@@ -59,7 +59,7 @@ Kurulum başarısız olursa `node --version` komutunun 24 ya da daha yüksek bir
 
 ### 2.3 Yeni bir kampanya
 
-**Yeni kampanya**'ya bas ve bir **Ad**, bir **Dil** ile bir **Oyun sistemi** seç. Gerisini oyun yöneticisi seninle birlikte yapar. **Oluştur**'a bas: kampanya kendi penceresinde açılır.
+**Yeni kampanya**'ya bas ve **Yeni bir hikâye** ya da **Hazır yazılmış bir macera** seçeneğini seç ([6](#6-your-own-adventure)). Bir **Ad**, bir **Dil** ve bir **Oyun sistemi** belirle. Gerisini oyun yöneticisi seninle birlikte yapar. **Oluştur**'a bas: kampanya kendi penceresinde açılır.
 
 Oyun yöneticisi ve gösterge paneli kampanyanın dilini konuşur. Beşinci sürümün kural metni İngilizce, Fransızca, Almanca, İtalyanca ve İspanyolca olarak vardır; başka bir dilde oyun yöneticisi onu senin dilinde anlatır.
 
@@ -210,13 +210,15 @@ Bir **Oyun sistemi**, tek bir oyunun verisidir: karakter kağıdı, yaratıklar,
 
 **Ev kuralları**: oyun yöneticisine söyle, *[House rule: a natural 1 on an attack means you drop your weapon.]* Oyun yöneticisi kuralı aklında tutar. Bir kez verdiği karar bir sonraki sefer de geçerli olur.
 
-**Eklentiler** oyuna bir şey katar, örneğin hava durumu. Eklentileri **Paketler** bölümünden ekle ya da oyun yöneticisinden iste.
+**Eklentiler** oyuna bir şey katar, örneğin hava durumu. Onları kampanya oluştururken **Oyuna bir şey ekle** altından ya da sonradan **Paketler** bölümünden seç, ya da oyun yöneticisinden iste.
 
 ---
 
 ## 6. Kendi macerın <!-- icon: world -->
 
 Yazılı bir dünya yoksa oyun yöneticisi senin ana fikrinden bir dünya kurar ve onu korur.
+
+Hazır yazılmış bir macerayı oynamak için **Yeni kampanya**'ya, sonra **Hazır yazılmış bir macera**'ya bas: GitHub'da yayımlananlardan birini seç ya da maceranın bağlantısını veya `.zip` dosyasını ver. Ne olduğunu ve neler kurduğunu görürsün. Oyun sistemi gibi, maceranın kendisinin belirlediği şeyler sana sorulmaz. Macerayı başka bir dilde de oynayabilirsin: oyun yöneticisi senin dilinde konuşur, maceradaki adlar ise yazıldığı gibi kalır. **Yazarın önerisi** altında, maceraya daha iyi oynanması için eşlik eden eklentileri açabilirsin: her biri ne yaptığını ve önce neyi bilmen gerektiğini söyler, ayarları da hazır gelir. Kapalı bırakırsan onları sonradan **Paketler** bölümünde bulursun.
 
 Sahip olduğun bir macerayı ya da kitabı oynamak için dosyasını sohbete ataşla ekle ve şunu yaz: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* Ya da dosyanın yolunu yaz, örneğin `D:\Books\adventure.pdf`: kampanyanın dışındaki bir dosya ancak sen evet dedikten sonra okunur. En iyi metin, EPUB, Word ya da metni seçilebilen bir PDF olarak okunur.
 
@@ -230,7 +232,7 @@ Burada oyun oynanmaz: ortak yazar bütün sırları bilir ve onlardan açıkça 
 
 **Macera** sayfası, macerayı yönetecek kişi için hazırlanmış belgedir: bölümleri, kişileri ve hizipleri, sırları. Sen yazdıkça büyür ve **Dışa aktarmak için gerekli** olan eksikleri de gösterir. O boşluğu ortak yazara doldurtmak için satırın yanındaki **Ortak yazara sor** düğmesine bas.
 
-Hiçbir eksik kalmayınca ortak yazardan macerayı dışa aktarmasını iste ya da **Paketler** bölümündeki **Dışa aktar…** düğmesine bas: elinde saklayabileceğin ya da başkalarına verebileceğin bir `.zip` dosyası olur. Oynamak için yeni bir kampanya oluştur ve `.zip` dosyasını **Paketler** bölümünde **Ekle** düğmesiyle ekle.
+Hiçbir eksik kalmayınca ortak yazardan macerayı dışa aktarmasını iste ya da **Paketler** bölümündeki **Dışa aktar…** düğmesine bas: elinde saklayabileceğin ya da başkalarına verebileceğin bir `.zip` dosyası olur. Oynamak için onunla bir **Yeni kampanya** başlat ve `.zip` dosyasını seç.
 
 Kâğıda dökmek için **Dışa aktar…** düğmesinin yanındaki **Yazdır…** düğmesine bas: macera bir kitap gibi açılır. İçindekiler, haritalar, kullandığı oyun sisteminin değerleri ve en sonda oyunculara verilecek kâğıtlar yer alır; her kâğıt bir harita ya da bir mektuptur ve hiçbirinde sır yoktur. Kâğıdı ve sayfaları seç, sonra yazdır ya da PDF olarak kaydet. Henüz bitmemiş bir macera da elindekilerle yazdırılır.
 

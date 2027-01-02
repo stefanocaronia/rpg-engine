@@ -31,7 +31,13 @@ export function extensionWords(folder: string, language: string): ExtensionWords
         return undefined;
     }
 
-    const parsed = wordsSchema.safeParse(readYamlValues(file, 'the extension\'s words in a language, such as "words: {Weather: Meteo}"'));
+    return parsedWords(readYamlValues(file, 'the extension\'s words in a language, such as "words: {Weather: Meteo}"'), file);
+}
+
+/** An extension's words as a file of them holds; it throws, naming the file, when they do not read. */
+export function parsedWords(values: unknown, file: string): ExtensionWords
+{
+    const parsed = wordsSchema.safeParse(values);
 
     if (!parsed.success) {
         throw new Error(`The words of the extension in ${file} cannot be read: ${parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ")}. Fix the file.`);

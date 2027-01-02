@@ -31,7 +31,7 @@ const askedBrief =
     + 'lines ("none" is an answer), veils ("none" is an answer)';
 const onward = 'set each with config. When none is left and the player confirms: mode, to "session zero".';
 // Played in its page's chat, opened from the launcher, never in a chat opened by hand (D-658).
-const playLine = "To play, run rpg open, or click RPG Engine's icon: in its window choose Open a folder… and this campaign's folder, then press Open the chat.";
+const playLine = "To play, run rpg open, or click RPG Engine's icon: in its window choose Add an existing campaign… and this campaign's folder, then press Open the chat.";
 
 /** A link to a folder: a junction on Windows, which needs no rights. */
 function link(target: string, path: string): void

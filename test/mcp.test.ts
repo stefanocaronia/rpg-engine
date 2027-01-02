@@ -21,7 +21,7 @@ import { createMcpServer } from "../src/server/mcp/server.ts";
 import { inPlay, makeTempFolder, readLogFile, removeFolder, tableChat, testContext } from "./support.ts";
 
 // What init tells the player who made the campaign in a terminal.
-const playLine = "To play, run rpg open, or click RPG Engine's icon: in its window choose Open a folder… and this campaign's folder, then press Open the chat.";
+const playLine = "To play, run rpg open, or click RPG Engine's icon: in its window choose Add an existing campaign… and this campaign's folder, then press Open the chat.";
 
 let folder: string;
 let client: Client;

@@ -8,6 +8,7 @@ import { type PageTranslator, pageTranslator } from "../../commands/shared/books
 import { importShown } from "../../commands/shared/imports/progress.ts";
 import type { Catalog, GithubRead } from "../../commands/shared/packages/catalog.ts";
 import { loadCampaignCode } from "../../commands/shared/packages/code/index.ts";
+import type { SuggestedTold } from "../../commands/shared/packages/suggested.ts";
 import { avatarsFolder, themesFolder } from "../../commands/shared/packages/unpacked.ts";
 import type { Context, HandWritten, Player, SystemTexts } from "../../core/context.ts";
 import { folderPrint, linkedFolders } from "../../core/packages/linked.ts";
@@ -342,6 +343,8 @@ export interface Served
     declined: Set<string>;
     /** What the page may add, as npm and GitHub said it last, and when (D-486); with GitHub's own read, which stands while GitHub asks to wait. */
     catalog?: { at: number; catalog: Catalog; github: GithubRead; };
+    /** What the campaign's adventures suggest, as told last, and of which suggestions in which language (ADV-11). */
+    suggested?: { key: string; told: (SuggestedTold & { by: string; })[]; };
     /** The previews of the catalog's themes, by their address on GitHub, kept once read (D-640). */
     previews?: Map<string, Uint8Array>;
     /** What npm said of its latest rpg-engine, asked at most once a day (T-219). */

@@ -41,7 +41,7 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`), and an AI app tha
    rpg config adventure "author: Jane Doe, license: CC BY 4.0"
    ```
 
-   The entries are `levels` (only if the system has levels), `party`, `length`, `content` (its strong themes), `setup`, `author`, `license` and `version`.
+   The entries are `levels` (only if the system has levels), `party`, `length`, `content` (its strong themes), `setup`, `suggests`, `author`, `license` and `version`.
 
    For an adventure with its own player character, write the page with `role: pc`, its sheet left blank in free play if the player comes as themselves; with `setup` answering every setting too, a new campaign starts at once. `rpg status` says which are still unsaid.
 
@@ -59,17 +59,20 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`), and an AI app tha
 
    The export takes `world/`, `images/`, `rules/` and `decks/`, what came in with `package install` included, and writes `adventure.yaml` from the campaign's name, premise, language and `adventure` entries, with its `square-kinds` as they are now. Without a licence, all rights are reserved. A campaign made to play exports too, as it was at its start: the save of session zero if there is one, else the world as it is, if it has not been played, without the player characters and the adventures it installed.
 
-6. Check `adventure.yaml`. Unzip the export into a folder outside the campaign, such as `the-drowned-mill` beside it; `adventure.yaml` is at its top. Only `attribution` is yours to add by hand:
+6. Check `adventure.yaml`. Unzip the export into a folder outside the campaign, such as `the-drowned-mill` beside it; `adventure.yaml` is at its top. Only `attribution` and `engine` are yours to add by hand:
 
    ```yaml
    title: The Drowned Mill          # at most 12 words
    about: A flooded mill hides what happened to its miller.   # at most 40 words, never a secret
    language: en
    version: 1.0.0
+   engine: "0.68"                   # the lowest RPG Engine that reads it, in quotes; only if it needs a newer one
    author: Jane Doe
    license: CC BY 4.0               # leave it out: all rights reserved
    attribution: ...                 # the credits you give, if any
    needs: {system: 5e, extensions: {weather: 0.5.0}}   # the export sets these: the system, if its pages use it, and the campaign's extensions at their lowest versions
+   suggests:                        # extensions it is better with, and plays without: the player turns each on
+     weather: {version: 0.9.0, why: The storm is half the story., settings: {weather-source: dice}}   # and note: what to know first
    levels: 1-3                      # only if the system has levels
    content: [drowning, grief]       # its strong themes, for the player's lines and veils
    length: 2 sessions
@@ -101,11 +104,13 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`), and an AI app tha
 
 8. Publish it on GitHub. Put the folder's contents at the top of a public repository (`adventure.yaml` at the root of the default branch, with `world/`, `images/`, `rules/`, `decks/` beside it) and give the repository the topic `rpg-engine-adventure` (on GitHub: the gear beside **About**, then **Topics**). Or share the `.zip` as a file.
 
-The dashboard's **Packages** page lists the repositories with the topic `rpg-engine-adventure`, with the title, author, levels, length and language from their `adventure.yaml`.
+RPG Engine's window and the dashboard's **Packages** page list the repositories with the topic `rpg-engine-adventure`, with the title, author, levels, length and language from their `adventure.yaml`.
 
 ## What the player sees
 
-The player adds it on the **Packages** page, by its link, a folder or a file, or asks the master for it. The master installs it when it brings the adventure's hook into the story: it reads the opening page and the pages it names, places the starting place in the world, and the adventure begins when the player takes the hook. Its pages are the campaign's from then on. An adventure is data, so no permission window is shown.
+The player presses **New campaign** in RPG Engine's window, then **An adventure already written**, and chooses it from those on GitHub, or gives its link or its `.zip`. RPG Engine shows what it is and what it installs, asks only what it leaves open, as the game system where neither `needs` nor `setup` gives one, then creates a campaign with it. The player may choose another language: the master speaks it, your pages stay as you wrote them. Each extension of `suggests` is a switch, off, with your `why` and `note`: on, it is installed and set as you say. Extensions that RPG Engine did not publish ask the player's yes in a window.
+
+In a campaign that exists, the player adds it on the **Packages** page, by its link, a folder or a file, or asks the master for it. The master installs it when it brings the adventure's hook into the story: it reads the opening page and the pages it names, places the starting place in the world, and the adventure begins when the player takes the hook. Its pages are the campaign's from then on. An adventure is data, so no permission window is shown.
 
 ## Update it
 

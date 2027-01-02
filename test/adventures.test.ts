@@ -414,6 +414,10 @@ describe("an adventure that brings its player and answers the setup (ADV-9)", ()
         expect(asked).toContain("till to agree with the player");
         expect(result.output).not.toContain("Not taken");
         expect(result.output).toContain("Nothing is left to ask: call mode, to play, at once, never asking the player, then open the first scene.");
+        // Status says it too, alone, for a campaign made from the launcher, whose master installed nothing (ADV-10).
+        const begun = (await run("status")).output;
+        expect(begun).toMatch(/Its adventure, Il pozzo [\d.]+, is all this campaign plays: .* Nothing is left to ask: call mode, to play, at once/);
+        expect(begun).not.toContain("the player confirms");
         const entered = (await run("mode", "play")).output;
         // The game's first date is the player's own hour, never one the master picks (TIM-9).
         expect(entered).toMatch(/Call advance, to "day 1, \d\d:\d\d", first\./);

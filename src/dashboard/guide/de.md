@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,84d4ba93,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,e81a60e7,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,1520e8a9,cb3f91d5 7157db71,74001149,ed123372,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,91b6a1c9,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
 # RPG Engine: der komplette Leitfaden
 
 **RPG Engine** lässt dich ein Pen-&-Paper-Rollenspiel mit einer **KI als Spielleitung** spielen. Du spielst im **Dashboard**, einem Fenster auf deinem Computer mit deinem Charakterbogen, den Würfeln, den Karten, deinem Tagebuch und dem **Chat** mit der Spielleitung.
@@ -10,7 +10,7 @@ Dieser Leitfaden erklärt dir, wie du spielst. Die Seite erklärt ihre Schaltfl�
 1. Installiere **Node.js** von [nodejs.org](https://nodejs.org) (die LTS-Version).
 2. Öffne ein neues Terminal und schreibe `npm install -g rpg-engine`. Wenn Windows meldet, dass das Ausführen von Skripten deaktiviert ist, schreibe `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, antworte mit Ja und versuche es noch einmal.
 3. Schreibe `rpg open`: Es legt das Symbol von RPG Engine auf deinem Desktop ab ([2.2](#22-installing)). Ab dann startest du RPG Engine über das Symbol.
-4. Drücke auf **Neue Kampagne**, gib ihr einen Namen und drücke auf **Erstellen** ([2.3](#23-a-new-campaign)).
+4. Drücke auf **Neue Kampagne**, wähle **Eine neue Geschichte**, gib ihr einen Namen und drücke auf **Erstellen** ([2.3](#23-a-new-campaign)).
 5. Wähle im Chat deine KI-App und ihr Modell ([2.4](#24-connect-your-ai)): Claude Code braucht einen bezahlten Claude-Tarif, Codex ein ChatGPT-Konto, kostenlos oder bezahlt. Drücke auf **Chat öffnen**, dann auf **Beginnen**.
 
 Die erste Antwort kann ein paar Minuten dauern. Dann fragt die Spielleitung, wie du spielen möchtest, und ihr erschafft gemeinsam deinen Charakter.
@@ -59,7 +59,7 @@ Wenn die Installation fehlschlägt, prüfe, dass `node --version` 24 oder mehr a
 
 ### 2.3 Eine neue Kampagne
 
-Drücke auf **Neue Kampagne** und gib ihr einen **Name**n, eine **Sprache** und ein **Spielsystem**. Den Rest erschafft die Spielleitung mit dir. Drücke auf **Erstellen**: Die Kampagne öffnet sich in einem eigenen Fenster.
+Drücke auf **Neue Kampagne** und wähle **Eine neue Geschichte** oder **Ein fertiges Abenteuer** ([6](#6-your-own-adventure)). Gib einen **Name**n, eine **Sprache** und ein **Spielsystem** an. Den Rest erschafft die Spielleitung mit dir. Drücke auf **Erstellen**: Die Kampagne öffnet sich in einem eigenen Fenster.
 
 Die Spielleitung und das Dashboard sprechen die Sprache der Kampagne. Der Regeltext der fünften Edition liegt auf Englisch, Französisch, Deutsch, Italienisch und Spanisch vor. In einer anderen Sprache erzählt die Spielleitung ihn in deiner.
 
@@ -210,13 +210,15 @@ Die **Fünfte Edition** enthält die freien Regeln des System Reference Document
 
 **Hausregeln**: Sag der Spielleitung zum Beispiel: *[House rule: a natural 1 on an attack means you drop your weapon.]* Sie merkt sich die Regel. Eine Entscheidung, die die Spielleitung einmal getroffen hat, gilt auch beim nächsten Mal.
 
-**Erweiterungen** fügen dem Spiel etwas hinzu, zum Beispiel das Wetter. Füge sie unter **Pakete** hinzu oder bitte die Spielleitung darum.
+**Erweiterungen** fügen dem Spiel etwas hinzu, zum Beispiel das Wetter. Wähle sie beim Erstellen einer Kampagne unter **Das Spiel ergänzen** aus, oder später unter **Pakete**, oder bitte die Spielleitung darum.
 
 ---
 
 ## 6. Dein eigenes Abenteuer <!-- icon: world -->
 
 Gibt es noch keine geschriebene Welt, baut die Spielleitung aus deiner Ausgangsidee eine und behält sie bei.
+
+Um ein fertiges Abenteuer zu spielen, drücke auf **Neue Kampagne**, dann auf **Ein fertiges Abenteuer**: Wähle eines der auf GitHub veröffentlichten aus oder gib seinen Link oder seine `.zip`-Datei an. Du siehst, was es ist und was es installiert. Was das Abenteuer selbst festlegt, etwa sein Spielsystem, wird nicht abgefragt. Du kannst es in einer anderen Sprache spielen: Die Spielleitung spricht deine, die Namen im Abenteuer bleiben, wie sie geschrieben sind. Unter **Autorenempfehlung** kannst du die Erweiterungen einschalten, mit denen es besser ist: Jede sagt, was sie tut und was du vorher wissen solltest, und ist schon fertig eingestellt. Lässt du sie ausgeschaltet, findest du sie später unter **Pakete**.
 
 Du willst ein Abenteuer oder ein Buch spielen, das du besitzt? Hänge die Datei mit der Büroklammer an den Chat an und schreibe: *[Importiere dieses Abenteuer als unsere Kampagne. Verrate mir nichts von dem, was darin steht.]* Oder schreibe den Pfad, etwa `D:\Books\adventure.pdf`: Eine Datei außerhalb der Kampagne wird erst nach deinem Ja gelesen. Am besten eignet sich Text, EPUB, Word oder eine PDF, deren Text sich markieren lässt.
 
@@ -230,7 +232,7 @@ Hier wird nicht gespielt: Die Co-Autorin kennt jedes Geheimnis und spricht offen
 
 Die Seite **Abenteuer** ist das Dokument für alle, die es später leiten: seine Kapitel, seine Figuren und Fraktionen, seine Geheimnisse. Sie wächst, während du schreibst, und zeigt, was für den Export noch fehlt: Das steht unter **Nötig für den Export**. Klicke neben einer Zeile auf **Die Co-Autorin fragen**, damit sie diese Lücke füllt.
 
-Fehlt nichts mehr, bitte die Co-Autorin, das Abenteuer zu exportieren, oder klicke unter **Pakete** auf **Exportieren…**: Du erhältst eine `.zip`-Datei zum Aufbewahren oder Weitergeben. Um es zu spielen, lege eine neue Kampagne an und füge die `.zip`-Datei unter **Pakete** mit **Hinzufügen** hinzu.
+Fehlt nichts mehr, bitte die Co-Autorin, das Abenteuer zu exportieren, oder drücke unter **Pakete** auf **Exportieren…**: Du erhältst eine `.zip`-Datei zum Aufbewahren oder Weitergeben. Um es zu spielen, starte damit eine **Neue Kampagne** und wähle die `.zip`-Datei aus.
 
 Willst du es auf Papier haben, klicke neben **Exportieren…** auf **Drucken …**: Das Abenteuer öffnet sich wie ein Buch, mit Inhaltsverzeichnis, Karten, den Werten des verwendeten Spielsystems und am Ende den Blättern für die Spielenden, jeweils eine Karte oder ein Brief, ohne Geheimnisse. Wähle das Papier und die Blätter aus, dann drucke das Abenteuer oder speichere es als PDF. Auch ein Abenteuer, das noch nicht fertig ist, lässt sich drucken, mit dem, was es bis jetzt enthält.
 

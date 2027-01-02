@@ -4,6 +4,7 @@ import { readJson, turnQuery } from "../api.ts";
 import type { PreviewByMode, ShownModule, ShownWidget } from "../data.ts";
 import { refusalText, type Refused } from "../parts/refusals.ts";
 import { t } from "../text.ts";
+import type { Suggested } from "./suggested.tsx";
 
 /** Whose a package is, as the server says it: RPG Engine's, the community's from npm or a link, or local, from a folder or a file of this computer; who made it, when known. */
 export interface ShownOrigin
@@ -237,8 +238,14 @@ export async function readCatalog(fresh: boolean): Promise<Catalog>
     return await readJson<Catalog>(fresh ? "/api/catalog?fresh=true" : "/api/catalog");
 }
 
+/** The extensions the campaign's adventures suggest and it has not, each told, with who suggests it (ADV-11). */
+export async function readSuggested(): Promise<(Suggested & { by: string; })[]>
+{
+    return (await readJson<{ suggested: (Suggested & { by: string; })[]; }>("/api/suggested")).suggested;
+}
+
 /** What a package's work came to: done, with the kind the engine recognized in what was added; or the engine's words, and why the yes was not given. */
-export type PackageOutcome = { done: true; kind?: PackageKind; } | { done: false; error: string; code?: "declined" | "no-window" | "busy"; };
+export type PackageOutcome = { done: true; kind?: PackageKind; suggested?: { by: string; set: string[]; }; } | { done: false; error: string; code?: "declined" | "no-window" | "busy"; };
 
 /** Adds what the player wrote (D-485 (1)): a link, a GitHub repository's too, an npm name or a folder of this computer; the engine tells its kind. */
 export async function addSource(source: string): Promise<PackageOutcome>
@@ -262,10 +269,10 @@ async function packageWork(send: () => Promise<Response>): Promise<PackageOutcom
 {
     try {
         const response = await send();
-        const body = await response.json().catch(() => ({})) as Refused & { kind?: PackageKind; };
+        const body = await response.json().catch(() => ({})) as Refused & { kind?: PackageKind; suggested?: { by: string; set: string[]; }; };
 
         if (response.status === 202) {
-            return { done: true, ...(body.kind === undefined ? {} : { kind: body.kind }) };
+            return { done: true, ...(body.kind === undefined ? {} : { kind: body.kind }), ...(body.suggested === undefined ? {} : { suggested: body.suggested }) };
         }
 
         const code = body.code === "declined" || body.code === "no-window" || body.code === "busy" ? body.code : undefined;

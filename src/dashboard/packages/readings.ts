@@ -1,8 +1,9 @@
 // What the Packages page reads: what is here, the catalog of npm and GitHub, the campaign's library and the engine with npm's latest, each when it changes.
 import { useEffect, useRef, useState } from "preact/hooks";
-import { type Catalog, type EngineView, type LibraryView, type PackagesView, readCatalog, readEngine, readLibrary, readPackages } from "./api.ts";
+import { type Catalog, type EngineView, type LibraryView, type PackagesView, readCatalog, readEngine, readLibrary, readPackages, readSuggested } from "./api.ts";
 import { type EngineUpdated, keepUpdate, keptUpdate } from "./engine.tsx";
 import { libraryReading } from "./library.tsx";
+import type { Suggested } from "./suggested.tsx";
 
 export interface Readings
 {
@@ -18,6 +19,8 @@ export interface Readings
     askCatalog(fresh: boolean): void;
     askEngine(): void;
     engineUpdated(to: EngineUpdated): void;
+    /** What the campaign's adventures suggest, told; nothing while it is read. */
+    suggested: (Suggested & { by: string; })[] | undefined;
 }
 
 /** Read again each time the game changes (`version`). */
@@ -30,6 +33,7 @@ export function useReadings(version: number): Readings
     const [libraryProblem, setLibraryProblem] = useState<string>();
     const [engine, setEngine] = useState<Readings["engine"]>({ asking: true });
     const [updated, setUpdated] = useState<EngineUpdated | undefined>(keptUpdate);
+    const [suggested, setSuggested] = useState<Readings["suggested"]>();
     const reads = useRef(0);
     const catalogReads = useRef(0);
     const libraryBusy = library?.entries.some((entry) => entry.reading > 0) ?? false;
@@ -86,6 +90,7 @@ export function useReadings(version: number): Readings
 
     useEffect(read, [version]);
     useEffect(readShelves, [version]);
+    useEffect(() => void readSuggested().then(setSuggested, () => setSuggested([])), [version]);
     useEffect(() => askCatalog(false), []);
 
     // GitHub asked to wait: the catalog is asked again once it answers, a second after its time.
@@ -111,5 +116,5 @@ export function useReadings(version: number): Readings
         return () => window.clearInterval(timer);
     }, [libraryBusy]);
 
-    return { view, problem, catalog, library, libraryProblem, engine, updated, read, askCatalog, askEngine, engineUpdated: setUpdated };
+    return { view, problem, catalog, library, libraryProblem, engine, updated, read, askCatalog, askEngine, engineUpdated: setUpdated, suggested };
 }

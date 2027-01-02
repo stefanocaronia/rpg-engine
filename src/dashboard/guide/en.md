@@ -9,7 +9,7 @@ This guide tells you how to play. The page explains its own buttons: rest the po
 1. Install **Node.js** from [nodejs.org](https://nodejs.org) (the LTS version).
 2. Open a new terminal and write `npm install -g rpg-engine`. If Windows says that running scripts is disabled, write `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, answer yes and try again.
 3. Write `rpg open`: it puts RPG Engine's icon on your desktop ([2.2](#22-installing)). From then on you start RPG Engine from the icon.
-4. Press **New campaign**, give it a name and press **Create** ([2.3](#23-a-new-campaign)).
+4. Press **New campaign**, choose **A new story**, give it a name and press **Create** ([2.3](#23-a-new-campaign)).
 5. In the chat, choose your AI app and its model ([2.4](#24-connect-your-ai)): Claude Code needs a paid Claude plan, Codex a ChatGPT account, free or paid. Press **Open the chat**, then **Begin**.
 
 The first answer can take a couple of minutes. Then the master asks how you want to play, and you make your character together.
@@ -58,7 +58,7 @@ If installing fails, check that `node --version` says 24 or more. If Windows say
 
 ### 2.3 A new campaign
 
-Press **New campaign** and give it a **Name**, a **Language** and a **Game system**. The master makes the rest with you. Press **Create**: the campaign opens in a window of its own.
+Press **New campaign** and choose **A new story**, or **An adventure already written** ([6](#6-your-own-adventure)). Give it a **Name**, a **Language** and a **Game system**. The master makes the rest with you. Press **Create**: the campaign opens in a window of its own.
 
 The master and the dashboard speak the campaign's language. The rules text of fifth edition is in English, French, German, Italian and Spanish; in another language the master tells it in yours.
 
@@ -209,13 +209,15 @@ A **game system** is the data of one game: the sheet, creatures, items, spells a
 
 **House rules**: ask the master, *[House rule: a natural 1 on an attack means you drop your weapon.]* It keeps the rule. A ruling it makes once holds the next time too.
 
-**Extensions** add something to the game, such as the weather. Add them in **Packages**, or ask the master.
+**Extensions** add something to the game, such as the weather. Choose them as you create a campaign, under **Add something to the game**, or later in **Packages**, or ask the master.
 
 ---
 
 ## 6. Your own adventure <!-- icon: world -->
 
 Without a written world, the master builds one from your premise, and keeps it.
+
+To play an adventure already written, press **New campaign**, then **An adventure already written**: choose one of those published on GitHub, or give its link or its `.zip`. You see what it is and what it installs; what it decides, as its game system, is not asked. You can play it in another language: the master speaks yours, its names stay as they are written. Under **Its author suggests** you may turn on the extensions it is better with: each says what it does and what to know first, and comes already set. Left off, you find them in **Packages** later.
 
 To play an adventure or a book you own, attach its file in the chat with the paper clip and ask: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* Or write its path, as `D:\Books\adventure.pdf`: a file outside the campaign is read only after your yes. It reads best as text, EPUB, Word or a PDF whose text can be selected.
 
@@ -229,7 +231,7 @@ Nothing is played here: the co-author knows every secret and speaks of them open
 
 The **Adventure** page is the document for whoever will run it: its chapters, its people and factions, its secrets. It grows as you write, and says what is still **needed to export**. Press **Ask the co-author** beside a line to have it fill that gap.
 
-When nothing is missing, ask the co-author to export it, or press **Export…** in **Packages**: you get a `.zip` to keep or give to others. To play it, create a new campaign and add the `.zip` in **Packages**, under **Add**.
+When nothing is missing, ask the co-author to export it, or press **Export…** in **Packages**: you get a `.zip` to keep or give to others. To play it, start a **New campaign** with it and choose the `.zip`.
 
 To have it on paper, press **Print…** beside **Export…**: it opens as a book, with its contents, its maps, the numbers of the game system it uses, and at the end the sheets to give the players, a map or a letter each, with no secrets. Choose the paper and the sheets, then print it or save it as a PDF. An adventure still to finish prints too, with what it has.
 

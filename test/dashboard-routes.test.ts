@@ -94,7 +94,7 @@ describe("the dashboard's routes", () => {
             pick: () => Promise.reject(new Error("no window in a test")),
             hosts: () => [],
         });
-        expect(launcherRoutes.map((route) => route.path)).toEqual(["/api/launcher", "/api/ping"]);
+        expect(launcherRoutes.map((route) => route.path)).toEqual(["/api/launcher", "/api/adventures", "/api/extensions", "/api/suggested", "/api/ping"]);
 
         if (!("url" in launcher)) {
             throw new Error("The launcher did not start.");

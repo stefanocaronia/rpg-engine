@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,84d4ba93,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,e81a60e7,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,1520e8a9,cb3f91d5 7157db71,74001149,ed123372,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,91b6a1c9,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
 # RPG Engine: kompletní průvodce
 
 **RPG Engine** ti umožní hrát stolní hru na hrdiny s **AI jako Pánem jeskyně**. Hraješ v **Přehledu**, v okně na počítači s deníkem postavy, kostkami, mapami, kronikou a **chatem** s Pánem jeskyně.
@@ -10,7 +10,7 @@ Tento průvodce ti říká, jak hrát. Stránka vysvětluje svá tlačítka sama
 1. Nainstaluj **Node.js** z [nodejs.org](https://nodejs.org) (verze LTS).
 2. Otevři nový terminál a napiš `npm install -g rpg-engine`. Pokud Windows odpoví, že spouštění skriptů je zakázané, napiš `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, odpověz ano a zkus to znovu.
 3. Napiš `rpg open`: na plochu se přidá ikona RPG Engine ([2.2](#22-installing)). Od té chvíle RPG Engine spouštíš z ikony.
-4. Stiskni **Nová kampaň**, zadej jméno a stiskni **Vytvořit** ([2.3](#23-a-new-campaign)).
+4. Stiskni **Nová kampaň**, vyber **Nový příběh**, zadej jméno a stiskni **Vytvořit** ([2.3](#23-a-new-campaign)).
 5. V chatu vyber svou AI aplikaci a její model ([2.4](#24-connect-your-ai)): Claude Code potřebuje placený tarif Claude, Codex účet ChatGPT, bezplatný nebo placený. Stiskni **Otevřít chat**, pak **Začít**.
 
 První odpověď může trvat i pár minut. Pak se Pán jeskyně zeptá, jak chceš hrát, a postavu vytvoříte společně.
@@ -59,7 +59,7 @@ Pokud instalace selže, zkontroluj, že `node --version` ukazuje 24 nebo víc. P
 
 ### 2.3 Nová kampaň
 
-Stiskni **Nová kampaň** a zadej její **Jméno**, **Jazyk** a **Herní systém**. Zbytek s tebou vytvoří Pán jeskyně. Stiskni **Vytvořit**: kampaň se otevře ve vlastním okně.
+Stiskni **Nová kampaň** a vyber **Nový příběh**, nebo **Už napsané dobrodružství** ([6](#6-your-own-adventure)). Zadej **Jméno**, **Jazyk** a **Herní systém**. Zbytek s tebou vytvoří Pán jeskyně. Stiskni **Vytvořit**: kampaň se otevře ve vlastním okně.
 
 Pán jeskyně i Přehled mluví jazykem kampaně. Text pravidel páté edice je v angličtině, francouzštině, němčině, italštině a španělštině; v jiném jazyce ho Pán jeskyně převypráví ve tvém.
 
@@ -210,13 +210,15 @@ Pokud je stránka kvůli motivu špatně čitelná, připiš na konec její adre
 
 **Domácí pravidla**: požádej Pána jeskyně, *[House rule: a natural 1 on an attack means you drop your weapon.]* Pravidlo si zapamatuje. Rozhodnutí, které jednou udělá, platí i příště.
 
-**Rozšíření** do hry něco přidávají, třeba počasí. Přidej je v **Balíčky**, nebo o ně požádej Pána jeskyně.
+**Rozšíření** do hry něco přidávají, třeba počasí. Vyber je při vytváření kampaně v části **Přidej něco do hry**, nebo později v **Balíčcích**, nebo o ně požádej Pána jeskyně.
 
 ---
 
 ## 6. Tvé vlastní dobrodružství <!-- icon: world -->
 
 Když nemáš napsaný svět, Pán jeskyně ho postaví z tvé předlohy a zapamatuje si ho.
+
+Chceš-li hrát už napsané dobrodružství, stiskni **Nová kampaň** a potom **Už napsané dobrodružství**: vyber některé z těch, která jsou zveřejněná na GitHubu, nebo zadej jeho odkaz či soubor `.zip`. Uvidíš, co to je a co nainstaluje. Na to, co už určuje samo dobrodružství, například na herní systém, se tě nikdo neptá. Můžeš ho hrát i v jiném jazyce: Pán jeskyně mluví tvým jazykem, jména z dobrodružství zůstávají tak, jak jsou napsaná. V části **Autor doporučuje** můžeš zapnout rozšíření, se kterými je dobrodružství lepší: u každého stojí, co dělá a co je dobré vědět předem, a každé je už nastavené. Pokud je necháš vypnutá, najdeš je později v **Balíčcích**.
 
 Chceš-li hrát dobrodružství nebo knihu, kterou vlastníš, připoj její soubor do chatu sponkou a požádej: *[Importuj toto dobrodružství jako naši kampaň. Nic z toho, co v něm je, mi neprozrazuj.]* Nebo napiš cestu k souboru, třeba `D:\Books\adventure.pdf`: soubor mimo kampaň se přečte až po tvém souhlasu. Nejlépe se čte jako text, EPUB, Word nebo PDF, ve kterém lze vybrat text.
 
@@ -230,7 +232,7 @@ Nic se tu nehraje: spoluautor zná každé tajemství a mluví o něm otevřeně
 
 Stránka **Dobrodružství** je dokument pro toho, kdo bude hru vést: jeho kapitoly, postavy a frakce, jeho tajemství. Roste s tím, jak píšeš, a říká, co ještě je **Nutné pro export**. Stiskni **Zeptat se spoluautora** vedle řádku a spoluautor tu mezeru doplní.
 
-Když nic nechybí, požádej spoluautora o export, nebo stiskni **Exportovat…** v **Balíčcích**: dostaneš soubor `.zip`, který si můžeš nechat nebo dát ostatním. Chceš-li ho hrát, vytvoř novou kampaň a v **Balíčcích** přidej soubor `.zip` tlačítkem **Přidat**.
+Když nic nechybí, požádej spoluautora o export, nebo stiskni **Exportovat…** v **Balíčcích**: dostaneš soubor `.zip`, který si můžeš nechat nebo dát ostatním. Chceš-li ho hrát, založ s ním přes **Nová kampaň** novou hru a vyber soubor `.zip`.
 
 Chceš-li dobrodružství mít na papíře, stiskni **Tisk…** vedle **Exportovat…**: otevře se jako kniha s obsahem, mapami, hodnotami herního systému, který používá, a na konci s listy pro hráče, vždy s jednou mapou nebo jedním dopisem, bez jakýchkoli tajemství. Vyber papír a listy, pak dobrodružství vytiskni nebo ulož jako PDF. Tisknout jde i dobrodružství, které ještě není dopsané, s tím, co už obsahuje.
 

@@ -16,11 +16,13 @@ import { AskFirst, type Asking } from "./asking.tsx";
 import { AddField, CatalogList, entryTitle, updateCount } from "./catalog.tsx";
 import { ChangedPages } from "./changes.tsx";
 import { EngineCard, engineName, focusEngine, NeedsEngine, takeEngineWish } from "./engine.tsx";
-import { Adventures, Avatars, Extensions, type KindProps, Languages, Systems, Themes } from "./kinds.tsx";
+import { plainName } from "./find.tsx";
+import { Adventures, Avatars, Extensions, type KindProps, Languages, type Suggestion, Systems, Themes } from "./kinds.tsx";
 import { LibraryTab } from "./library.tsx";
 import { cardOf, type PackagesTab, tabOf } from "./places.ts";
 import { useReadings } from "./readings.ts";
 import { type RowState, SaidNote, WorkNote } from "./rows.tsx";
+import { SuggestedNote, suggestedProblem } from "./suggested.tsx";
 import { type Sending, usePackageWork } from "./work.ts";
 
 /**
@@ -42,6 +44,8 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
 {
     const readings = useReadings(version);
     const work = usePackageWork(readings);
+    // The extensions suggested while this page is open, added since or not.
+    const advisedOnce = useRef(new Set<string>());
     const { view, catalog, library, engine, updated } = readings;
     const { now, said, fresh } = work;
     // The avatars as the page draws them, for their rows' pictures.
@@ -113,11 +117,32 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
     }, [counted, updates]);
 
     const needs = (newer: CatalogEntry["newer"]) => newer === undefined ? null : <NeedsEngine newer={newer} canUpdate={engineNew !== undefined} onGo={goEngine} />;
+
+    // What an adventure of the campaign suggests is told before it is added (ADV-11): meanwhile no extension is.
+    const suggestion = (name: string): Suggestion | undefined => {
+        const told = readings.suggested?.find((one) => plainName(one.name) === plainName(name));
+        const plays = view?.system?.name;
+        return readings.suggested === undefined
+            ? { words: null, off: true }
+            : told === undefined
+            ? undefined
+            : { words: <SuggestedNote told={told} plays={plays} />, off: told.source === undefined || suggestedProblem(told, plays) !== undefined, source: told.source };
+    };
+
+    const adviceOf = (entry: CatalogEntry): Suggestion | undefined => (entry.kind === "extension" ? suggestion(entry.source) : undefined);
+
+    // Those suggested first: past the rows shown at once no one would read them; one just added stays where it was.
+    const suggestedFirst = ({ entries, ...rest }: Catalog): Catalog => {
+        entries.filter((entry) => adviceOf(entry)?.words != null).forEach((entry) => advisedOnce.current.add(entry.source));
+        const advised = entries.filter((entry) => advisedOnce.current.has(entry.source));
+        return { ...rest, entries: [...advised, ...entries.filter((entry) => !advised.includes(entry))] };
+    };
+
     const missing = view?.missing.length ?? 0;
     const away = library?.entries.filter((entry) => !entry.onComputer).length ?? 0;
     const elsewhere = now !== undefined && tabOf(now.at) !== shownTab ? now : undefined;
     const saidElsewhere = said !== undefined && tabOf(said.at) !== shownTab ? said : undefined;
-    const kind: KindProps | undefined = view === undefined ? undefined : { view, catalog: catalog.read, work, state, needs, onAsk: setAsking };
+    const kind: KindProps | undefined = view === undefined ? undefined : { view, catalog: catalog.read, work, state, needs, onAsk: setAsking, suggestion };
     return (
         <section class="page-stack packages" aria-labelledby="packages-title">
             <PageHead section="packages" id="packages-title" />
@@ -151,11 +176,16 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
                             <div class="card-body package-body">
                                 {/* The catalog first, for whoever picks with a click; a link, an npm name, a folder or a file after it, for whoever knows what they want (D-488). */}
                                 <CatalogList
-                                    catalog={catalog}
+                                    catalog={catalog.read === undefined ? catalog : { ...catalog, read: suggestedFirst(catalog.read) }}
                                     view={kind.view}
-                                    state={(entry) => state(`catalog:${entry.source}`)}
-                                    needs={(entry) => needs(entry.newer)}
-                                    onAdd={(entry) => work.add(`catalog:${entry.source}`, entry.source)}
+                                    state={(entry) => ({ ...state(`catalog:${entry.source}`), ...(adviceOf(entry)?.off === true ? { busy: true } : {}) })}
+                                    needs={(entry) => (
+                                        <>
+                                            {needs(entry.newer)}
+                                            {adviceOf(entry)?.words}
+                                        </>
+                                    )}
+                                    onAdd={(entry) => work.add(`catalog:${entry.source}`, adviceOf(entry)?.source ?? entry.source)}
                                     onUpdate={(entry) => work.update(`catalog:${entry.source}`, entry.source, entryTitle(entry), entry)}
                                     onRetry={() => readings.askCatalog(true)}
                                 />

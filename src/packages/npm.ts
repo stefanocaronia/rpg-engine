@@ -1,14 +1,16 @@
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { ourScope } from "../core/consents.ts";
 import type { PackageInfo, PackageManager } from "../core/context.ts";
+import { downloadBytes } from "../core/download.ts";
 import { packageApi, readsApi } from "../core/packages/declarations.ts";
 import { stopTree } from "../core/process.ts";
 import { Refusal } from "../core/refusal.ts";
 import { isNewerVersion } from "../core/version.ts";
-import { isTarball, tarballText, unpackTarball } from "./tarball.ts";
+import { isTarball, tarballText, tarballTexts, unpackTarball } from "./tarball.ts";
 
 /** The keyword of the packages for rpg-engine on npm, by which they are found (D-439). */
 const packageKeyword = "rpg-engine-package";
@@ -25,6 +27,10 @@ const npmSpec = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(@[0-9A-Za-z.+-]
 const installWait = 5 * 60 * 1000;
 // How long the check for newer versions waits for the registry, at the start of a session (D-569): offline it gives up at once or after this.
 const checkWait = 3000;
+// A package read before it is installed: the most its .tgz weighs and unpacks to, and how long it may take.
+const largestRead = 32 * 1024 * 1024;
+const largestUnpacked = 128 * 1024 * 1024;
+const readWait = 20_000;
 // An npm package's name alone, without a version: a .tgz's becomes the name of its folder.
 const packageName = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 // A folder's copy installed as files, never as a link, which Node may not follow where the app keeps the player's data; npm's package.json still names it
@@ -118,6 +124,26 @@ export function npmPackages(folder: string, run: (args: string) => Promise<NpmRu
                 return await newestReadable(name);
             } catch {
                 return undefined;
+            }
+        },
+        texts: async (name, version, wanted) => {
+            try {
+                const read = await json(`${registry}/${checkedSpec(name).replace("/", "%2f")}/${version}`) as Manifest | undefined;
+                const { tarball, integrity } = read?.dist ?? {};
+
+                if (typeof tarball !== "string" || !tarball.startsWith(`${registry}/`)) {
+                    return { failed: `npm does not say where ${name} ${version} is` };
+                }
+
+                const bytes = await downloadBytes(tarball, largestRead, AbortSignal.timeout(readWait));
+
+                if (typeof integrity === "string" && integrity.startsWith("sha512-") && createHash("sha512").update(bytes).digest("base64") !== integrity.slice("sha512-".length)) {
+                    return { failed: `what came of ${name} ${version} is not what npm has` };
+                }
+
+                return { texts: tarballTexts(bytes, `${name}@${version}`, wanted, largestUnpacked) };
+            } catch (error) {
+                return { failed: error instanceof Error ? error.message : String(error) };
             }
         },
     };
@@ -515,6 +541,7 @@ interface Manifest
     exports?: unknown;
     bin?: unknown;
     dependencies?: Record<string, unknown>;
+    dist?: { tarball?: unknown; integrity?: unknown; };
     "rpg-engine"?: { kind?: unknown; api?: unknown; system?: unknown; };
 }
 

@@ -25,6 +25,16 @@ export interface KindProps
     /** The words of an entry whose newer version needs a newer engine. */
     needs(newer: CatalogEntry["newer"]): ComponentChildren;
     onAsk(asking: Asking): void;
+    /** What an extension the campaign's adventures suggest says before it is added, by any of its names; nothing for another. */
+    suggestion(name: string): Suggestion | undefined;
+}
+
+/** An extension suggested: its words, whether it waits to be told or cannot be added, and what it is added by. */
+export interface Suggestion
+{
+    words: ComponentChildren;
+    off: boolean;
+    source?: string | undefined;
 }
 
 /** `changes`: under the campaign's system, the pages of it the campaign changed (D-564). */
@@ -76,7 +86,7 @@ export function Adventures({ view, work, state, onAsk }: KindProps)
     );
 }
 
-export function Extensions({ view, catalog, work, state, needs, onAsk }: KindProps)
+export function Extensions({ view, catalog, work, state, needs, onAsk, suggestion }: KindProps)
 {
     const none = view.installed.length + view.missing.length === 0;
     // How many the campaign uses, those this computer lacks among them.
@@ -88,15 +98,21 @@ export function Extensions({ view, catalog, work, state, needs, onAsk }: KindPro
                     {view.installed.map((extension) => {
                         const at = `extension:${extension.package}`;
                         const name = phraseLabel(extension.name);
+                        const advice = "used" in extension && extension.used ? undefined : suggestion(extension.package);
                         return (
                             <ExtensionRow
                                 key={extension.package}
                                 extension={extension}
                                 newer={newerOf(extension.package, "extension", catalog)}
-                                needs={needs(entryOf(extension.package, "extension", catalog)?.newer)}
+                                needs={
+                                    <>
+                                        {needs(entryOf(extension.package, "extension", catalog)?.newer)}
+                                        {advice?.words}
+                                    </>
+                                }
                                 fresh={work.fresh.includes(at)}
-                                state={state(at)}
-                                onUse={(use) => use ? work.add(at, extension.package) : work.change(at, "remove", extension.package, name)}
+                                state={advice?.off === true ? { ...state(at), busy: true } : state(at)}
+                                onUse={(use) => use ? work.add(at, advice?.source ?? extension.package) : work.change(at, "remove", extension.package, name)}
                                 onUpdate={() => work.change(at, "update", extension.package, name)}
                                 onUninstall={() => onAsk({ kind: "uninstall", what: "extension", name, target: extension.package, at })}
                             />

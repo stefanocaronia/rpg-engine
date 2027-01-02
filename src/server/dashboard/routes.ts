@@ -29,7 +29,23 @@ import { answerAsked, closeCard, listenForChanges, pageSeen, pointsShown, rollNa
 import { changePref, sendPrefsScript, sharedPrefs } from "./prefs.ts";
 import { changeTrial, trialNow } from "./trial.ts";
 import { campaignRead } from "./turns.ts";
-import { addPackage, catalogNow, changeLibrary, changePackage, changeSaves, changeSetting, engineNow, exportCampaign, exportedFile, libraryNow, packagesNow, packageUpdatesNow, runForPlayer, takeLayerOff } from "./writes/index.ts";
+import {
+    addPackage,
+    catalogNow,
+    changeLibrary,
+    changePackage,
+    changeSaves,
+    changeSetting,
+    engineNow,
+    exportCampaign,
+    exportedFile,
+    libraryNow,
+    packagesNow,
+    packageUpdatesNow,
+    runForPlayer,
+    suggestedNow,
+    takeLayerOff,
+} from "./writes/index.ts";
 
 /** Answers a request to the dashboard: refused unless it comes from its own page at its own address; then by the page's API, else by the page's files. */
 export async function answer(request: IncomingMessage, response: ServerResponse, served: Served): Promise<void>
@@ -156,6 +172,7 @@ const routes: Record<string, Route> = {
     // A page's text and name as the author changes them by hand on the adventure's document (D-642).
     "/api/page-text": { get: ({ request, response, served, url }) => handPage(request, response, served, url), post: ({ request, response, served, url }) => handPage(request, response, served, url) },
     "/api/trial": { get: ({ response, served }) => trialNow(response, served), post: ({ request, response, served }) => changeTrial(request, response, served) },
+    "/api/suggested": { get: ({ response, served }) => suggestedNow(response, served) },
     "/api/catalog": { get: ({ response, served, url }) => catalogNow(response, served, url.searchParams.get("fresh") === "true") },
     // The preview of a theme the catalog lists, from its repository (D-640).
     [catalogPreviewAddress]: { get: ({ request, response, served, url }) => sendCatalogPreview(url.searchParams, request, response, served) },

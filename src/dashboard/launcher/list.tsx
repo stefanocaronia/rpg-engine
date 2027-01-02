@@ -34,22 +34,8 @@ export function CampaignList({ group, campaigns, standing, now, vsCode, onOpen, 
     onRemove(campaign: ListedCampaign): void;
 })
 {
-    // The arrows move along the rows that open, Home and End to the ends; Tab reaches each row too, and what takes it off the list.
-    const move = (event: KeyboardEvent): void => {
-        const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-        const rows = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>("button.launcher-row")];
-        const at = rows.indexOf(event.target as HTMLElement);
-
-        if (at < 0 || (step === 0 && event.key !== "Home" && event.key !== "End")) {
-            return;
-        }
-
-        event.preventDefault();
-        rows[event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : Math.min(rows.length - 1, Math.max(0, at + step))]?.focus();
-    };
-
     return (
-        <ul class="launcher-rows" onKeyDown={move}>
+        <ul class="launcher-rows" onKeyDown={moveAlongRows}>
             {campaigns.map((campaign, index) => (
                 <CampaignRow
                     key={campaign.root}
@@ -67,6 +53,21 @@ export function CampaignList({ group, campaigns, standing, now, vsCode, onOpen, 
             ))}
         </ul>
     );
+}
+
+/** The arrows along the rows of a list that open, Home and End to its ends; Tab reaches each row too, and what takes it off the list. */
+export function moveAlongRows(event: KeyboardEvent): void
+{
+    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    const rows = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>("button.launcher-row")];
+    const at = rows.indexOf(event.target as HTMLElement);
+
+    if (at < 0 || (step === 0 && event.key !== "Home" && event.key !== "End")) {
+        return;
+    }
+
+    event.preventDefault();
+    rows[event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : Math.min(rows.length - 1, Math.max(0, at + step))]?.focus();
 }
 
 function CampaignRow({ id, campaign, opened, opening, busy, problem, vsCode, onOpen, onShow, onRemove }: {

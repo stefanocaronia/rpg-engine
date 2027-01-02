@@ -4,17 +4,15 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { writing } from "../kind.ts";
 import { chooseAlong } from "../parts/arrows.ts";
 import { useMedia } from "../parts/card.tsx";
+import { givenLink } from "../parts/given-link.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { phraseLabel, systemNameLabel } from "../parts/labels.ts";
 import { ThemePicture } from "../parts/theme-picture.tsx";
 import { languageName } from "../settings/languages.ts";
 import { foldedText, isolated, t } from "../text.ts";
 import type { Catalog, CatalogEntry, PackageKind, PackagesView, ShownInstalledAvatar, ShownInstalledTheme, ShownLanguage } from "./api.ts";
+import { matchesQuery, NothingMatches, SearchField, shownNarrow, shownWide, ShowOthers } from "./find.tsx";
 import { Origin, PackageRow, pageLanguage, type RowState, SaidNote, WorkNote } from "./rows.tsx";
-
-// The rows of the catalog shown before "Show more": fewer on a phone, where the installed come after it.
-const shownWide = 5;
-const shownNarrow = 3;
 
 /**
  * The one field that adds (D-485 (1)): a link, a GitHub repository's too, an npm name or a folder written by hand, as the browser gives no folder's path; or a
@@ -35,8 +33,7 @@ export function AddField({ state, onAdd, onFile }: { state: RowState; onAdd(sour
     }, [state.said]);
 
     const submit = (): void => {
-        // A path copied with its quotes, as the file manager copies it, without them; an address copied without its scheme, as github.com/someone/an-adventure, as https.
-        const given = source.trim().replace(/^"(.*)"$/, "$1").replace(/^(?=[\w-]+(?:\.[\w-]+)+\/)/, "https://");
+        const given = givenLink(source);
 
         if (state.busy) {
             return;
@@ -162,12 +159,7 @@ export function CatalogList(
         <div class="package-catalog">
             <div class="package-catalog-head">
                 <h4 class="eyebrow package-sub" id="package-catalog-title">{t("Catalog")}</h4>
-                {entries.length > 0 && (
-                    <span class="search">
-                        <Icon name="search" />
-                        <input type="search" value={query} placeholder={t("Search")} aria-label={t("Search the catalog")} onInput={(event) => setQuery(event.currentTarget.value)} />
-                    </span>
-                )}
+                {entries.length > 0 && <SearchField query={query} label={t("Search the catalog")} onQuery={setQuery} />}
             </div>
             {kinds.length > 1 && (
                 <div class="filter-chips" role="group" aria-label={t("Kind")} ref={chips} onKeyDown={chipKey}>
@@ -179,7 +171,7 @@ export function CatalogList(
             {failed.githubAgain !== undefined && <CatalogWait />}
             {catalog.asking && catalog.read === undefined && catalog.error === undefined && <p class="package-note" role="status">{t("Asking npm and GitHub…")}</p>}
             {!catalog.asking && entries.length === 0 && failed.npm === undefined && failed.github === undefined && <p class="package-note">{t("Nothing to add for now.")}</p>}
-            {entries.length > 0 && shown.length === 0 && <p class="package-note">{t("Nothing matches “{query}”.", { query: query.trim() })}</p>}
+            {entries.length > 0 && shown.length === 0 && <NothingMatches query={query} />}
             {visible.length > 0 && (
                 <ul class="package-list" ref={list} aria-labelledby="package-catalog-title">
                     {visible.map((entry) => (
@@ -196,12 +188,7 @@ export function CatalogList(
                     ))}
                 </ul>
             )}
-            {shown.length > visible.length && (
-                <button type="button" class="package-show" onClick={showAll}>
-                    {t("Show the other {count}", { count: shown.length - visible.length })}
-                    <Icon name="more" />
-                </button>
-            )}
+            {shown.length > visible.length && <ShowOthers count={shown.length - visible.length} onShow={showAll} />}
         </div>
     );
 }
@@ -413,13 +400,6 @@ function kindsLabel(kind: PackageKind): string
 {
     const labels: Record<PackageKind, string> = { system: t("Systems"), adventure: t("Adventures"), extension: t("Extensions"), theme: t("Themes"), avatar: t("Avatars"), language: t("Languages") };
     return labels[kind];
-}
-
-/** Whether an entry matches what the player searched: by its title, what it is or who wrote it, case and accents aside. */
-function matchesQuery(entry: CatalogEntry, query: string): boolean
-{
-    const wanted = foldedText(query.trim());
-    return wanted === "" || [entry.title, entry.description ?? "", entry.author ?? ""].some((text) => foldedText(text).includes(wanted));
 }
 
 /** Where a catalog's package is here: in the campaign, only on this computer, or not here. */

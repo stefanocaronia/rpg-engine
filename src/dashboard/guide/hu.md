@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,84d4ba93,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,e81a60e7,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,1520e8a9,cb3f91d5 7157db71,74001149,ed123372,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,91b6a1c9,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
 # RPG Engine: a teljes útmutató
 
 Az **RPG Engine** lehetővé teszi, hogy asztali szerepjátékot játssz egy **AI mesélővel**. Az **irányítópulton** játszol: ez egy ablak a számítógépeden, benne a karakterlapoddal, a kockákkal, a térképekkel, a naplóddal és a mesélővel folytatott **csevegéssel**.
@@ -10,7 +10,7 @@ Az útmutató megmutatja, hogyan játssz. Az oldal maga elmagyarázza a gombjait
 1. Telepítsd a **Node.js**-t a [nodejs.org](https://nodejs.org) oldalról (az LTS verziót).
 2. Nyiss egy új terminált, és írd be: `npm install -g rpg-engine`. Ha a Windows azt írja, hogy a szkriptek futtatása le van tiltva, írd be: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, válaszolj igennel, és próbáld újra.
 3. Írd be: `rpg open`: ez kirakja az RPG Engine ikonját az asztalodra ([2.2](#22-installing)). Ettől kezdve az RPG Engine-t az ikonról indítod.
-4. Nyomd meg az **Új kampány** gombot, adj neki nevet, és nyomd meg a **Létrehozás** gombot ([2.3](#23-a-new-campaign)).
+4. Nyomd meg az **Új kampány** gombot, válaszd **Az új történet** lehetőséget, adj neki nevet, és nyomd meg a **Létrehozás** gombot ([2.3](#23-a-new-campaign)).
 5. A csevegésben válaszd ki az AI-appodat és a modelljét ([2.4](#24-connect-your-ai)): a Claude Code-hoz fizetős Claude-csomag kell, a Codexhez ChatGPT-fiók, ingyenes vagy fizetős. Nyomd meg a **Csevegés megnyitása**, majd a **Kezdés** gombot.
 
 Az első válasz akár pár percig is eltarthat. Utána a mesélő megkérdezi, hogyan szeretnél játszani, és együtt megalkotjátok a karaktered.
@@ -59,7 +59,7 @@ Ha a telepítés nem sikerül, ellenőrizd, hogy a `node --version` 24-et vagy n
 
 ### 2.3 Új kampány
 
-Nyomd meg az **Új kampány** gombot, és add meg a **Név**, a **Nyelv** és a **Játékrendszer** mezőt. A többit a mesélő készíti el veled. Nyomd meg a **Létrehozás** gombot: a kampány egy saját ablakban nyílik meg.
+Nyomd meg az **Új kampány** gombot, és válaszd **Az új történet** vagy a **Kész kaland** lehetőséget ([6](#6-your-own-adventure)). Add meg a **Név**, a **Nyelv** és a **Játékrendszer** mezőt. A többit a mesélő készíti el veled. Nyomd meg a **Létrehozás** gombot: a kampány egy saját ablakban nyílik meg.
 
 A mesélő és az irányítópult a kampány nyelvén beszél. Az ötödik kiadás szabályszövege angolul, franciául, németül, olaszul és spanyolul érhető el; más nyelven a mesélő mondja el a te nyelveden.
 
@@ -210,13 +210,15 @@ Az **ötödik kiadás** a System Reference Document 5.1 szabad szabályait tarta
 
 **Házi szabályok**: kérd meg a mesélőt, például így: *[House rule: a natural 1 on an attack means you drop your weapon.]* A mesélő megjegyzi a szabályt. Ha egyszer döntést hoz egy kérdésben, az legközelebb is érvényes marad.
 
-A **Bővítmények** valamivel gazdagítják a játékot, például az időjárással. Add hozzá őket a **Csomagok** részben, vagy kérd meg a mesélőt.
+A **Bővítmények** valamivel gazdagítják a játékot, például az időjárással. Válaszd ki őket kampány létrehozásakor a **Bővítsd a játékot** alatt, vagy később a **Csomagok** részben, vagy kérd meg a mesélőt.
 
 ---
 
 ## 6. Saját kalandod <!-- icon: world -->
 
 Ha nincs megírt világ, a mesélő az alapötletedből épít egyet, és meg is őrzi.
+
+Ha egy kész kalandot szeretnél lejátszani, nyomd meg az **Új kampány** gombot, majd a **Kész kaland** lehetőséget: válassz egyet a GitHubon közzétettek közül, vagy add meg a linkjét vagy a `.zip` fájlját. Látod, miről van szó, és mit telepít. Amit a kaland maga meghatároz, például a játékrendszert, azt nem kérdezi meg. Más nyelven is játszhatod: a mesélő a te nyelveden beszél, a kaland nevei pedig úgy maradnak, ahogy le vannak írva. **A szerző ajánlása** alatt bekapcsolhatod azokat a bővítményeket, amelyekkel a kaland jobb: mindegyik leírja, mit csinál, és mit érdemes előtte tudni, és már beállítva érkezik. Ha kikapcsolva hagyod őket, később a **Csomagok** részben találod meg.
 
 Ha egy kalandot vagy egy saját könyvet szeretnél lejátszani, csatold a fájlját a csevegésben a gemkapoccsal, és kérd meg a mesélőt: *[Importáld ezt a kalandot a kampányunkba. Ne áruld el nekem, mi van benne.]* Vagy írd be az útvonalát, például így: `D:\Books\adventure.pdf`. A kampányon kívüli fájlt a mesélő csak akkor olvassa el, ha igent mondasz. Szövegként, EPUB-ként, Word-fájlként vagy olyan PDF-ként olvasható a legjobban, amelyben a szöveg kijelölhető.
 
@@ -230,7 +232,7 @@ Itt nem játszol: a társszerző minden titkot ismer, és nyíltan beszél rólu
 
 A **Kaland** oldal a kalandot vezető személynek szóló dokumentum: a fejezetek, a szereplők és a frakciók, a titkok. Az írással együtt növekszik, és megmutatja, mi **Kell az exporthoz**. Ha egy sor mellett a **Kérdezd a társszerzőt** gombra kattintasz, a társszerző pótolja a hiányt.
 
-Ha már semmi sem hiányzik, kérd meg a társszerzőt, hogy exportálja a kalandot, vagy kattints az **Exportálás…** gombra a **Csomagok** között. Kapsz egy `.zip` fájlt, amelyet megőrizhetsz vagy továbbadhatsz. A játékhoz hozz létre egy új kampányt, és a **Csomagok** alatt a **Hozzáadás** gombbal add hozzá a `.zip` fájlt.
+Ha már semmi sem hiányzik, kérd meg a társszerzőt, hogy exportálja a kalandot, vagy nyomd meg az **Exportálás…** gombot a **Csomagok** részben. Kapsz egy `.zip` fájlt, amelyet megőrizhetsz vagy továbbadhatsz. A játékhoz indíts vele egy **Új kampányt**, és válaszd ki a `.zip` fájlt.
 
 Ha papíron szeretnéd megkapni, kattints a **Nyomtatás…** gombra az **Exportálás…** mellett: a kaland könyvként nyílik meg, tartalomjegyzékkel, térképekkel, a használt játékrendszer értékeivel, a végén pedig azokkal a lapokkal együtt, amelyeket a játékosoknak adhatsz: mindegyik egy térkép vagy egy levél, titkok nélkül. Válaszd ki a papírt és a lapokat, majd nyomtasd ki, vagy mentsd el PDF-ként. A még befejezetlen kaland is kinyomtatható azzal, ami addig megvan benne.
 

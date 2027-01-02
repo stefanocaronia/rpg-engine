@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,84d4ba93,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,e81a60e7,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,1520e8a9,cb3f91d5 7157db71,74001149,ed123372,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,91b6a1c9,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
 # RPG Engine: den komplette veiledningen
 
 **RPG Engine** lar deg spille et bordrollespill med en **KI som spilleder**. Du spiller i **dashbordet**, et vindu på datamaskinen din med karakterarket, terningene, kartene, dagboken og **chatten** med spillederen.
@@ -10,7 +10,7 @@ Denne veiledningen forteller deg hvordan du spiller. Siden forklarer knappene si
 1. Installer **Node.js** fra [nodejs.org](https://nodejs.org) (LTS-versjonen).
 2. Åpne en ny terminal og skriv `npm install -g rpg-engine`. Hvis Windows sier at det er slått av å kjøre skript, skriver du `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, svarer ja og prøver igjen.
 3. Skriv `rpg open`: da legges ikonet til RPG Engine på skrivebordet ([2.2](#22-installing)). Fra da av starter du RPG Engine fra ikonet.
-4. Trykk **Ny kampanje**, gi den et navn og trykk **Opprett** ([2.3](#23-a-new-campaign)).
+4. Trykk **Ny kampanje**, velg **En ny historie**, gi den et navn og trykk **Opprett** ([2.3](#23-a-new-campaign)).
 5. I chatten velger du KI-appen din og modellen ([2.4](#24-connect-your-ai)): Claude Code krever et betalt Claude-abonnement, Codex en ChatGPT-konto, gratis eller betalt. Trykk **Åpne chatten**, og deretter **Begynn**.
 
 Det første svaret kan ta et par minutter. Så spør spillederen hvordan du vil spille, og dere lager karakteren din sammen.
@@ -59,7 +59,7 @@ Hvis installeringen mislykkes, sjekk at `node --version` viser 24 eller høyere.
 
 ### 2.3 En ny kampanje
 
-Trykk **Ny kampanje** og gi den et **Navn**, et **Språk** og et **Spillsystem**. Resten lager spillederen sammen med deg. Trykk **Opprett**: kampanjen åpnes i et eget vindu.
+Trykk **Ny kampanje** og velg **En ny historie**, eller **Et ferdigskrevet eventyr** ([6](#6-your-own-adventure)). Gi den et **Navn**, et **Språk** og et **Spillsystem**. Resten lager spillederen sammen med deg. Trykk **Opprett**: kampanjen åpnes i et eget vindu.
 
 Spillederen og dashbordet snakker kampanjens språk. Regelteksten i femte utgave finnes på engelsk, fransk, tysk, italiensk og spansk. På et annet språk forteller spillederen den på ditt.
 
@@ -210,13 +210,15 @@ Et **spillsystem** er dataene til ett spill: karakterarket, skapninger, gjenstan
 
 **Husregler**: be spilleder, *[House rule: a natural 1 on an attack means you drop your weapon.]* Spilleder husker regelen. En avgjørelse som er tatt én gang, gjelder også neste gang.
 
-**Utvidelser** legger til noe i spillet, for eksempel været. Legg dem til under **Pakker**, eller spør spilleder.
+**Utvidelser** legger til noe i spillet, for eksempel været. Velg dem når du oppretter en kampanje, under **Legg til noe i spillet**, eller senere under **Pakker**, eller spør spillederen.
 
 ---
 
 ## 6. Ditt eget eventyr <!-- icon: world -->
 
 Uten en skrevet verden bygger spilleder en ut fra premisset ditt, og husker den.
+
+Vil du spille et ferdigskrevet eventyr, trykker du på **Ny kampanje** og så på **Et ferdigskrevet eventyr**: velg et av dem som er publisert på GitHub, eller oppgi lenken eller `.zip`-filen. Du ser hva det er og hva det installerer. Det eventyret selv bestemmer, som spillsystemet, blir du ikke spurt om. Du kan spille det på et annet språk: spillederen snakker ditt, og navnene i eventyret blir stående slik de er skrevet. Under **Forfatteren anbefaler** kan du slå på utvidelsene som gjør eventyret bedre: hver av dem forteller hva den gjør og hva du bør vite først, og er ferdig innstilt. Lar du dem være av, finner du dem senere under **Pakker**.
 
 Vil du spille et eventyr eller en bok du eier, legger du ved filen i chatten med binderspennet og spør: *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* Du kan også skrive stien, for eksempel `D:\Books\adventure.pdf`: en fil utenfor kampanjen leses først etter at du har sagt ja. Den leses best som tekst, EPUB, Word eller en PDF der teksten kan markeres.
 
@@ -230,7 +232,7 @@ Her spilles ingenting: medforfatteren kjenner alle hemmeligheter og snakker åpe
 
 Siden **Eventyr** er dokumentet for den som skal lede spillet: kapitlene, personene og fraksjonene, hemmelighetene. Det vokser mens du skriver, og forteller hva som fortsatt **Trengs for å eksportere**. Trykk på **Spør medforfatteren** ved siden av en linje for å få den til å fylle det hullet.
 
-Når ingenting mangler, ber du medforfatteren eksportere eventyret, eller du trykker på **Eksporter …** under **Pakker**: Du får en `.zip` du kan beholde eller gi til andre. For å spille det oppretter du en ny kampanje og legger til `.zip`-filen under **Pakker**, med **Legg til**.
+Når ingenting mangler, ber du medforfatteren eksportere eventyret, eller du trykker på **Eksporter …** under **Pakker**: du får en `.zip` du kan beholde eller gi til andre. For å spille det starter du en **Ny kampanje** med det og velger `.zip`-filen.
 
 Vil du ha eventyret på papir, trykker du på **Skriv ut …** ved siden av **Eksporter …**. Det åpnes som en bok, med innholdsfortegnelse, kart, tallene til spillsystemet det bruker, og bakerst arkene du kan gi til spillerne, ett kart eller ett brev hver, uten hemmeligheter. Velg papir og ark, og skriv det ut eller lagre det som PDF. Et eventyr som ikke er ferdig, kan også skrives ut, med det det har.
 

@@ -1,34 +1,39 @@
 // The launcher's page (D-582): the campaigns of this computer on one side, a click or Enter opens one, and apart the adventures being written (D-632); on the
-// other the robot, the product and what starts one: a new campaign, a new adventure, or a folder that holds one. Small and centred in its window, as a chooser. A campaign opens in a window of its own, which the
+// other the robot, the product and what brings one: a new campaign, whose first question is whether an adventure is there already (T-735), one the
+// player has in a folder, or an adventure to write. Small and centred in its window, as a chooser. A campaign opens in a window of its own, which the
 // launcher opens, and this one closes; where the launcher could open none, this window goes to its page, which sizes it. The launcher's own words are the
 // browser's language, where the page ships it.
-import type { RefObject } from "preact";
+import type { ComponentChildren, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { HostWish } from "../api.ts";
 import { HostRows, Independent } from "../chat/apps.tsx";
 import { anyHostUsable } from "../chat/choice.ts";
 import { useLookAgain } from "../chat/start.tsx";
 import { Confirm } from "../parts/confirm.tsx";
+import { Icon, type IconName } from "../parts/icons.tsx";
 import { LogFile } from "../parts/log-file.tsx";
 import { useDrawnTitle, useLoadingGone } from "../shell/loading.ts";
 import { Master } from "../shell/master.tsx";
 import { productName } from "../shell/product.ts";
 import { ThemeCorner } from "../shell/theme-switch.tsx";
 import { t } from "../text.ts";
+import { ChooseAdventure, type Looking } from "./adventure.tsx";
 import type { LauncherNow, ListedCampaign } from "./api.ts";
+import { AskStory } from "./ask.tsx";
 import { BookDrawing } from "./book.tsx";
 import { campaignGroups, type CampaignKind } from "./campaigns.ts";
 import { NewCampaignForm } from "./create.tsx";
 import { DieDrawing } from "./die.tsx";
 import { LauncherGroup } from "./group.tsx";
 import { CampaignList } from "./list.tsx";
-import { useLauncherWork } from "./work.ts";
+import { useLauncherWork, type View } from "./work.ts";
 
 /** The launcher's page; `asked` is the campaign its address asked to open at once, by its folder. */
 export function Launcher({ asked, held = false }: { asked?: string | undefined; held?: boolean; })
 {
     const work = useLauncherWork(asked);
-    const { launcher, away, view, setView, doing, problem, setProblem } = work;
+    const { launcher, away, view, from, doing, problem } = work;
+    const [looking, setLooking] = useState<Looking>({ query: "", all: false });
     const [removing, setRemoving] = useState<ListedCampaign>();
     // Each group's heading, or the button in it that folds it.
     const heading = useRef<HTMLElement>(null);
@@ -43,7 +48,7 @@ export function Launcher({ asked, held = false }: { asked?: string | undefined; 
     // Back from the form, the focus goes to what opened it.
     useEffect(() => {
         if (viewed.current !== "list" && view === "list") {
-            opener[viewed.current].current?.focus();
+            opener[viewed.current === "writing" ? "writing" : "game"].current?.focus();
         }
 
         viewed.current = view;
@@ -83,7 +88,7 @@ export function Launcher({ asked, held = false }: { asked?: string | undefined; 
         now: new Date(),
         onOpen: (campaign: ListedCampaign) => void work.open(campaign.root, campaign.name),
         vsCode: launcher?.vsCode === true,
-        onShow: (campaign: ListedCampaign, app: "files" | "code") => void work.show(campaign, app),
+        onShow: (campaign: ListedCampaign, app: "files" | "code") => void work.openOutside(campaign, app),
         onRemove: setRemoving,
     };
     return (
@@ -120,19 +125,53 @@ export function Launcher({ asked, held = false }: { asked?: string | undefined; 
                 )}
             </div>
             <section class="launcher-side" aria-labelledby={view === "list" ? "launcher-title" : "launcher-new"}>
-                {view !== "list" && launcher !== undefined
+                {launcher !== undefined && view === "ask"
+                    ? (
+                        <AskStory
+                            back={from === "game" ? "new" : from === "choose" ? "written" : undefined}
+                            onNew={() => work.show("game")}
+                            onWritten={() => {
+                                setLooking({ query: "", all: false });
+                                work.show("choose");
+                            }}
+                            onBack={() => work.show("list")}
+                        />
+                    )
+                    : launcher !== undefined && view === "choose"
+                    ? (
+                        <ChooseAdventure
+                            offered={work.offered}
+                            looking={looking}
+                            busy={doing?.what === "reading" ? doing.words : undefined}
+                            reading={doing?.link}
+                            problem={aside?.text}
+                            onLooking={setLooking}
+                            onLook={(fresh) => void work.look(fresh)}
+                            onGive={(given) => {
+                                setLooking({ ...looking, last: typeof given === "string" ? given : undefined });
+                                void work.give(given);
+                            }}
+                            onBack={() => work.show("ask")}
+                        />
+                    )
+                    : launcher !== undefined && (view === "game" || view === "writing")
                     ? (
                         <NewCampaignForm
-                            key={view}
+                            key={`${view} ${work.adventure?.id ?? ""}`}
                             launcher={launcher}
                             kind={view}
+                            adventure={work.adventure}
+                            extensions={work.extensions}
+                            suggested={work.suggested}
+                            stopping={work.stopping}
+                            stopped={work.stopped}
+                            onSuggested={() => work.adventure !== undefined && work.lookSuggested(work.adventure)}
+                            onStop={work.stop}
+                            onExtensions={() => void work.lookExtensions()}
                             busy={doing?.what === "creating" ? doing.words : undefined}
                             problem={aside?.text}
                             onCreate={(wish) => void work.create(wish)}
-                            onBack={() => {
-                                setProblem(undefined);
-                                setView("list");
-                            }}
+                            onBack={() => work.show(view === "writing" ? "list" : work.adventure === undefined ? "ask" : "choose")}
                             onPick={work.pick}
                         />
                     )
@@ -144,10 +183,7 @@ export function Launcher({ asked, held = false }: { asked?: string | undefined; 
                             adding={doing?.what === "adding"}
                             problem={aside}
                             opener={opener}
-                            onNew={(kind) => {
-                                setProblem(undefined);
-                                setView(kind);
-                            }}
+                            onView={work.show}
                             onFolder={() => void work.openFolder()}
                             onWish={(asked) => void work.wish(asked)}
                         />
@@ -160,16 +196,16 @@ export function Launcher({ asked, held = false }: { asked?: string | undefined; 
 }
 
 /** The launcher itself, while no form is open: the robot, the product, the AI apps first where none is ready, and what starts a campaign. */
-function LauncherHome({ launcher, appsFirst, busy, adding, problem, opener, onNew, onFolder, onWish }: {
+function LauncherHome({ launcher, appsFirst, busy, adding, problem, opener, onView, onFolder, onWish }: {
     launcher: LauncherNow | undefined;
     appsFirst: boolean;
     /** Something is being opened, made or added: the buttons wait; `adding`, the folder chosen now. */
     busy: boolean;
     adding: boolean;
     problem: { text: string; log?: string; } | undefined;
-    /** The buttons of the two forms, which take the focus back from them. */
+    /** The buttons of a new campaign and of a new adventure, which take the focus back from what they opened. */
     opener: Record<CampaignKind, RefObject<HTMLButtonElement | null>>;
-    onNew(kind: CampaignKind): void;
+    onView(view: View): void;
     onFolder(): void;
     onWish(asked: HostWish): void;
 })
@@ -191,22 +227,74 @@ function LauncherHome({ launcher, appsFirst, busy, adding, problem, opener, onNe
                 </section>
             )}
             <div class="launcher-actions">
-                <button ref={opener.game} type="button" class={appsFirst ? "button" : "button gold"} aria-describedby="launcher-create-is" aria-disabled={waits} onClick={() => !waits && onNew("game")}>
+                <Action
+                    id="launcher-create"
+                    button={opener.game}
+                    gold={!appsFirst}
+                    waits={waits}
+                    about={t("You start a new game, with an AI as your master: a story to make up together, or an adventure someone wrote.")}
+                    onPress={() => onView("ask")}
+                >
                     {t("New campaign")}
-                </button>
-                <p id="launcher-create-is" class="launcher-hint">{t("You play it, with an AI as your master.")}</p>
-                <button ref={opener.writing} type="button" class="button" aria-describedby="launcher-write-is" aria-disabled={waits} onClick={() => !waits && onNew("writing")}>
+                </Action>
+                <Action
+                    id="launcher-add"
+                    icon="plus"
+                    waits={waits}
+                    busy={adding}
+                    about={t("You have it already, in a folder of this computer: choose the folder, and the campaign joins this list and opens. So does an adventure you are writing. Nothing new is created.")}
+                    onPress={onFolder}
+                >
+                    {t("Add an existing campaign…")}
+                </Action>
+                <Action
+                    id="launcher-write"
+                    button={opener.writing}
+                    icon="wand"
+                    waits={waits}
+                    about={t("You write it, with an AI as your co-author: places, people and secrets, for you or others to play later. Nothing is played here.")}
+                    onPress={() => onView("writing")}
+                >
                     {t("Create an adventure")}
-                </button>
-                <p id="launcher-write-is" class="launcher-hint">{t("You write an adventure with an AI, for others to play.")}</p>
-                <button type="button" class="button" aria-describedby="launcher-folder-is" aria-disabled={waits} aria-busy={adding} onClick={() => !waits && onFolder()}>
-                    {t("Open a folder…")}
-                </button>
-                <p id="launcher-folder-is" class="launcher-hint">{t("A campaign or an adventure you already have on this computer.")}</p>
+                </Action>
             </div>
             {problem !== undefined && <p class="launcher-problem" role="alert" dir="auto">{problem.text}</p>}
             {problem?.log !== undefined && <LogFile file={problem.log} />}
         </div>
+    );
+}
+
+/** One of the launcher's three ways: its name enough by itself, what it does in its tooltip, beside the buttons, and told to a screen reader after the name. */
+function Action({ id, button, icon, gold = false, waits, busy, about, onPress, children }: {
+    id: string;
+    button?: RefObject<HTMLButtonElement | null>;
+    icon?: IconName;
+    gold?: boolean;
+    waits: boolean;
+    busy?: boolean;
+    about: string;
+    onPress(): void;
+    children: ComponentChildren;
+})
+{
+    return (
+        <>
+            <button
+                ref={button}
+                type="button"
+                class={gold ? "button gold tip-left" : "button tip-left"}
+                data-tip={about}
+                aria-describedby={`${id}-is`}
+                aria-disabled={waits}
+                aria-busy={busy}
+                onClick={() => !waits && onPress()}
+            >
+                {icon !== undefined && <Icon name={icon} />}
+                {children}
+            </button>
+            {/* Out of the page's flow: heard once, with its button. */}
+            <span id={`${id}-is`} hidden>{about}</span>
+        </>
     );
 }
 
@@ -215,7 +303,7 @@ function RemoveQuestion({ campaign, onClose, onRemove }: { campaign: ListedCampa
 {
     return (
         <Confirm title={t("Remove {name} from the list?", { name: campaign.name })} onClose={onClose}>
-            <p>{t("Its files stay where they are: you can add it again with Open a folder.")}</p>
+            <p>{t("Its files stay where they are: you can add it again with Add an existing campaign.")}</p>
             <p class="confirm-note launcher-where">
                 <bdi dir="ltr">{campaign.root}</bdi>
             </p>

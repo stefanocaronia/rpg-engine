@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,84d4ba93,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,e81a60e7,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,1520e8a9,cb3f91d5 7157db71,74001149,ed123372,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,91b6a1c9,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
 # RPG Engine: pełny przewodnik
 
 **RPG Engine** pozwala grać w tradycyjną grę fabularną z **AI w roli Mistrza Gry**. Grasz na **Pulpicie**, czyli w oknie na komputerze, z kartą postaci, kośćmi, mapami, dziennikiem i **czatem** z Mistrzem Gry.
@@ -10,7 +10,7 @@ Ten przewodnik mówi, jak grać. Strona sama objaśnia swoje przyciski: najedź 
 1. Zainstaluj **Node.js** ze strony [nodejs.org](https://nodejs.org) (wersja LTS).
 2. Otwórz nowy terminal i wpisz `npm install -g rpg-engine`. Jeśli Windows odpowie, że uruchamianie skryptów jest wyłączone, wpisz `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, odpowiedz tak i spróbuj ponownie.
 3. Wpisz `rpg open`: na pulpicie komputera pojawi się ikona RPG Engine ([2.2](#22-installing)). Odtąd uruchamiasz RPG Engine z ikony.
-4. Naciśnij **Nowa kampania**, nadaj jej nazwę i naciśnij **Utwórz** ([2.3](#23-a-new-campaign)).
+4. Naciśnij **Nowa kampania**, wybierz **Nowa historia**, nadaj jej nazwę i naciśnij **Utwórz** ([2.3](#23-a-new-campaign)).
 5. W czacie wybierz swoją aplikację AI i jej model ([2.4](#24-connect-your-ai)): Claude Code wymaga płatnego planu Claude, Codex konta ChatGPT, darmowego lub płatnego. Naciśnij **Otwórz czat**, a potem **Zaczynamy**.
 
 Pierwsza odpowiedź może potrwać kilka minut. Potem Mistrz Gry zapyta, jak chcesz grać, i razem stworzycie Twoją postać.
@@ -59,7 +59,7 @@ Jeśli instalacja się nie uda, sprawdź, czy `node --version` pokazuje 24 lub w
 
 ### 2.3 Nowa kampania
 
-Naciśnij **Nowa kampania** i podaj jej **Nazwę**, **Język** i **System gry**. Resztę Mistrz Gry tworzy razem z Tobą. Naciśnij **Utwórz**: kampania otworzy się w osobnym oknie.
+Naciśnij **Nowa kampania** i wybierz **Nowa historia** albo **Gotowa przygoda** ([6](#6-your-own-adventure)). Podaj **Nazwę**, **Język** i **System gry**. Resztę Mistrz Gry tworzy razem z Tobą. Naciśnij **Utwórz**: kampania otworzy się w osobnym oknie.
 
 Mistrz Gry i Pulpit mówią w języku kampanii. Tekst zasad piątej edycji jest dostępny po angielsku, francusku, niemiecku, włosku i hiszpańsku. W innym języku Mistrz Gry opowiada go w Twoim.
 
@@ -210,13 +210,15 @@ Jeśli motyw utrudnia czytanie strony, dopisz `#/settings/page` na końcu jej ad
 
 **Zasady własne**: poproś Mistrza Gry, *[House rule: a natural 1 on an attack means you drop your weapon.]* Mistrz Gry zapamięta zasadę. Rozstrzygnięcie podjęte raz obowiązuje też następnym razem.
 
-**Rozszerzenia** dodają coś do gry, na przykład pogodę. Dodasz je w **Pakiety** albo poprosisz o to Mistrza Gry.
+**Rozszerzenia** dodają coś do gry, na przykład pogodę. Wybierz je przy tworzeniu kampanii, w sekcji **Dodaj coś do gry**, albo później w **Pakietach**. Możesz też poprosić o nie Mistrza Gry.
 
 ---
 
 ## 6. Twoja własna przygoda <!-- icon: world -->
 
 Bez gotowego świata Mistrz Gry tworzy go na podstawie Twojego pomysłu i go pamięta.
+
+Aby zagrać w gotową przygodę, naciśnij **Nowa kampania**, a potem **Gotowa przygoda**: wybierz jedną z opublikowanych na GitHubie albo podaj jej link lub plik `.zip`. Widzisz, czym jest i co instaluje. O to, o czym decyduje sama przygoda, na przykład o system gry, nie ma już pytań. Możesz w nią grać w innym języku: Mistrz Gry mówi w Twoim, a nazwy własne zostają w oryginalnym zapisie. W sekcji **Autor zaleca** możesz włączyć rozszerzenia, z którymi przygoda działa lepiej: każde mówi, co robi i co warto najpierw wiedzieć, i jest już ustawione. Wyłączone znajdziesz później w **Pakietach**.
 
 Aby zagrać w przygodę albo w posiadany podręcznik, załącz plik w czacie za pomocą spinacza i napisz: *[Zaimportuj tę przygodę jako naszą kampanię. Nie mów mi nic z tego, co w niej jest.]* Albo wpisz ścieżkę pliku, na przykład `D:\Books\adventure.pdf`: plik spoza kampanii zostanie odczytany dopiero po Twojej zgodzie. Najlepiej czyta się tekst, EPUB, Word albo PDF z tekstem, który da się zaznaczyć.
 
@@ -230,7 +232,7 @@ Tutaj się nie gra: Współautor zna wszystkie sekrety i mówi o nich otwarcie. 
 
 Strona **Przygoda** to dokument dla osoby, która będzie prowadzić grę: jej rozdziały, postacie i frakcje, sekrety. Rośnie w miarę pisania i pokazuje, co jest jeszcze **Potrzebne do eksportu**. Naciśnij **Zapytaj współautora** przy danej linii, aby uzupełnił tę lukę.
 
-Gdy niczego nie brakuje, poproś Współautora o eksport albo naciśnij **Eksportuj…** w **Pakietach**: dostajesz plik `.zip`, który możesz zachować lub dać innym. Aby w nią zagrać, utwórz nową kampanię i dodaj plik `.zip` w **Pakietach**, pod przyciskiem **Dodaj**.
+Gdy niczego nie brakuje, poproś Współautora o eksport albo naciśnij **Eksportuj…** w **Pakietach**: dostajesz plik `.zip`, który możesz zachować lub dać innym. Aby zagrać w tę przygodę, użyj przycisku **Nowa kampania** i wybierz plik `.zip`.
 
 Aby mieć przygodę na papierze, naciśnij **Drukuj…** obok **Eksportuj…**: otworzy się jako książka ze spisem treści, mapami, wartościami systemu gry, którego używa, a na końcu z kartkami do przekazania graczom, każda z mapą albo listem, bez żadnych sekretów. Wybierz papier i kartki, a potem wydrukuj przygodę albo zapisz ją jako PDF. Przygoda, którą jeszcze trzeba dokończyć, też się drukuje, z tym, co już ma.
 

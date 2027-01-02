@@ -23,6 +23,7 @@ import { avatarFromLink, themeFromLink } from "./data.ts";
 import { installedAs, installedExtensionFolder, type InstalledLanguage, isSystemHere, languagesHere, systemsHere, unreadSystemWhy, usable } from "./here.ts";
 import { pagePhrases, takeOffLanguage } from "./language.ts";
 import type { PackageResult, SystemTheme } from "./result.ts";
+import { answerSuggested } from "./setup.ts";
 
 /**
  * Installs the game system the campaign in this context's folder plays, when it is one of ours that is not on this computer, as package install does, from
@@ -138,12 +139,15 @@ export async function installed(root: string, context: Context, name: string): P
 
     // The campaign's code anew, the new one's included: their hooks are called at the next change, never skipped (D-514).
     await loadCampaignCode(context);
+    // As the campaign's adventure suggests it, before it begins (ADV-11); one the campaign had already stays as it was.
+    const suggested = listedBefore[extension.package] === undefined ? await answerSuggested(root, context, extension.package) : undefined;
     // New to a game going on, it begins now and not when the time next passes (T-725).
     const begins = already ? [] : await extensionNowLines(root, context, extension.name);
 
     return {
         kind: "installed",
         ...(begins.length === 0 ? {} : { begins }),
+        ...(suggested === undefined ? {} : { suggested }),
         extension,
         verified,
         commands,

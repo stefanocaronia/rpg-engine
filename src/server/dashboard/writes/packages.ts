@@ -5,8 +5,11 @@ import { readTextSetting, requireCampaign } from "../../../campaign/index.ts";
 import { installDataPackage, zipDataPackage } from "../../../commands/package/data.ts";
 import { isInstalledPackage } from "../../../commands/package/here.ts";
 import { adventureText, packageCommand } from "../../../commands/package/package.ts";
+import { installedAdventures, sameExtension } from "../../../commands/shared/books/adventures.ts";
 import { campaignSystem } from "../../../commands/shared/campaign/world.ts";
 import { catalog } from "../../../commands/shared/packages/catalog.ts";
+import { listedExtensions } from "../../../commands/shared/packages/extensions.ts";
+import { suggestedTold } from "../../../commands/shared/packages/suggested.ts";
 import { newerPackages } from "../../../commands/shared/packages/updates.ts";
 import { packagesFolder } from "../../../core/context.ts";
 import { files, withFiles } from "../../../core/store.ts";
@@ -135,7 +138,9 @@ export async function addPackage(request: IncomingMessage, response: ServerRespo
             }
 
             const result = await packageCommand.run(packageCommand.input.parse({ action: "install", name: kept ?? source }), context);
-            return { kind: kindOf(result.kind), news: `The player, on the dashboard, added ${bytes === undefined ? source : file}: ${packageCommand.format(result)}` };
+            // How an adventure of the campaign had it set, for the page to say.
+            const suggested = result.kind === "installed" && result.suggested !== undefined ? { answer: { suggested: { by: result.suggested.by, set: result.suggested.set } } } : {};
+            return { kind: kindOf(result.kind), news: `The player, on the dashboard, added ${bytes === undefined ? source : file}: ${packageCommand.format(result)}`, ...suggested };
         } finally {
             if (kept !== undefined) {
                 files().remove(kept);
@@ -159,6 +164,37 @@ export async function catalogNow(response: ServerResponse, served: Served, fresh
         const read = await withFiles(served.session, () => catalog(requireCampaign(served.context.folder), served.context, kept?.github));
         served.catalog = { at: served.context.now().getTime(), ...read };
         sendJson(response, 200, read.catalog);
+    } catch (error) {
+        sendJson(response, 400, { error: error instanceof Error ? error.message : String(error) });
+    }
+}
+
+/** The extensions the campaign's adventures suggest and it has not, each told before the player adds it (ADV-11), with who suggests it; kept until the campaign has others. */
+export async function suggestedNow(response: ServerResponse, served: Served): Promise<void>
+{
+    try {
+        await served.session.ready();
+        const suggested = await withFiles(served.session, async () => {
+            const root = requireCampaign(served.context.folder);
+            const listed = Object.keys(listedExtensions(root));
+            const asked = installedAdventures(root).map(({ title, suggests }) => ({ by: title, suggests: Object.fromEntries(Object.entries(suggests ?? {}).filter(([name]) => !listed.some((one) => sameExtension(one, name)))) }));
+            const language = readTextSetting(root, "language") ?? "en";
+            const key = JSON.stringify([asked, language]);
+
+            if (served.suggested?.key === key) {
+                return served.suggested.told;
+            }
+
+            const told = (await Promise.all(asked.map(async ({ by, suggests }) => (await suggestedTold(suggests, served.context, language)).map((one) => ({ ...one, by }))))).flat();
+
+            // What npm did not say is asked again the next time.
+            if (!told.some((one) => one.problem?.code === "away")) {
+                served.suggested = { key, told };
+            }
+
+            return told;
+        });
+        sendJson(response, 200, { suggested });
     } catch (error) {
         sendJson(response, 400, { error: error instanceof Error ? error.message : String(error) });
     }

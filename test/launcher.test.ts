@@ -457,7 +457,7 @@ describe("the launcher's server", () => {
         expect(asked).toEqual(["@rpgengine/system-5e@1.0.0"]);
         expect(readFileSync(join(campaignsFolder(userHome), "Rupe", "campaign.yaml"), "utf8")).toContain("system: 5e");
         // Installed now, it is one of those on this computer.
-        expect((await call(launcher.url, "GET", "/api/launcher")).body).toMatchObject({ systems: expect.arrayContaining([{ name: "5e", title: "a fifth edition" }]) });
+        expect((await call(launcher.url, "GET", "/api/launcher")).body).toMatchObject({ systems: expect.arrayContaining([{ name: "5e", title: "a fifth edition", levelless: true }]) });
     });
 
     it("gives the page the campaigns, the hosts, the systems and the languages, behind the dashboard's gate", async () => {
@@ -475,7 +475,7 @@ describe("the launcher's server", () => {
                 { id: "claudeCode", name: "Claude Code", ready: true, found: true, model: "sonnet", efforts: ["low", "medium", "high"], models: [{ id: "opus", name: "Opus 5.5", efforts: ["low", "high"] }] },
                 { id: "codex", name: "Codex", ready: false, found: false, model: "", efforts: [], models: [] },
             ],
-            systems: expect.arrayContaining([{ name: "fake", title: expect.any(String) }, { name: "free", title: expect.any(String) }]),
+            systems: expect.arrayContaining([{ name: "fake", title: expect.any(String) }, { name: "free", title: expect.any(String), levelless: true }]),
             languages: expect.arrayContaining(["en", "it", "ja", "ar"]),
         });
         expect((read.body as { languages: string[]; }).languages[0]).toBe("en");
@@ -556,8 +556,8 @@ describe("the launcher's server", () => {
         const forgotten = await call(launcher.url, "POST", "/api/launcher", { forget: { root: other } });
         expect((forgotten.body as { campaigns: { name: string; }[]; }).campaigns.map((one) => one.name)).toEqual(["Brughiera", "Rocca"]);
         expect(existsSync(join(other, "campaign.yaml"))).toBe(true);
-        // The open, the campaign made, the one added and the one forgotten.
-        await vi.waitFor(() => expect(heard.count()).toBe(4));
+        // The open, the campaign made, its page opened, the one added and the one forgotten.
+        await vi.waitFor(() => expect(heard.count()).toBe(5));
         heard.close();
     });
 

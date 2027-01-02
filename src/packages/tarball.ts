@@ -30,6 +30,12 @@ export function tarballText(archive: string, path: string): string | undefined
     return entries(archive).find((entry) => !entry.directory && entry.path === path)?.data.toString("utf8");
 }
 
+/** The texts of a package's files that are wanted, by their path, from the archive's bytes, never written anywhere; it throws, saying why, when it is refused or unpacks to more than `most`. */
+export function tarballTexts(bytes: Uint8Array, label: string, wanted: (path: string) => boolean, most: number): Record<string, string>
+{
+    return Object.fromEntries(entriesOf(label, bytes, most).filter((entry) => !entry.directory && wanted(entry.path)).map((entry) => [entry.path, entry.data.toString("utf8")]));
+}
+
 /** Unpacks the package into this folder, which must not exist yet; every path is checked before the first is written. */
 export function unpackTarball(archive: string, folder: string): void
 {
@@ -50,16 +56,35 @@ export function unpackTarball(archive: string, folder: string): void
 /** The files and folders of the archive, refused whole when one is not a plain file or folder, its path is not a safe one, or the archive does not read to its end. */
 function entries(archive: string): Entry[]
 {
+    let bytes: Buffer;
+
+    try {
+        bytes = readFileSync(archive);
+    } catch (error) {
+        throw unread(archive, error);
+    }
+
+    return entriesOf(archive, bytes, largest);
+}
+
+/** Why an archive does not read. */
+function unread(archive: string, error: unknown): Refusal
+{
+    return new Refusal(`${archive} is not a package's .tgz that reads: ${error instanceof Error ? error.message : String(error)}`, "archive-unread", { name: basename(archive) });
+}
+
+/** The files and folders of an archive's bytes, as entries says them, unpacking to at most `most`. */
+function entriesOf(archive: string, bytes: Uint8Array, most: number): Entry[]
+{
     let tar: Buffer;
 
     try {
-        tar = gunzipSync(readFileSync(archive), { maxOutputLength: largest });
+        tar = gunzipSync(bytes, { maxOutputLength: most });
     } catch (error) {
         const big = error instanceof RangeError || (error instanceof Error && /larger than|maxOutputLength/i.test(error.message));
-        const name = basename(archive);
         throw big
-            ? new Refusal(`${archive} unpacks to more than ${largest / 1024 / 1024} MB, more than a package may.`, "archive-big", { name, size: String(largest / 1024 / 1024) })
-            : new Refusal(`${archive} is not a package's .tgz that reads: ${error instanceof Error ? error.message : String(error)}`, "archive-unread", { name });
+            ? new Refusal(`${archive} unpacks to more than ${most / 1024 / 1024} MB, more than a package may.`, "archive-big", { name: basename(archive), size: String(most / 1024 / 1024) })
+            : unread(archive, error);
     }
 
     const found: Entry[] = [];

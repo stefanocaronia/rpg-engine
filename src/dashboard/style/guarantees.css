@@ -172,7 +172,7 @@
         outline-offset: -1px !important;
     }
 
-    :is(.asked-hand, .package-use) input:focus-visible {
+    :is(.asked-hand, .package-use, .launcher-suggested) input:focus-visible {
         outline: 2px solid var(--guard-accent) !important;
         outline-offset: 2px !important;
     }

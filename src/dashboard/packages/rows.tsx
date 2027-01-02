@@ -4,6 +4,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { writing } from "../kind.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { OutLink } from "../parts/out-link.tsx";
+import { asksForCode, WindowNote } from "../parts/window-note.tsx";
 import { Command } from "../settings/command.tsx";
 import { productName } from "../shell/product.ts";
 import { isolated, pageLocale, t } from "../text.ts";
@@ -176,19 +177,12 @@ export function WorkNote({ work, whose }: { work: PackageWork | undefined; whose
     const named = whose === undefined ? null : <span class="package-whose">{whose}</span>;
 
     if (work.phase === "yes") {
-        return (
-            <div class="package-window" role="status">
-                <Icon name="window" />
-                <span>
-                    {named}
-                    <strong>{t("Answer in the window of your computer.")}</strong> {work.action === "library"
-                        ? t("It asks whether RPG Engine may read the documents of that folder. Can't see it? It is behind the browser.")
-                        : work.action === "engine"
-                        ? t("It asks whether to update RPG Engine on this computer. Can't see it? It is behind the browser.")
-                        : t("It asks whether code that RPG Engine did not publish may run here. Can't see it? It is behind the browser.")}
-                </span>
-            </div>
-        );
+        const asks = work.action === "library"
+            ? t("It asks whether RPG Engine may read the documents of that folder. Can't see it? It is behind the browser.")
+            : work.action === "engine"
+            ? t("It asks whether to update RPG Engine on this computer. Can't see it? It is behind the browser.")
+            : asksForCode();
+        return <WindowNote asks={asks} named={named} />;
     }
 
     return (

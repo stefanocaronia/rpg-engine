@@ -5,7 +5,7 @@ import type { PackageOrigin } from "../../packages/index.ts";
 import type { ThemePreview } from "../../themes/index.ts";
 import type { AdventureExported, AdventureInstalled, AdventureRemoved } from "../shared/books/adventures.ts";
 import type { InstalledLanguage, InstalledSystem } from "./here.ts";
-import type { SetupAnswered } from "./setup.ts";
+import type { SetupAnswered, SuggestedAnswers } from "./setup.ts";
 
 /** A kind of square that went with a package, and the places of the campaign whose maps still draw it (GRD-7). */
 export interface NeutralKind
@@ -26,7 +26,7 @@ export type PackageResult =
         avatars: ListedAvatar[];
     }
     | { kind: "available"; packages: Available[]; failed?: string; }
-    | { kind: "installed"; extension: Extension; verified: boolean; commands: string[]; codeLeftOut: boolean; already: boolean; part?: string; tools: string; begins?: string[]; }
+    | { kind: "installed"; extension: Extension; verified: boolean; commands: string[]; codeLeftOut: boolean; already: boolean; part?: string; tools: string; begins?: string[]; suggested?: SuggestedAnswers; }
     | { kind: "removed"; name: string; neutral: NeutralKind[]; }
     | { kind: "uninstalled"; name: string; wasUsed: boolean; extension: boolean; neutral?: NeutralKind[]; }
     | { kind: "system-installed"; system: InstalledSystem; plays?: string; loaded?: { runs: true; } | { why: string; }; theme?: SystemTheme; avatar?: SystemTheme; }

@@ -11,7 +11,7 @@ import { ourSystems, readsApi } from "../../../core/packages/declarations.ts";
 import { files } from "../../../core/store.ts";
 import { comparableText } from "../../../core/text.ts";
 import { isNewerVersion, newerEngineAsked } from "../../../core/version.ts";
-import { installedExtensions, readExtension, shortName } from "../../../extensions/index.ts";
+import { extensionWords, findExtension, installedExtensions, readExtension, shortName, wordIn } from "../../../extensions/index.ts";
 import { installedLanguages, type LanguagePack } from "../../../languages/index.ts";
 import { isVerified, type PackageOrigin, packageOrigin } from "../../../packages/index.ts";
 import { systemFolders } from "../../../systems/index.ts";
@@ -38,7 +38,7 @@ export interface CatalogEntry extends PackageOrigin
     update: boolean;
     /** Its latest version, when it needs a newer rpg-engine than this one, which version offers the newest it reads (D-515 (2)): with the first engine that reads it. */
     newer?: { version: string; engine?: string; };
-    /** The game system an extension is made for, as its package.json says (D-548). */
+    /** The game system an extension is made for, as its package.json says (D-548), or an adventure needs. */
     system?: string;
     /** An adventure's levels, length and language, as its adventure.yaml says; a language's code. */
     levels?: string;
@@ -144,14 +144,50 @@ const kinds = new Set<string>(["system", "extension", "language"]);
  */
 export async function catalog(root: string, context: Context, last: GithubRead = { found: [] }): Promise<{ catalog: Catalog; github: GithubRead; }>
 {
-    const [npm, github] = await Promise.all([npmEntries(context), githubEntries(root, context, last)]);
-    const entries = [...npm.entries, ...github.entries].sort((first, second) => Number(second.from === "engine") - Number(first.from === "engine") || first.title.localeCompare(second.title));
+    const here: Here = { adventures: installedAdventures(root), themes: themesHere(context), avatars: avatarsHere(context), languages: installedLanguages(languageFolders(context)).filter((one) => isDataLanguage(context, one)) };
+    const [npm, github] = await Promise.all([npmEntries(context), githubEntries(here, context, last, githubTopics)]);
+    const entries = [...npm.entries, ...github.entries].sort(oursFirst);
     const failed = {
         ...(npm.failed === undefined ? {} : { npm: npm.failed }),
         ...(github.failed === undefined ? {} : { github: github.failed }),
         ...(github.read.again === undefined ? {} : { githubAgain: github.read.again }),
     };
     return { catalog: { entries, failed }, github: github.read };
+}
+
+/** The adventures GitHub offers now, as the catalog gives them, for who has no campaign yet: none is here. `last`, as for the catalog. */
+export async function adventureCatalog(context: Context, last: GithubRead = { found: [] }): Promise<{ catalog: Catalog; github: GithubRead; }>
+{
+    const github = await githubEntries({ adventures: [], themes: [], avatars: [], languages: [] }, context, last, githubTopics.filter((topic) => topic.kind === "adventure"));
+    const failed = { ...(github.failed === undefined ? {} : { github: github.failed }), ...(github.read.again === undefined ? {} : { githubAgain: github.read.again }) };
+    return { catalog: { entries: github.entries.sort(oursFirst), failed }, github: github.read };
+}
+
+/** The extensions npm offers now, for who has no campaign yet. */
+export async function extensionCatalog(context: Context): Promise<Catalog>
+{
+    const npm = await npmEntries(context);
+    return { entries: npm.entries.filter((entry) => entry.kind === "extension").sort(oursFirst), failed: npm.failed === undefined ? {} : { npm: npm.failed } };
+}
+
+/** The catalog's extensions in a language: those on this computer by their own words, their name and their line (D-502); the others as npm gives them. */
+export function extensionsInLanguage(entries: CatalogEntry[], context: Context, language: string): CatalogEntry[]
+{
+    return entries.map((entry) => {
+        try {
+            const extension = findExtension(context.extensionFolders ?? [], entry.source.replace(/^npm:/, ""));
+            const words = extension === undefined || extension.language.split("-")[0] === language.split("-")[0] ? undefined : extensionWords(extension.folder, language);
+            return words === undefined ? entry : { ...entry, title: wordIn(words, entry.title), ...(words.about === undefined ? {} : { description: words.about }) };
+        } catch {
+            return entry;
+        }
+    });
+}
+
+/** Ours first, then by title. */
+function oursFirst(first: CatalogEntry, second: CatalogEntry): number
+{
+    return Number(second.from === "engine") - Number(first.from === "engine") || first.title.localeCompare(second.title);
 }
 
 async function npmEntries(context: Context): Promise<{ entries: CatalogEntry[]; failed?: string; }>
@@ -237,10 +273,10 @@ interface Here
 }
 
 /**
- * The adventures, themes, avatars and languages GitHub has by their topics, the searches side by side, each repository read from the file at its top; one without
+ * The adventures, themes, avatars and languages GitHub has by the topics given, the searches side by side, each repository read from the file at its top; one without
  * one that reads is left out, and a search that fails leaves the others listed.
  */
-async function githubEntries(root: string, context: Context, last: GithubRead): Promise<{ entries: CatalogEntry[]; failed?: string; read: GithubRead; }>
+async function githubEntries(here: Here, context: Context, last: GithubRead, topics: readonly GithubTopic[]): Promise<{ entries: CatalogEntry[]; failed?: string; read: GithubRead; }>
 {
     const download = context.download;
 
@@ -250,7 +286,7 @@ async function githubEntries(root: string, context: Context, last: GithubRead): 
 
     // GitHub still asks to wait: it is not searched again before then, and what it listed last time stands.
     const waiting = last.again !== undefined && context.now().getTime() < last.again;
-    const searched = await Promise.all(githubTopics.map(async (topic): Promise<{ topic: GithubTopic; found: GithubFound[]; failed?: string; again?: number; }> => {
+    const searched = await Promise.all(topics.map(async (topic): Promise<{ topic: GithubTopic; found: GithubFound[]; failed?: string; again?: number; }> => {
         const lastFound = last.found.filter((one) => one.kind === topic.kind);
 
         if (waiting) {
@@ -271,7 +307,6 @@ async function githubEntries(root: string, context: Context, last: GithubRead): 
             return { topic, found: [], failed: why };
         }
     }));
-    const here: Here = { adventures: installedAdventures(root), themes: themesHere(context), avatars: avatarsHere(context), languages: installedLanguages(languageFolders(context)).filter((one) => isDataLanguage(context, one)) };
     const found = searched.flatMap((one) => one.found);
     const entries = found.map((one) => {
         try {
@@ -312,18 +347,19 @@ async function readTops(topic: GithubTopic, repositories: Repository[], download
 }
 
 /** An adventure GitHub has, as its adventure.yaml says. */
-function adventureEntry(repository: Repository, manifest: AdventureManifest, here: Here): CatalogEntry
+function adventureEntry(repository: Repository, manifest: AdventureManifest, here: Here): CatalogEntry | undefined
 {
     const installed = here.adventures.find((one) => comparableText(one.title) === comparableText(manifest.title))?.version;
     const levels = manifest.levels === undefined ? undefined : manifest.levels.from === manifest.levels.to ? String(manifest.levels.from) : `${manifest.levels.from}-${manifest.levels.to}`;
-    return {
+    return readableEntry({
         ...githubEntry("adventure", repository, manifest.title, manifest.version, installed),
         description: manifest.about,
         ...packageOrigin({ by: "data", source: repository.html_url, author: manifest.author }),
         ...(levels === undefined ? {} : { levels }),
         ...(manifest.length === undefined ? {} : { length: manifest.length }),
+        ...(manifest.needs.system === undefined ? {} : { system: manifest.needs.system }),
         language: manifest.language,
-    };
+    }, manifest.engine);
 }
 
 /**
@@ -402,7 +438,7 @@ function languageEntry(repository: Repository, text: string, here: Here): Catalo
 }
 
 /**
- * A theme, an avatar or a language as this engine reads it, by the lowest rpg-engine its file asks (D-515 (2)): one that asks a newer engine is no update, and says the
+ * An adventure, a theme, an avatar or a language as this engine reads it, by the lowest rpg-engine its file asks (D-515 (2)): one that asks a newer engine is no update, and says the
  * engine its version needs; not offered when it is not here, as npm's that no version of reads, since adding it would be refused.
  */
 function readableEntry(entry: CatalogEntry, asked: unknown): CatalogEntry | undefined

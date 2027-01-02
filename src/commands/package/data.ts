@@ -6,6 +6,7 @@ import { largestAdventure, manifestFileName, readAdventureEntries } from "../../
 import { avatarFileName } from "../../avatars/index.ts";
 import { packageEntries, type PackageEntry, topFile, unzipFiles, zipListing } from "../../core/archive.ts";
 import type { Context } from "../../core/context.ts";
+import { DownloadAway, DownloadRefused } from "../../core/download.ts";
 import { filesIn } from "../../core/files.ts";
 import { Refusal } from "../../core/refusal.ts";
 import { files } from "../../core/store.ts";
@@ -71,7 +72,9 @@ export async function readDataSpec(spec: string, context: Context): Promise<Data
 
         const repository = gitHubRepository(spec);
         // Its kind is known only once it is read: the most an adventure may weigh, and a theme's, an avatar's or a language's .zip refused before it is unpacked.
-        const bytes = await context.download(repository?.zip ?? spec, largestAdventure, context.signal);
+        const bytes = await context.download(repository?.zip ?? spec, largestAdventure, context.signal).catch((error: unknown) => {
+            throw linkRefusal(spec, error);
+        });
         // A link to one commit stays whole as where it came from: GitHub serves a fork's commit under the repository it was forked from.
         return zipDataPackage(bytes, spec, repository === undefined || namesCommit(spec) ? spec.trim() : repository.link);
     }
@@ -90,6 +93,13 @@ export async function readDataSpec(spec: string, context: Context): Promise<Data
 
     const found = filesIn(path, () => true).map((one): [string, Uint8Array] => [relative(path, one).split(sep).join("/"), files().bytes(one) ?? new Uint8Array()]);
     return { ...dataPackageOf(path, found), source: path };
+}
+
+/** Why a link gave no package, with a code for the page where nothing is there, or the site or the network is away; any other error as it came. */
+function linkRefusal(link: string, error: unknown): unknown
+{
+    const missing = error instanceof DownloadRefused && [404, 410].includes(error.status);
+    return error instanceof DownloadRefused || error instanceof DownloadAway ? new Refusal(error.message, missing ? "link-missing" : "link-away", { name: link }) : error;
 }
 
 /** Whether a GitHub link names one commit, by its hash, after /tree/. */
@@ -136,13 +146,14 @@ export function zipDataPackage(bytes: Uint8Array, label: string, source: string)
 /** Installs a package of data alone, as the file at its top says it is: an adventure in the campaign, a theme, an avatar or a language for every campaign on this computer. */
 export async function installDataPackage(root: string, context: Context, data: DataPackage, from: string): Promise<PackageResult>
 {
+    checkEngine(data);
+
     if (data.kind === "adventure") {
         const installed = installAdventure(root, context, readAdventureEntries(data.label, data.entries), from);
         const setup = await answerSetup(root, context, installed.manifest);
         return { kind: "adventure-installed", ...installed, ...(setup === undefined ? {} : { setup }) };
     }
 
-    checkEngine(data);
     return data.kind === "theme" ? themeInstalled(root, context, data) : data.kind === "avatar" ? avatarInstalled(root, context, data) : await dataLanguageInstalled(root, context, data);
 }
 
@@ -173,10 +184,10 @@ export async function avatarFromLink(root: string, context: Context, link: strin
 }
 
 /**
- * Refuses a theme, an avatar or a language whose file at its top asks a newer rpg-engine than this one, read loosely before any check, so that one with keys this engine
+ * Refuses an adventure, a theme, an avatar or a language whose file at its top asks a newer rpg-engine than this one, read loosely before any check, so that one with keys this engine
  * does not know yet says what it needs, as an npm package made for a newer API does.
  */
-function checkEngine(data: DataPackage): void
+export function checkEngine(data: DataPackage): void
 {
     const read = looseTopFile(data);
     const engine = newerEngineAsked(read?.engine);
@@ -185,24 +196,25 @@ function checkEngine(data: DataPackage): void
         return;
     }
 
-    const name = typeof read?.name === "string" && read.name.trim() !== "" ? read.name : data.label;
+    // An adventure's name is its title.
+    const name = [read?.title, read?.name].find((one): one is string => typeof one === "string" && one.trim() !== "") ?? data.label;
     const version = typeof read?.version === "string" || typeof read?.version === "number" ? String(read.version) : "";
     throw new Refusal(
         `${
             [name, version].filter((part) => part !== "").join(" ")
         } needs rpg-engine ${engine} or newer; this is ${getVersion()}. The player updates RPG Engine on the dashboard's Packages page, never you; then add it again. Nothing changed.`,
         "engine-too-old",
-        { name, version },
+        { name, version, engine },
     );
 }
 
 /** The file at a package's top, read as YAML without any check; undefined when it does not read, which the checks of its kind then say. */
-function looseTopFile(data: DataPackage): { name?: unknown; version?: unknown; engine?: unknown; } | undefined
+function looseTopFile(data: DataPackage): { title?: unknown; name?: unknown; version?: unknown; engine?: unknown; } | undefined
 {
     const bytes = topFile(data.entries, topFiles[data.kind])?.[1];
 
     try {
-        return bytes === undefined ? undefined : (parse(new TextDecoder().decode(bytes)) as { name?: unknown; version?: unknown; engine?: unknown; } | null) ?? undefined;
+        return bytes === undefined ? undefined : (parse(new TextDecoder().decode(bytes)) as { title?: unknown; name?: unknown; version?: unknown; engine?: unknown; } | null) ?? undefined;
     } catch {
         return undefined;
     }

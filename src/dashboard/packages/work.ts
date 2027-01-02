@@ -5,10 +5,12 @@ import { t } from "../text.ts";
 import { addFile, addSource, type CatalogEntry, changeLibrary, changePackage, type PackageAction, type PackageKind, type PackageOutcome, type PackageWork, updateEngine } from "./api.ts";
 import type { Asking } from "./asking.tsx";
 import { keepUpdate } from "./engine.tsx";
+import { plainName } from "./find.tsx";
 import { addedText, doneText, engineFailure, failure } from "./outcomes.tsx";
 import { rowKeys, workPlace } from "./places.ts";
 import type { Readings } from "./readings.ts";
 import type { Said } from "./rows.tsx";
+import { setAsSuggested } from "./suggested.tsx";
 
 /** A package's work as this page started it, before the server says it: with where it was asked. */
 export type Sending = PackageWork & { at: string; };
@@ -31,7 +33,7 @@ export interface Work
     confirmed(asked: Asking): void;
 }
 
-export function usePackageWork({ view, catalog, engine, read, askCatalog, askEngine, engineUpdated }: Readings): Work
+export function usePackageWork({ view, catalog, engine, suggested, read, askCatalog, askEngine, engineUpdated }: Readings): Work
 {
     const [sending, setSending] = useState<Sending>();
     const [said, setSaid] = useState<Said>();
@@ -66,7 +68,8 @@ export function usePackageWork({ view, catalog, engine, read, askCatalog, askEng
         setSending(undefined);
         const place = outcome.done && after !== undefined ? after : at;
         const added = outcome.done && action === "add" && outcome.kind !== undefined ? { added: outcome.kind } : {};
-        setSaid(outcome.done ? { at: place, problem: false, text: `✓ ${done(outcome.kind)}`, ...added } : failure(at, action, name, outcome));
+        const set = outcome.done ? setAsSuggested(suggested?.find((one) => one.source === name || plainName(one.name) === plainName(name)), outcome.suggested) : "";
+        setSaid(outcome.done ? { at: place, problem: false, text: [`✓ ${done(outcome.kind)}`, set].filter((one) => one !== "").join(" "), ...added } : failure(at, action, name, outcome));
         read();
 
         if (outcome.done) {

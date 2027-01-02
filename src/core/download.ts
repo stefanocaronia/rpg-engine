@@ -18,6 +18,10 @@ export class DownloadRefused extends Error
     }
 }
 
+/** An address that did not answer, or stopped half way: the site or this computer's network is away. */
+export class DownloadAway extends Error
+{}
+
 /**
  * The bytes at an https address, at most `most`, asked with the headers given, as a User-Agent and a Range for a map's archive (CIT-10, CIT-13); it throws,
  * saying why, when the address is not https, does not answer, gives more, or gives the whole file where a Range asked for a part.
@@ -30,7 +34,7 @@ export async function downloadBytes(url: string, most: number, signal?: AbortSig
 
     const response = await fetch(url, { signal: signal === undefined ? AbortSignal.timeout(longestWait) : AbortSignal.any([signal, AbortSignal.timeout(longestWait)]), redirect: "follow", ...(headers === undefined ? {} : { headers }) })
         .catch((error: unknown) => {
-            throw new Error(`${url} did not answer (${error instanceof Error ? error.message : String(error)}): check the address, or download it and give the file.`);
+            throw new DownloadAway(`${url} did not answer (${error instanceof Error ? error.message : String(error)}): check the address, or download it and give the file.`);
         });
 
     if (response.redirected && !/^https:\/\//i.test(response.url)) {
@@ -64,7 +68,7 @@ export async function downloadBytes(url: string, most: number, signal?: AbortSig
             chunks.push(chunk);
         }
     } catch (error) {
-        throw new Error(`${url} stopped half way (${error instanceof Error ? error.message : String(error)}): check the address, or download it and give the file.`);
+        throw new DownloadAway(`${url} stopped half way (${error instanceof Error ? error.message : String(error)}): check the address, or download it and give the file.`);
     }
 
     if (size > most) {

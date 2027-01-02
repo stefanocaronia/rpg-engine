@@ -3,6 +3,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
+import type { Catalog, GithubRead } from "../../commands/shared/packages/catalog.ts";
 import type { ChosenFolder, FolderAsked } from "../../confirm/index.ts";
 import { type CampaignKind, campaignKinds } from "../../core/campaign-kinds.ts";
 import type { Context } from "../../core/context.ts";
@@ -17,10 +18,12 @@ import { type FolderApp, heldMark, heldTitle, pageTitle, type WindowOpener } fro
 import type { AccessKeeper, HostAccess } from "../../helpers/index.ts";
 import { type ImageExtension, readImage } from "../../images/index.ts";
 import type { HostOffered } from "../../master/index.ts";
-import { readableSystems } from "../../systems/index.ts";
-import { fromOwnPage, launcherHtml, pageFile, pagePolicy, pageWrites, picturePolicy, readBody, refusedAt, securityHeaders, send, sendFile, sendJson, sendTagged, vendorModule } from "../page/index.ts";
+import { isLocalSpec, isPackageName } from "../../packages/index.ts";
+import { readableSystems, systemWords } from "../../systems/index.ts";
+import { decoded, fromOwnPage, launcherHtml, pageFile, pagePolicy, pageWrites, picturePolicy, readBody, readBytes, refusedAt, securityHeaders, send, sendFile, sendJson, sendTagged, vendorModule } from "../page/index.ts";
+import { type AdventureGiven, type AdventureRead, plainName, readAdventure } from "./adventure.ts";
 import { adventuresFolder, campaignsFolder, type CampaignShown, forgetCampaign, holdsCampaign, portraitsAddress, rememberCampaign } from "./campaigns.ts";
-import { makeCampaign, type MakeWhere, windowsNameProblem } from "./make.ts";
+import { type CampaignWish, makeCampaign, type MakeWhere, windowsNameProblem } from "./make.ts";
 import { openCampaign } from "./open.ts";
 
 /** What the launcher keeps while it runs, shared by its routes. */
@@ -50,6 +53,18 @@ export interface LauncherServed
     /** Whether the launcher looked for one started beside it and kept its place: until then, who looks for the launcher reads that it is starting. */
     settled: boolean;
     making: MakeWhere;
+    /** What stops the campaign being made, as its page closes or the launcher quits; none while none is: the launcher never ends by itself meanwhile. */
+    stopMaking?: AbortController;
+    /** Whether a window of the computer asks the player's yes to an extension of that campaign. */
+    asking: boolean;
+    /** Whether that campaign is made, and its page opens: it can no longer be stopped. */
+    opening: boolean;
+    /** The last adventure read, which its page plays. */
+    adventure?: AdventureRead;
+    /** The adventures GitHub offered when last asked. */
+    catalog?: { at: number; catalog: Catalog; github: GithubRead; };
+    /** The extensions npm offered when last asked. */
+    extensions?: { at: number; catalog: Catalog; };
     /** Opens a campaign's page in an application window of its own, once its table answers: whether one opened, else the page goes there itself. */
     openWindow: WindowOpener;
     /** Opens a campaign's folder in the file manager or in VS Code: whether the program started. */
@@ -71,13 +86,26 @@ interface Route
     post?: (request: IncomingMessage, response: ServerResponse, served: LauncherServed) => Promise<void> | void;
 }
 
+// The largest .zip the page sends of an adventure, as a campaign's page takes it, and how long the catalog is kept before GitHub is asked again.
+const largestUpload = 100 * 1024 * 1024;
+const catalogLife = 10 * 60 * 1000;
+
+// Where the page names an adventure another window read over.
+const adventureAgain = refusalWords("That adventure is no longer the one read last: choose it again.", "adventure-again");
+
 // The launcher's API by exact path: the campaigns and what the page asks of them; and the launcher's engine alone, from memory, which reads no disk, for
 // whoever looks for the launcher to tell one that is there from one that is gone; a 503 while it is starting, as it may still give way to another.
 // The page of a window held out of the screens until it is drawn: its title says it is not yet, and the page takes its own once it is.
 const heldHtml = launcherHtml.replace(`<title>${pageTitle}</title>`, `<title>${heldTitle}</title>`);
 
 const routes: Record<string, Route> = {
-    "/api/launcher": { get: async (request, response, served) => sendJson(response, 200, await launcherNow(served)), post: changeLauncher },
+    "/api/launcher": { get: async (request, response, served) => sendJson(response, 200, await launcherNow(served, asked(request, served).language)), post: changeLauncher },
+    // The adventures GitHub offers; and one the player gives, by its link or as a file, read and told before it is played.
+    "/api/adventures": { get: sendCatalog, post: takeAdventure },
+    // The extensions npm offers a new campaign.
+    "/api/extensions": { get: sendExtensions },
+    // Those the adventure read last suggests, each told before it is taken.
+    "/api/suggested": { get: sendSuggested },
     "/api/ping": {
         // With how many of its pages are open: `rpg open` brings the one there forward rather than opening another.
         get: (request, response, served) => sendJson(response, served.settled ? 200 : 503, { launcher: true, version: served.version, pages: served.pages.size, ...(served.settled ? {} : { starting: true }) }),
@@ -152,6 +180,18 @@ const newFolder = folderPath
     });
 const word = (what: string): z.ZodType<string> => z.string().refine((text) => text.length >= 1 && text.length <= 200, `Give ${what} in 1 to 200 characters.`);
 
+// A language by its code, such as en or pt-BR.
+const languageCode = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i;
+
+// A campaign's name as the player writes it.
+const campaignName = z.string()
+    .trim()
+    .refine((name) => name.length >= 1 && name.length <= 80, { message: "Give the campaign a name of 1 to 80 characters.", params: { code: "campaign-name-length", values: { most: "80" } } })
+    .refine((name) => !/[\u0000-\u001f\u007f]/.test(name), {
+        message: "Give the campaign a name on one line, without tabs or other control characters.",
+        params: { code: "campaign-name-line" },
+    });
+
 // What a new campaign is for, of the kinds the engine knows: only a page that does not work sends another.
 const kindAsked = z.custom<CampaignKind>(
     (kind) => typeof kind === "string" && (campaignKinds as readonly string[]).includes(kind),
@@ -160,16 +200,14 @@ const kindAsked = z.custom<CampaignKind>(
 
 const openAsked = z.object({ root: folderPath }).strict();
 const createAsked = z.object({
-    name: z.string()
-        .trim()
-        .refine((name) => name.length >= 1 && name.length <= 80, { message: "Give the campaign a name of 1 to 80 characters.", params: { code: "campaign-name-length", values: { most: "80" } } })
-        .refine((name) => !/[\u0000-\u001f\u007f]/.test(name), {
-            message: "Give the campaign a name on one line, without tabs or other control characters.",
-            params: { code: "campaign-name-line" },
-        }),
+    name: campaignName,
     folder: newFolder.optional(),
-    language: z.string().refine((code) => /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(code), "Give the campaign's language by its code, such as en or pt-BR."),
+    language: z.string().refine((code) => languageCode.test(code), "Give the campaign's language by its code, such as en or pt-BR."),
     system: word("the game system's name"),
+    adventure: z.string().max(100).optional(),
+    // By their names on npm, as the catalog gives them, one suggested with the version told: never a folder or a link.
+    extensions: z.array(z.string().refine((name) => isPackageName(name.replace(/^npm:/, "").replace(/(?<=.)@\d[0-9A-Za-z.+-]*$/, "")) && !isLocalSpec(name.replace(/^npm:/, "")), "Give each extension by its name on npm, such as weather."))
+        .max(30).optional(),
     kind: kindAsked.optional(),
     host: word("the host's name").optional(),
     model: word("the model's name").optional(),
@@ -192,9 +230,10 @@ const signInAsked = z.object({ host: hostAsked, cancel: z.literal(true).optional
 const installAsked = z.object({ host: hostAsked }).strict();
 const updateAsked = z.object({ host: hostAsked }).strict();
 
-const asked = z.union([
+const wishAsked = z.union([
     z.object({ open: openAsked }).strict(),
     z.object({ create: createAsked }).strict(),
+    z.object({ stop: z.literal(true) }).strict(),
     z.object({ add: openAsked }).strict(),
     z.object({ pick: pickAsked }).strict(),
     z.object({ forget: openAsked }).strict(),
@@ -222,14 +261,14 @@ const parts: Record<string, z.ZodType> = {
     update: updateAsked,
 };
 
-const shapes = "Send one of { open: { root } }, { create: { name, folder?, language, system, kind?, host?, model?, effort? } }, { add: { root } }, { pick: true | { title?, start? } }, "
+const shapes = "Send one of { open: { root } }, { create: { name, folder?, language, system, adventure?, extensions?, kind?, host?, model?, effort? } }, { stop: true }, { add: { root } }, { pick: true | { title?, start? } }, "
     + "{ forget: { root } }, { show: { root, app: files | code } }, { quit: { token } }, { close: { token } }, { signIn: { host, cancel? } }, { install: { host } }, { update: { host } } or { hosts: true }.";
 
 // What the page reads where the launcher was given no programs to ask, as a launcher started by a test.
 const noAccess = refusalWords("This launcher cannot sign in to or install the AI apps: close it, start it again with rpg launcher, then try again.", "no-access-launcher");
 
 /** What the page shows: the launcher's engine, the folder of new campaigns, the campaigns, and what a new one may be made with. */
-async function launcherNow(served: LauncherServed): Promise<object>
+async function launcherNow(served: LauncherServed, language: string): Promise<object>
 {
     return {
         launcher: true,
@@ -239,8 +278,10 @@ async function launcherNow(served: LauncherServed): Promise<object>
         campaigns: await served.campaigns(),
         hosts: served.hosts(),
         vsCode: served.vsCode(),
-        systems: offeredSystems(served.making.context),
+        systems: offeredSystems(served.making.context, language),
         languages: pageLanguages(served.page),
+        ...(served.asking ? { asking: true } : {}),
+        ...(served.opening ? { opening: true } : {}),
     };
 }
 
@@ -248,7 +289,7 @@ async function launcherNow(served: LauncherServed): Promise<object>
 async function changeLauncher(request: IncomingMessage, response: ServerResponse, served: LauncherServed): Promise<void>
 {
     const body = await readBody(request, 16_000);
-    const parsed = asked.safeParse(body);
+    const parsed = wishAsked.safeParse(body);
 
     if (!parsed.success) {
         sendJson(response, 400, refusal(body));
@@ -269,13 +310,11 @@ async function changeLauncher(request: IncomingMessage, response: ServerResponse
         served.notify();
         sendJson(response, 200, { url: opened.url, window: await served.openWindow(opened.url, "campaign") });
     } else if ("create" in wish) {
-        const made = await makeCampaign(wish.create, served.making);
-
-        if (made.root !== undefined) {
-            served.notify();
-        }
-
-        sendJson(response, "url" in made ? 200 : 409, "url" in made ? { ...made, window: await served.openWindow(made.url, "campaign") } : made);
+        await create(wish.create, response, served);
+    } else if ("stop" in wish) {
+        // What was being made answers for itself, once nothing of it is left.
+        served.stopMaking?.abort();
+        sendJson(response, 200, {});
     } else if ("add" in wish) {
         await addCampaign(wish.add.root, response, served);
     } else if ("pick" in wish) {
@@ -305,6 +344,210 @@ async function changeLauncher(request: IncomingMessage, response: ServerResponse
     } else {
         changeAccess(wish, response, served);
     }
+}
+
+/**
+ * A new campaign as its form asks it, alone or for the adventure read last, listed and opened in its window; a game never takes the name of another of the list.
+ * One at a time, undone where its page closes first, the player's yes to an extension asked in a window of the computer.
+ */
+async function create(wish: CampaignWish, response: ServerResponse, served: LauncherServed): Promise<void>
+{
+    const adventure = wish.adventure === undefined ? undefined : served.adventure;
+    const taken = wish.kind !== "writing" && (await served.campaigns()).some((campaign) => campaign.kind === undefined && comparableText(campaign.name) === comparableText(wish.name));
+    // What is being made is looked at last, with nothing waited for before this one takes its place.
+    const refused = taken
+        ? refusalWords(`There is a campaign named ${wish.name} already: give this one another name.`, "campaign-name-taken", { name: wish.name })
+        : adventure?.shown.id !== wish.adventure
+        ? adventureAgain
+        : served.stopMaking !== undefined
+        ? refusalWords("A campaign is being made already: wait for it, then try again.", "making-busy")
+        : undefined;
+
+    if (refused !== undefined) {
+        sendJson(response, 409, refused);
+        return;
+    }
+
+    const extensions = asTold(wish.extensions, adventure);
+
+    if (!Array.isArray(extensions)) {
+        sendJson(response, 409, extensions);
+        return;
+    }
+
+    const stop = new AbortController();
+    served.stopMaking = stop;
+    // The player closed the page, or loaded it again, before the campaign was there: nothing is made; as where they stop it there.
+    response.on("close", () => stop.abort());
+
+    try {
+        const made = await makeCampaign({ ...wish, extensions }, { ...served.making, context: askingContext(served) }, {
+            ...(adventure === undefined ? {} : { adventure }),
+            signal: stop.signal,
+            onMade: () => {
+                served.opening = true;
+                served.notify();
+            },
+        });
+
+        if (made.root !== undefined) {
+            served.notify();
+
+            // In its campaign now: its files are no longer kept in memory.
+            if (served.adventure === adventure) {
+                delete served.adventure;
+            }
+        }
+
+        sendJson(response, "url" in made ? 200 : 409, "url" in made ? { ...made, window: await served.openWindow(made.url, "campaign") } : made);
+    } finally {
+        delete served.stopMaking;
+        served.opening = false;
+    }
+}
+
+/** The extensions asked, one the adventure suggests at the version the player was told of; refused where it was not told, as what it does is always said first. */
+function asTold(extensions: string[] = [], adventure: AdventureRead | undefined): string[] | RefusalBody
+{
+    const taken: string[] = [];
+
+    for (const name of extensions) {
+        const suggested = Object.keys(adventure?.suggests ?? {}).some((one) => plainName(one) === plainName(name));
+        const source = suggested ? adventure?.told.find((one) => plainName(one.name) === plainName(name) && one.problem === undefined)?.source : name;
+
+        if (source === undefined) {
+            return refusalWords(`What ${name} does was not told yet: read it first, then choose it. Nothing was created.`, "extension-untold", { name });
+        }
+
+        taken.push(source);
+    }
+
+    return taken;
+}
+
+/** What the adventure read last suggests, each told in the page's language; what npm did not say is asked again. */
+async function sendSuggested(request: IncomingMessage, response: ServerResponse, served: LauncherServed): Promise<void>
+{
+    const { making: { context } } = served;
+    const query = asked(request, served);
+    // Another window may have read another since.
+    const adventure = served.adventure?.shown.id === query.adventure ? served.adventure : undefined;
+    const { suggestedTold } = await import("../../commands/shared/packages/suggested.ts");
+    const told = adventure === undefined ? [] : await withFiles(new FileStore(context.systemFolders), () => suggestedTold(adventure.suggests, context, query.language));
+
+    if (adventure === undefined) {
+        sendJson(response, 409, adventureAgain);
+        return;
+    }
+
+    adventure.told = told;
+    sendJson(response, 200, { suggested: told });
+}
+
+/** The context a campaign is made with, which tells the pages while a window of the computer asks the player's yes. */
+function askingContext(served: LauncherServed): Context
+{
+    const { confirm } = served.making.context;
+
+    const asks = (asking: boolean): void => {
+        served.asking = asking;
+        served.notify();
+    };
+
+    return {
+        ...served.making.context,
+        ...(confirm === undefined ? {} : {
+            confirm: {
+                ask: async (title, text, signal, answers) => {
+                    asks(true);
+                    return await confirm.ask(title, text, signal, answers).finally(() => asks(false));
+                },
+            },
+        }),
+    };
+}
+
+/** An adventure the player gives, { link } or a .zip as the request's body named by its X-File-Name: read and kept, and what it is told to the page. */
+async function takeAdventure(request: IncomingMessage, response: ServerResponse, served: LauncherServed): Promise<void>
+{
+    const given = await adventureGiven(request);
+
+    if ("error" in given) {
+        sendJson(response, 400, given);
+        return;
+    }
+
+    const read = await readAdventure(given, served.making.context);
+
+    if ("error" in read) {
+        sendJson(response, 409, read);
+        return;
+    }
+
+    served.adventure = read;
+    sendJson(response, 200, read.shown);
+}
+
+/** What the page sends of an adventure: its link, or its file's bytes and name; or why neither. */
+async function adventureGiven(request: IncomingMessage): Promise<AdventureGiven | RefusalBody>
+{
+    if (/^application\/json/i.test(String(request.headers["content-type"] ?? ""))) {
+        const link = z.object({ link: z.string().trim().min(1).max(2000) }).strict().safeParse(await readBody(request));
+        return link.success ? link.data : { error: "Send an adventure as { link }, or its .zip as the body, named by X-File-Name." };
+    }
+
+    const header = String(request.headers["x-file-name"] ?? "adventure.zip");
+    const file = (decoded(header) ?? header).replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").slice(0, 120) || "adventure.zip";
+    const bytes = await readBytes(request, largestUpload);
+    const most = String(largestUpload / 1024 / 1024);
+    return bytes === undefined ? refusalWords(`The file is more than ${most} MB: no adventure is that big.`, "file-big", { size: most }) : { file, bytes };
+}
+
+/** The adventures GitHub offers, asked at most every ten minutes, or when the page asks anew. */
+async function sendCatalog(request: IncomingMessage, response: ServerResponse, served: LauncherServed): Promise<void>
+{
+    const { context, now } = served.making;
+    const kept = served.catalog;
+    const { fresh } = asked(request, served);
+
+    if (kept !== undefined && !fresh && now().getTime() - kept.at < catalogLife) {
+        sendJson(response, 200, kept.catalog);
+        return;
+    }
+
+    const { adventureCatalog } = await import("../../commands/shared/packages/catalog.ts");
+    const read = await withFiles(new FileStore(context.systemFolders), () => adventureCatalog(context, kept?.github));
+    served.catalog = { at: now().getTime(), ...read };
+    sendJson(response, 200, read.catalog);
+}
+
+/** The extensions npm offers, asked as the adventures are, each in the page's language where this computer has its words. */
+async function sendExtensions(request: IncomingMessage, response: ServerResponse, served: LauncherServed): Promise<void>
+{
+    const { context, now } = served.making;
+    const { fresh, language } = asked(request, served);
+    const { extensionCatalog, extensionsInLanguage } = await import("../../commands/shared/packages/catalog.ts");
+    const kept = served.extensions;
+    const isKept = kept !== undefined && !fresh && now().getTime() - kept.at < catalogLife;
+
+    await withFiles(new FileStore(context.systemFolders), async () => {
+        const catalog = isKept ? kept.catalog : await extensionCatalog(context);
+
+        // One that did not answer is asked again the next time.
+        if (catalog.failed.npm === undefined) {
+            served.extensions = { at: isKept ? kept.at : now().getTime(), catalog };
+        }
+
+        sendJson(response, 200, { ...catalog, entries: extensionsInLanguage(catalog.entries, context, language) });
+    });
+}
+
+/** What the page asks of an address it reads: the answer anew, its own language, English where it gives none that reads, and the adventure it shows, by its id. */
+function asked(request: IncomingMessage, served: LauncherServed): { fresh: boolean; language: string; adventure: string; }
+{
+    const query = URL.parse(request.url ?? "/", `http://127.0.0.1:${served.port}`)?.searchParams;
+    const language = query?.get("language") ?? "";
+    return { fresh: query?.get("fresh") === "true", language: languageCode.test(language) ? language : "en", adventure: query?.get("adventure") ?? "" };
 }
 
 /**
@@ -444,11 +687,24 @@ function listen(response: ServerResponse, served: LauncherServed): void
 }
 
 /** The game systems a new campaign may play: those on this computer, then ours it lacks, which making the campaign installs where npm is there to do it (D-513 (1)). */
-function offeredSystems(context: Context): { name: string; title: string; install?: true; }[]
+function offeredSystems(context: Context, language: string): { name: string; title: string; install?: true; levelless?: true; }[]
 {
-    const here = withFiles(new FileStore(), () => readableSystems(context.systemFolders).map((system) => ({ name: system.name, title: system.title })));
+    const here = withFiles(
+        new FileStore(),
+        () => readableSystems(context.systemFolders).map((system) => ({ name: system.name, title: systemTitle(system, language), ...(system.progression?.level === undefined ? { levelless: true as const } : {}) })),
+    );
     const lacking = context.packages === undefined ? [] : ourSystems.filter((ours) => !here.some((system) => comparableText(system.name) === comparableText(ours.name)));
     return [...here, ...lacking.map((ours) => ({ name: ours.name, title: ours.title, install: true as const }))];
+}
+
+/** What a game system is, in the page's language where its words say it. */
+function systemTitle({ folder, title }: { folder: string; title: string; }, language: string): string
+{
+    try {
+        return systemWords(folder, language)?.words[title] ?? title;
+    } catch {
+        return title;
+    }
 }
 
 /** The languages the page is written in: English, and each its built page ships. */

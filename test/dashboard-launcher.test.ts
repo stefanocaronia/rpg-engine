@@ -3,8 +3,28 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
-import { addCampaign, createCampaign, forgetCampaign, type ListedCampaign, openCampaign, pickFolder, readLauncher, windowTitle } from "../src/dashboard/launcher/api.ts";
-import { campaignGroups, campaignState, firstForm, folderName, inUsualFolder, listedAt, openedLabel, opens, wishOf } from "../src/dashboard/launcher/campaigns.ts";
+import { addCampaign, type AdventureShown, createCampaign, forgetCampaign, type ListedCampaign, openCampaign, pickFolder, readLauncher, windowTitle } from "../src/dashboard/launcher/api.ts";
+import {
+    campaignGroups,
+    campaignState,
+    firstForm,
+    fittingExtensions,
+    folderName,
+    freeName,
+    inUsualFolder,
+    listedAt,
+    offeredFirst,
+    openedLabel,
+    opens,
+    playableLanguages,
+    playableSystems,
+    wishOf,
+    withSystem,
+} from "../src/dashboard/launcher/campaigns.ts";
+import type { CatalogEntry } from "../src/dashboard/packages/api.ts";
+import { matchesQuery, plainName } from "../src/dashboard/packages/find.tsx";
+import { setAsSuggested, type Suggested, suggestedProblem } from "../src/dashboard/packages/suggested.tsx";
+import { givenLink } from "../src/dashboard/parts/given-link.ts";
 import { readHome, reopenAddress } from "../src/dashboard/shell/home.ts";
 import { addressAsks, braveSize, markedAddress, windowPlace } from "../src/dashboard/shell/window.ts";
 import { setLanguage } from "../src/dashboard/text.ts";
@@ -19,6 +39,76 @@ function listed(changes: Partial<ListedCampaign> = {}): ListedCampaign
 {
     return { root: "C:\\Users\\ada\\RPG Engine\\Guadoscuro", name: "Guadoscuro", open: false, missing: false, ...changes };
 }
+
+describe("an adventure to play, as the launcher's page asks for it (T-735)", () => {
+    it("names its campaign after it, with a number where the list has one of that name, never longer than a name may be", () => {
+        expect(freeName("The Mill", [], 80)).toBe("The Mill");
+        expect(freeName("The Mill", [{ name: "the mill" }, { name: "The Mill 2" }], 80)).toBe("The Mill 3");
+        expect(freeName("The Mill", [{ name: "The Mi" }], 6)).toBe("The 2");
+    });
+
+    it("opens the form of its campaign with what it decides, and asks the system it leaves free, with levels where it is written for some", () => {
+        const launcher = { languages: ["en", "it"], systems: [{ name: "free", title: "", levelless: true as const }, { name: "5e", title: "" }], campaigns: [listed({ name: "The Mill" })] };
+        const mill: AdventureShown = { id: "7", title: "The Mill", about: "", language: "en", version: "1.0.0", content: [], extensions: [], suggests: [] };
+        const form = firstForm(launcher, "it", "game", { ...mill, system: { name: "5e", title: "" } });
+        expect(form).toEqual({ name: "The Mill 2", kind: "game", language: "en", system: "5e", adventure: "7", extensions: [] });
+        expect(wishOf({ ...form, language: "it" })).toEqual({ name: "The Mill 2", language: "it", system: "5e", adventure: "7" });
+        expect(inUsualFolder({ ...form, folder: "D:\\Mill" })).toEqual(form);
+        expect(firstForm(launcher, "it", "game", mill).system).toBe("free");
+        expect(firstForm(launcher, "it", "game", { ...mill, levels: "1-3" }).system).toBe("5e");
+        expect(playableSystems(launcher.systems, undefined)).toHaveLength(2);
+        expect(playableLanguages(["en", "it"], { language: "pt-BR" })).toEqual(["pt-BR", "en", "it"]);
+        expect(playableLanguages(["en", "it"], mill)).toEqual(["en", "it"]);
+    });
+
+    it("offers the extensions for the game chosen, and takes off those made for another, saying which", () => {
+        const extension = (source: string, system?: string): CatalogEntry => ({ kind: "extension", title: source, from: "engine", code: true, source, update: false, ...(system === undefined ? {} : { system }) });
+        const entries = [extension("weather"), extension("lockpicking", "5e")];
+        const form = { name: "", kind: "game" as const, language: "it", system: "5e", extensions: ["lockpicking", "weather"] };
+        expect(fittingExtensions(entries, "5E").map((one) => one.source)).toEqual(["weather", "lockpicking"]);
+        expect(withSystem(form, "free", entries)).toEqual({ form: { ...form, system: "free", extensions: ["weather"] }, dropped: ["lockpicking"] });
+        expect(withSystem(form, "5e", entries)).toEqual({ form, dropped: [] });
+        expect(wishOf({ ...form, name: "Cripta" })).toMatchObject({ extensions: ["lockpicking", "weather"] });
+        expect(["weather", "npm:Weather", "@rpgengine/weather", "@rpgengine/weather@0.9.0"].map(plainName)).toEqual(["weather", "weather", "weather", "weather"]);
+    });
+
+    it("says why a suggested extension cannot be added, first what npm says of it, then the game it is for, and how one added was set", () => {
+        const told: Suggested = {
+            name: "weather",
+            title: "weather",
+            why: "",
+            source: "weather@1.0.0",
+            sets: [{ setting: "weather-source", value: "real town", shown: "città vera" }, { setting: "weather-town", value: "Trieste", shown: "Trieste" }],
+            says: [],
+        };
+        expect(suggestedProblem(told, "free")).toBeUndefined();
+        expect(suggestedProblem({ ...told, system: "5e" }, "5E")).toBeUndefined();
+        expect(suggestedProblem({ ...told, system: "5e" }, "free")).toContain("5e");
+        expect(suggestedProblem({ ...told, system: "5e", problem: { code: "old", version: "2.0.0", has: "1.0.0" } }, "free")).toContain("2.0.0");
+        // Only what was set, never what the player had chosen.
+        expect(setAsSuggested(told, { by: "The Mill", set: ["weather-source real town"] })).toBe("It is set as The Mill suggests: Città vera. You can change it in Settings.");
+        expect([setAsSuggested(told, { by: "The Mill", set: [] }), setAsSuggested(undefined, undefined)]).toEqual(["", ""]);
+    });
+
+    it("finds one by its title, its author and the words its card shows", () => {
+        const entry: CatalogEntry = { kind: "adventure", title: "La città sommersa", author: "Ada", from: "community", code: false, source: "x", update: false };
+        expect(["CITTA", "ada", "tedesco", " "].map((query) => matchesQuery(entry, query, ["Tedesco"]))).toEqual([true, true, true, true]);
+        expect(matchesQuery(entry, "tedesco")).toBe(false);
+    });
+
+    it("offers first those in the reader's language", () => {
+        const entry = (title: string, language: string): CatalogEntry => ({ kind: "adventure", title, language, from: "community", code: false, source: title, update: false });
+        expect(offeredFirst([entry("a", "en"), entry("b", "it"), entry("c", "pt-BR")], "it-IT").map((one) => one.title)).toEqual(["b", "a", "c"]);
+        expect(offeredFirst([entry("a", "en"), entry("c", "pt-BR")], "pt").map((one) => one.title)).toEqual(["c", "a"]);
+    });
+
+    it("takes a link as the player copies it", () => {
+        expect(givenLink(" github.com/ada/mill ")).toBe("https://github.com/ada/mill");
+        expect(givenLink("http://github.com/ada/mill")).toBe("https://github.com/ada/mill");
+        expect(givenLink('"D:\\Books\\mill"')).toBe("D:\\Books\\mill");
+        expect(givenLink("npm:weather")).toBe("npm:weather");
+    });
+});
 
 describe("the windows of the launcher and of a campaign (D-582)", () => {
     it("puts the launcher's window small in the middle of its screen's free room, never larger than it, on the screen it is on", () => {
@@ -115,16 +205,16 @@ describe("the campaigns as the launcher's page lists them (D-582)", () => {
     });
 
     it("opens the form of a new campaign in the page's language where the launcher offers it, with the first game system, and never an AI app: the chat chooses it", () => {
-        const launcher = { languages: ["en", "de", "it"], systems: [{ name: "free", title: "Free play" }, { name: "5e", title: "The fifth edition" }] };
-        expect(firstForm(launcher, "it")).toEqual({ name: "", kind: "game", language: "it", system: "free" });
+        const launcher = { languages: ["en", "de", "it"], systems: [{ name: "free", title: "Free play" }, { name: "5e", title: "The fifth edition" }], campaigns: [] };
+        expect(firstForm(launcher, "it")).toEqual({ name: "", kind: "game", language: "it", system: "free", extensions: [] });
         expect(firstForm(launcher, "ja").language).toBe("en");
-        expect(firstForm({ languages: ["de"], systems: [] }, "it")).toEqual({ name: "", kind: "game", language: "de", system: "" });
+        expect(firstForm({ languages: ["de"], systems: [], campaigns: [] }, "it")).toEqual({ name: "", kind: "game", language: "de", system: "", extensions: [] });
         // Create an adventure opens the same form, for writing (D-632).
-        expect(firstForm(launcher, "it", "writing")).toEqual({ name: "", kind: "writing", language: "it", system: "free" });
+        expect(firstForm(launcher, "it", "writing")).toEqual({ name: "", kind: "writing", language: "it", system: "free", extensions: [] });
     });
 
     it("asks the launcher for a campaign only once it has a name and a game system: the folder only when chosen", () => {
-        const form = { name: "  La Brughiera ", kind: "game" as const, language: "it", system: "free" };
+        const form = { name: "  La Brughiera ", kind: "game" as const, language: "it", system: "free", extensions: [] };
         expect(wishOf(form)).toEqual({ name: "La Brughiera", language: "it", system: "free" });
         expect(wishOf({ ...form, folder: "D:\\Giochi\\Brughiera" })).toMatchObject({ folder: "D:\\Giochi\\Brughiera" });
         expect(inUsualFolder({ ...form, folder: "D:\\Giochi\\Brughiera" })).toEqual(form);
@@ -175,9 +265,11 @@ describe("what the pages ask of the launcher and of the way back to it (D-582)",
         expect(await openCampaign(root)).toMatchObject({ url: "http://127.0.0.1:4747" });
         expect(await createCampaign({ name: "Guadoscuro", language: "it", system: "free" })).toMatchObject({ url: "http://127.0.0.1:4747", root });
         expect(await addCampaign(root)).toMatchObject({ campaigns: [listed()] });
-        expect(await pickFolder("Open a folder…", "C:\\Users\\ada\\RPG Engine")).toMatchObject({ folder: root });
+        expect(await pickFolder("Add an existing campaign…", "C:\\Users\\ada\\RPG Engine")).toMatchObject({ folder: root });
         expect(await forgetCampaign(root)).toMatchObject({ campaigns: [listed()] });
-        expect(sent.map((one) => one.body)).toEqual([{ open: { root } }, { create: { name: "Guadoscuro", language: "it", system: "free" } }, { add: { root } }, { pick: { title: "Open a folder", start: "C:\\Users\\ada\\RPG Engine" } }, {
+        expect(sent.map((one) => one.body)).toEqual([{ open: { root } }, { create: { name: "Guadoscuro", language: "it", system: "free" } }, { add: { root } }, {
+            pick: { title: "Add an existing campaign", start: "C:\\Users\\ada\\RPG Engine" },
+        }, {
             forget: { root },
         }]);
         expect(sent.every((one) => one.address === "/api/launcher" && one.method === "POST")).toBe(true);
@@ -189,7 +281,7 @@ describe("what the pages ask of the launcher and of the way back to it (D-582)",
     });
 
     it("titles the folder window with the words of the control the player clicked, without the ellipsis, as long as the launcher takes", () => {
-        expect(windowTitle("Open a folder…")).toBe("Open a folder");
+        expect(windowTitle("Add an existing campaign…")).toBe("Add an existing campaign");
         expect(windowTitle("Choose another folder...")).toBe("Choose another folder");
         expect(windowTitle("フォルダーを開く…")).toBe("フォルダーを開く");
         expect(windowTitle("…")).toBe("…");

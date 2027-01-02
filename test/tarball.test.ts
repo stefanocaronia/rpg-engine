@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { npmPackages, type NpmRun } from "../src/packages/npm.ts";
-import { isTarball, tarballText, unpackTarball } from "../src/packages/tarball.ts";
+import { isTarball, tarballText, tarballTexts, unpackTarball } from "../src/packages/tarball.ts";
 import { makeTempFolder, removeFolder } from "./support.ts";
 
 interface TestEntry
@@ -49,6 +49,11 @@ describe("a package's .tgz (D-452)", () => {
         expect(isTarball(join(folder, "notes"))).toBe(false);
         expect(tarballText(archive, "package.json")).toBe(manifest());
         expect(tarballText(archive, "README.md")).toBeUndefined();
+        // From its bytes, only the files wanted, and never more than it may unpack to.
+        const bytes = readFileSync(archive);
+        expect(tarballTexts(bytes, "notes", (path) => path === "package.json", 10_000)).toEqual({ "package.json": manifest() });
+        expect(tarballTexts(bytes, "notes", () => false, 10_000)).toEqual({});
+        expect(() => tarballTexts(bytes, "notes", () => true, 100)).toThrow("unpacks to more than");
     });
 
     it("unpacks without the package/ npm puts first, a long path from its pax header", () => {

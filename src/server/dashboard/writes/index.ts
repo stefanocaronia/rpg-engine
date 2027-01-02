@@ -5,7 +5,7 @@ export { engineNow } from "./engine.ts";
 export { exportCampaign, exportedFile } from "./export.ts";
 export { takeLayerOff } from "./layer.ts";
 export { changeLibrary, libraryNow } from "./library.ts";
-export { addPackage, catalogNow, changePackage, packagesNow, packageUpdatesNow } from "./packages.ts";
+export { addPackage, catalogNow, changePackage, packagesNow, packageUpdatesNow, suggestedNow } from "./packages.ts";
 export { changeSaves } from "./saves.ts";
 export { changeSetting } from "./setting.ts";
 export type { PackageAction, PackagePhase } from "./work.ts";

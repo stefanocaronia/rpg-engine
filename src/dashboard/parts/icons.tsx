@@ -26,6 +26,8 @@ const iconPaths = {
     // The master at work in the chat: a d20 seen from a face, the same at each third of a turn, which the chat turns. And the way down to now.
     arrowDown: "M12 5v13 M6.5 12.5l5.5 5.5 5.5-5.5",
     plus: "M12 6v12 M6 12h12",
+    // What makes an adventure with the co-author: a wand, its tip marked off, and the sparks it throws.
+    wand: "M4 17.8 14.2 7.6a1.55 1.55 0 0 1 2.2 2.2L6.2 20A1.55 1.55 0 0 1 4 17.8Z M12.2 9.6l2.2 2.2 M19 11.5v4 M17 13.5h4 M9 3.5v4 M7 5.5h4 M19.5 3v3 M18 4.5h3",
     // The world map's tools and ways (D-318).
     locate: "M12 3v3 M12 18v3 M3 12h3 M18 12h3 M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10Z M12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2Z",
     fit: "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5",

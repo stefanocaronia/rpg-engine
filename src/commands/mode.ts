@@ -3,10 +3,10 @@ import { changeState, requireCampaign } from "../campaign/index.ts";
 import type { Context } from "../core/context.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
+import { adventureToBuild } from "./shared/books/adventure-play.ts";
 import { blockingMode, campaignMode, missingText, type Mode, modePart, modes } from "./shared/campaign/mode.ts";
 import { valueParts } from "./shared/campaign/offers.ts";
 import { adventurePart, lengthPart, situationPart } from "./shared/campaign/parts.ts";
-import { adventureUnderWay } from "./shared/campaign/quests.ts";
 import { campaignSaves, makeSave, type ResetPoint, savesWhy, saveText } from "./shared/campaign/saves.ts";
 import { campaignSystem, campaignWorld } from "./shared/campaign/world.ts";
 import { voicesPart } from "./shared/characters/voices.ts";
@@ -48,7 +48,7 @@ export const mode = defineCommand({
         const system = campaignSystem(root, context);
         // Into play, how a session opens, and how to build an adventure when none is open or planned (D-530 (8)).
         const session = input.to === "play" ? situationPart("session", context, system) : "";
-        const adventure = input.to === "play" && !adventureUnderWay(world) ? adventurePart("No quest is open or planned: before the first scene, build an adventure.", context, system) : "";
+        const adventure = input.to === "play" && adventureToBuild(root, world) ? adventurePart("No quest is open or planned: before the first scene, build an adventure.", context, system) : "";
         return {
             to: input.to,
             changed: true,

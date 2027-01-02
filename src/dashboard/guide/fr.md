@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,84d4ba93,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,e81a60e7,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,1520e8a9,cb3f91d5 7157db71,74001149,ed123372,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,91b6a1c9,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
 # RPG Engine : le guide complet
 
 **RPG Engine** te permet de jouer à un jeu de rôle sur table avec une **IA comme MJ**. Tu joues dans le **Tableau de bord**, une fenêtre sur ton ordinateur avec ta fiche, les dés, les cartes, ton journal et le **chat** avec le MJ.
@@ -10,7 +10,7 @@ Ce guide t'explique comment jouer. La page explique ses propres boutons : laiss
 1. Installe **Node.js** depuis [nodejs.org](https://nodejs.org) (la version LTS).
 2. Ouvre un nouveau terminal et écris `npm install -g rpg-engine`. Si Windows répond que l'exécution de scripts est désactivée, écris `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, réponds oui et réessaie.
 3. Écris `rpg open` : cela place l'icône de RPG Engine sur ton bureau ([2.2](#22-installing)). Ensuite, tu lances RPG Engine depuis l'icône.
-4. Appuie sur **Nouvelle campagne**, donne-lui un nom et appuie sur **Créer** ([2.3](#23-a-new-campaign)).
+4. Appuie sur **Nouvelle campagne**, choisis **Une nouvelle histoire**, donne-lui un nom et appuie sur **Créer** ([2.3](#23-a-new-campaign)).
 5. Dans le chat, choisis ton appli d'IA et son modèle ([2.4](#24-connect-your-ai)) : Claude Code demande un abonnement Claude payant, Codex un compte ChatGPT, gratuit ou payant. Appuie sur **Ouvrir le chat**, puis sur **Commencer**.
 
 La première réponse peut prendre quelques minutes. Ensuite, le MJ te demande comment tu veux jouer, et vous créez ton personnage ensemble.
@@ -59,7 +59,7 @@ Si l'installation échoue, vérifie que `node --version` indique 24 ou plus. Si 
 
 ### 2.3 Une nouvelle campagne
 
-Appuie sur **Nouvelle campagne**, puis choisis son **Nom**, sa **Langue** et son **Système de jeu**. Le MJ fait le reste avec toi. Appuie sur **Créer** : la campagne s'ouvre dans une fenêtre à part.
+Appuie sur **Nouvelle campagne** et choisis **Une nouvelle histoire**, ou **Une aventure déjà écrite** ([6](#6-your-own-adventure)). Donne-lui un **Nom**, une **Langue** et un **Système de jeu**. Le MJ fait le reste avec toi. Appuie sur **Créer** : la campagne s'ouvre dans une fenêtre à part.
 
 Le MJ et le tableau de bord parlent la langue de la campagne. Le texte des règles de la cinquième édition existe en anglais, en français, en allemand, en italien et en espagnol ; dans une autre langue, le MJ te le raconte dans la tienne.
 
@@ -210,13 +210,15 @@ La **cinquième édition** contient les règles libres du System Reference Docum
 
 **Règles maison** : demande au MJ, *[House rule: a natural 1 on an attack means you drop your weapon.]* Il retient la règle. Une décision qu'il prend une fois vaut aussi les fois suivantes.
 
-**Les extensions** ajoutent un élément au jeu, comme la météo. Ajoute-les dans **Paquets**, ou demande au MJ.
+**Les extensions** ajoutent un élément au jeu, comme la météo. Choisis-les quand tu crées une campagne, sous **Ajouter quelque chose au jeu**, ou plus tard dans **Paquets**, ou demande au MJ.
 
 ---
 
 ## 6. Ta propre aventure <!-- icon: world -->
 
 Sans monde écrit, le MJ en construit un à partir de ton point de départ, et le conserve.
+
+Pour jouer une aventure déjà écrite, appuie sur **Nouvelle campagne**, puis sur **Une aventure déjà écrite** : choisis l'une de celles publiées sur GitHub, ou donne son lien ou son `.zip`. Tu vois ce qu'elle est et ce qu'elle installe ; ce qu'elle décide, comme son système de jeu, ne t'est pas demandé. Tu peux la jouer dans une autre langue : le MJ parle la tienne, les noms de l'aventure restent tels qu'ils sont écrits. Sous **L'auteur conseille**, tu peux activer les extensions avec lesquelles elle est meilleure : chacune dit ce qu'elle fait et ce qu'il faut savoir d'abord, et arrive déjà réglée. Si tu les laisses désactivées, tu les retrouves plus tard dans **Paquets**.
 
 Pour jouer une aventure ou un livre que tu possèdes, joins son fichier dans le chat avec le trombone et demande : *[OOC : Importe cette aventure comme notre campagne. Ne me raconte rien de ce qu'elle contient.]* Ou écris son chemin, comme `D:\Books\adventure.pdf` : un fichier extérieur à la campagne n'est lu qu'après ton accord. Il se lit mieux en texte, en EPUB, en document Word ou en PDF dont le texte peut être sélectionné.
 
@@ -230,7 +232,7 @@ Rien n'est joué ici : le coauteur connaît tous les secrets et en parle ouvert
 
 La page **Aventure** est le document destiné à la personne qui fera jouer l'aventure : ses chapitres, ses personnages et ses factions, ses secrets. Elle s'enrichit au fil de l'écriture et indique ce qui est encore **Requis pour l'export**. Appuie sur **Demander au coauteur** à côté d'une ligne pour qu'il comble ce manque.
 
-Quand il ne manque plus rien, demande au coauteur de l'exporter, ou appuie sur **Exporter…** dans **Paquets** : tu obtiens un `.zip` à garder ou à donner à d'autres. Pour y jouer, crée une nouvelle campagne et ajoute le `.zip` dans **Paquets**, avec **Ajouter**.
+Quand il ne manque plus rien, demande au coauteur de l'exporter, ou appuie sur **Exporter…** dans **Paquets** : tu obtiens un `.zip` à garder ou à donner à d'autres. Pour y jouer, commence une **Nouvelle campagne** avec cette aventure et choisis le `.zip`.
 
 Pour l'avoir sur papier, appuie sur **Imprimer…** à côté de **Exporter…** : l'aventure s'ouvre comme un livre, avec son sommaire, ses cartes, les chiffres du système de jeu qu'elle utilise et, à la fin, les feuilles à remettre aux joueurs, une carte ou une lettre chacune, sans aucun secret. Choisis le papier et les feuilles, puis imprime-la ou enregistre-la en PDF. Une aventure encore inachevée s'imprime aussi, avec ce qu'elle contient.
 

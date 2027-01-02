@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,84d4ba93,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,e81a60e7,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,1520e8a9,cb3f91d5 7157db71,74001149,ed123372,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,91b6a1c9,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
 # RPG Engine: la guida completa
 
 **RPG Engine** ti permette di giocare a un gioco di ruolo da tavolo con una **IA come master**. Giochi nella **dashboard**, una finestra sul tuo computer con la tua scheda, i dadi, le mappe, il tuo diario e la **chat** con il master.
@@ -10,7 +10,7 @@ Questa guida spiega come si gioca. I pulsanti li spiega la pagina: fermati col p
 1. Installa **Node.js** da [nodejs.org](https://nodejs.org) (la versione LTS).
 2. Apri un terminale nuovo e scrivi `npm install -g rpg-engine`. Se Windows dice che l'esecuzione di script è disabilitata, scrivi `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, rispondi di sì e riprova.
 3. Scrivi `rpg open`: mette l'icona di RPG Engine sul desktop ([2.2](#22-installing)). Da lì in poi avvii RPG Engine dall'icona.
-4. Premi **Nuova campagna**, dalle un nome e premi **Crea** ([2.3](#23-a-new-campaign)).
+4. Premi **Nuova campagna**, scegli **Una storia nuova**, dalle un nome e premi **Crea** ([2.3](#23-a-new-campaign)).
 5. Nella chat scegli la tua app di IA e il modello ([2.4](#24-connect-your-ai)): Claude Code vuole un piano Claude a pagamento, Codex un account ChatGPT, anche gratuito. Premi **Apri la chat**, poi **Comincia**.
 
 La prima risposta può volerci un paio di minuti. Poi il master ti chiede come vuoi giocare, e create insieme il tuo personaggio.
@@ -59,7 +59,7 @@ Se l'installazione non va, controlla che `node --version` dica 24 o più. Se Win
 
 ### 2.3 Una campagna nuova
 
-Premi **Nuova campagna** e dalle un **Nome**, una **Lingua** e un **Sistema di gioco**. Il resto lo crea il master con te. Premi **Crea**: la campagna si apre in una finestra tutta sua.
+Premi **Nuova campagna** e scegli **Una storia nuova**, o **Un'avventura già scritta** ([6](#6-your-own-adventure)). Dalle un **Nome**, una **Lingua** e un **Sistema di gioco**. Il resto lo crea il master con te. Premi **Crea**: la campagna si apre in una finestra tutta sua.
 
 Il master e la dashboard parlano la lingua della campagna. Il testo delle regole della quinta edizione è in inglese, francese, tedesco, italiano e spagnolo; in un'altra lingua il master te lo racconta nella tua.
 
@@ -210,13 +210,15 @@ La **quinta edizione** contiene le regole gratuite del System Reference Document
 
 **Regole della casa**: chiedile al master, *[Regola della casa: un 1 naturale in attacco ti fa cadere l'arma.]* Lui la tiene. Una decisione che prende una volta vale anche la volta dopo.
 
-Le **estensioni** aggiungono qualcosa al gioco, come il meteo. Le aggiungi in **Pacchetti**, o le chiedi al master.
+Le **estensioni** aggiungono qualcosa al gioco, come il meteo. Le scegli quando crei una campagna, in **Aggiungi qualcosa al gioco**, o dopo, in **Pacchetti**, o le chiedi al master.
 
 ---
 
 ## 6. Un'avventura tua <!-- icon: world -->
 
 Se non c'è un mondo già scritto, il master lo costruisce dalla tua premessa, e lo conserva.
+
+Per giocare un'avventura già scritta, premi **Nuova campagna**, poi **Un'avventura già scritta**: scegline una di quelle pubblicate su GitHub, o dai il suo link o il suo `.zip`. Vedi che cos'è e che cosa installa; ciò che decide lei, come il sistema di gioco, non ti viene chiesto. Puoi giocarla in un'altra lingua: il master parla la tua, i suoi nomi restano come sono scritti. Sotto **L'autore consiglia** puoi accendere le estensioni con cui è più bella: ognuna dice che cosa fa e che cosa sapere prima, e arriva già impostata. Se le lasci spente, le ritrovi dopo in **Pacchetti**.
 
 Per giocare un'avventura o un libro che hai, allega il suo file in chat con la graffetta e chiedi: *[Importa questa avventura come nostra campagna. Non dirmi niente di ciò che contiene.]* Oppure scrivi il suo percorso, come `D:\Libri\avventura.pdf`: un file fuori dalla campagna si legge solo dopo il tuo sì. Si legge meglio come testo, EPUB, Word o PDF con il testo selezionabile.
 
@@ -230,7 +232,7 @@ Qui non si gioca: il coautore conosce ogni segreto e ne parla apertamente. Apri 
 
 La pagina **Avventura** è il documento per chi dovrà condurla: i capitoli, i personaggi e le fazioni, i segreti. Cresce man mano che scrivi e indica che cosa manca ancora: **Serve per esportarla**. Premi **Chiedi al coautore** accanto a una riga perché colmi quella lacuna.
 
-Quando non manca più nulla, chiedi al coautore di esportarla, oppure premi **Esporta…** in **Pacchetti**: ottieni un file `.zip` da tenere o da dare ad altre persone. Per giocarla, crea una nuova campagna e aggiungi il file `.zip` in **Pacchetti**, con **Aggiungi**.
+Quando non manca più nulla, chiedi al coautore di esportarla, oppure premi **Esporta…** in **Pacchetti**: ottieni un file `.zip` da tenere o da dare ad altre persone. Per giocarla, comincia una **Nuova campagna** con lei e scegli il file `.zip`.
 
 Per averla su carta, premi **Stampa…** accanto a **Esporta…**: si apre come un libro, con l'indice, le mappe, le statistiche del sistema di gioco che usa e, in fondo, i fogli da dare ai giocatori, una mappa o una lettera per foglio, senza segreti. Scegli la carta e i fogli, poi stampala o salvala in PDF. Si stampa anche un'avventura non ancora finita, con quello che c'è.
 

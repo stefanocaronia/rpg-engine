@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,84d4ba93,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,e81a60e7,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,969f9c29,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,c041b897,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,21a947b9,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,1520e8a9,cb3f91d5 7157db71,74001149,ed123372,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,91b6a1c9,51a9f54b,cb3f91d5 3cb2d6e9,6d7b1c2d. Change the English, then run it again. -->
 # RPG Engine: ghidul complet
 
 **RPG Engine** îți permite să joci un joc de rol de masă cu o **IA în rolul de maestru de joc**. Joci în **tabloul de bord**, o fereastră pe calculatorul tău cu fișa ta, zarurile, hărțile, jurnalul și **chatul** cu maestrul de joc.
@@ -10,7 +10,7 @@ Acest ghid îți spune cum să joci. Pagina își explică singură butoanele: o
 1. Instalează **Node.js** de pe [nodejs.org](https://nodejs.org) (versiunea LTS).
 2. Deschide un terminal nou și scrie `npm install -g rpg-engine`. Dacă Windows spune că rularea scripturilor este dezactivată, scrie `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, răspunde da și încearcă din nou.
 3. Scrie `rpg open`: se pune pictograma RPG Engine pe desktop ([2.2](#22-installing)). De atunci pornești RPG Engine din pictogramă.
-4. Apasă **Campanie nouă**, dă-i un nume și apasă **Creează** ([2.3](#23-a-new-campaign)).
+4. Apasă **Campanie nouă**, alege **O poveste nouă**, dă-i un nume și apasă **Creează** ([2.3](#23-a-new-campaign)).
 5. În chat, alege aplicația ta de AI și modelul ei ([2.4](#24-connect-your-ai)): Claude Code are nevoie de un abonament Claude cu plată, Codex de un cont ChatGPT, gratuit sau cu plată. Apasă **Deschide chatul**, apoi **Începe**.
 
 Primul răspuns poate dura câteva minute. Apoi maestrul de joc te întreabă cum vrei să joci, iar voi doi creați personajul împreună.
@@ -59,7 +59,7 @@ Dacă instalarea eșuează, verifică dacă `node --version` arată 24 sau mai m
 
 ### 2.3 O campanie nouă
 
-Apasă **Campanie nouă** și completează **Nume**, **Limbă** și **Sistem de joc**. Restul îl faci împreună cu maestrul de joc. Apasă **Creează**: campania se deschide într-o fereastră proprie.
+Apasă **Campanie nouă** și alege **O poveste nouă** sau **O aventură deja scrisă** ([6](#6-your-own-adventure)). Completează **Nume**, **Limbă** și **Sistem de joc**. Restul îl faci împreună cu maestrul de joc. Apasă **Creează**: campania se deschide într-o fereastră proprie.
 
 Maestrul de joc și tabloul de bord vorbesc în limba campaniei. Textul regulilor din a cincea ediție este în engleză, franceză, germană, italiană și spaniolă; într-o altă limbă, maestrul de joc ți-l spune în limba ta.
 
@@ -210,13 +210,15 @@ Un **Sistem de joc** reunește datele unui joc: fișa, creaturile, obiectele, vr
 
 **Reguli de casă**: cere-i maestrului de joc, *[House rule: un 1 natural la atac înseamnă că scapi arma.]* Maestrul de joc păstrează regula. O decizie luată o dată rămâne valabilă și data viitoare.
 
-**Extensiile** adaugă ceva jocului, cum ar fi vremea. Adaugă-le în **Pachete** sau cere-le maestrului de joc.
+**Extensiile** adaugă ceva jocului, cum ar fi vremea. Alege-le când creezi o campanie, la **Adaugă ceva jocului**, sau mai târziu în **Pachete**, ori cere-le maestrului de joc.
 
 ---
 
 ## 6. Aventura ta <!-- icon: world -->
 
 Dacă nu ai o lume scrisă, maestrul de joc construiește una pornind de la premisa ta și o ține minte.
+
+Ca să joci o aventură deja scrisă, apasă **Campanie nouă**, apoi **O aventură deja scrisă**: alege una dintre cele publicate pe GitHub sau dă linkul ei ori fișierul ei `.zip`. Vezi ce este și ce instalează. Ce stabilește ea deja, cum ar fi sistemul de joc, nu ți se mai cere. O poți juca în altă limbă: maestrul de joc vorbește limba ta, iar numele din aventură rămân așa cum sunt scrise. La **Autorul recomandă** poți activa extensiile cu care aventura merge mai bine. Fiecare spune ce face și ce să știi înainte și vine gata configurată. Dacă le lași dezactivate, le găsești mai târziu în **Pachete**.
 
 Ca să joci o aventură sau o carte pe care o deții, atașează fișierul ei în chat cu agrafa și cere: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* Sau scrie calea fișierului, de exemplu `D:\Books\adventure.pdf`: un fișier din afara campaniei este citit doar după ce spui da. Se citește cel mai bine ca text, EPUB, Word sau PDF cu text selectabil.
 
@@ -230,7 +232,7 @@ Aici nu se joacă nimic: coautorul cunoaște toate secretele și vorbește despr
 
 Pagina **Aventură** este documentul pentru cine va conduce jocul: capitolele, personajele și facțiunile, secretele aventurii. Crește pe măsură ce scrii și arată ce mai este **Necesar pentru export**. Apasă **Întreabă coautorul** lângă un rând, ca să completeze acel gol.
 
-Când nu mai lipsește nimic, cere coautorului să exporte aventura sau apasă **Exportă…** la **Pachete**: primești un `.zip` pe care îl păstrezi sau îl dai altora. Ca să o joci, creează o campanie nouă și adaugă `.zip`-ul la **Pachete**, cu **Adaugă**.
+Când nu mai lipsește nimic, cere-i coautorului să exporte aventura sau apasă **Exportă…** în **Pachete**: primești un `.zip` pe care îl păstrezi sau îl dai altora. Ca să o joci, începe o **Campanie nouă** cu ea și alege fișierul `.zip`.
 
 Ca să ai aventura pe hârtie, apasă **Tipărește…** lângă **Exportă…**: se deschide ca o carte, cu cuprinsul, hărțile ei, cifrele sistemului de joc pe care îl folosește și, la sfârșit, foile de dat jucătorilor, câte o hartă sau o scrisoare, fără secrete. Alege hârtia și foile, apoi tipărește aventura sau salveaz-o ca PDF. Se poate tipări și o aventură încă nefinalizată, cu ce are până acum.
 
